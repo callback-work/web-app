@@ -5,7 +5,7 @@ import { useFormat } from '@/shared/lib/intl';
 import { useDemo } from '@/shared/lib/demo';
 import { useOutbox, type OutEntry, type OutKind } from '../model/outbox';
 
-const ICON: Record<OutKind, IconName> = { analyze: 'cpu', adapt: 'cpu', mail: 'cpu', mailCheck: 'mail', corrections: 'flag', license: 'card' };
+const ICON: Record<OutKind, IconName> = { analyze: 'cpu', resume: 'cpu', skills: 'cpu', adapt: 'cpu', mail: 'cpu', mailCheck: 'mail', corrections: 'flag', license: 'card' };
 
 /** X-02, F-37: everything that left the browser, by day, with the text as it went. */
 export function LogPage() {

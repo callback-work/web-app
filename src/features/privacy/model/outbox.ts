@@ -6,7 +6,7 @@ import { modelsStore, PROVIDER_NAME, routeFor, type TaskId } from '@/features/mo
  * F-37: everything that left this browser, recorded at the moment it is sent: to whom, and the text exactly as it
  * went after anonymisation. Kept for 90 days. A request to a local model leaves nothing here: it never left.
  */
-export type OutKind = 'analyze' | 'adapt' | 'mail' | 'mailCheck' | 'corrections' | 'license';
+export type OutKind = 'analyze' | 'resume' | 'skills' | 'adapt' | 'mail' | 'mailCheck' | 'corrections' | 'license';
 export interface OutEntry {
   id: string; at: string; kind: OutKind;
   /** Who received it: a provider and a model, a mailbox, or the Callback server. */

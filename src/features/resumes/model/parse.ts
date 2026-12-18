@@ -149,7 +149,7 @@ export async function parseResume(text: string, kind: 'text' | 'story', onProgre
     schema: SCHEMA,
     maxTokens: 6000,
     name: contacts.name,
-    log: { kind: 'analyze' },
+    log: { kind: 'resume' },
     onText: onProgress && ((soFar) => onProgress(progressOf(soFar))),
   });
   const experience: ResumeExperience[] = list<Parsed['experience'][number]>(p.experience)

@@ -8,6 +8,8 @@ import { useResume, useUpdateResume } from '../model/useResumes';
 import { useSuggest } from '@/features/vacancies/model/suggest';
 import { ProfileDialog } from '@/features/profile';
 import { checkHonesty } from '../model/honesty';
+import { useSkillProof } from '../model/skillProof';
+import { useModelReady } from '@/features/models';
 import { HonestyReport } from './HonestyReport';
 import { ContactsEditor, EducationEditor, EducationView, ExperienceEditor, ExperienceView, ExtraEditor, ExtraView, ProjectsEditor, ProjectsView, SummaryEditor } from './ResumeEditors';
 import { educationLine, educationsOf } from '../model/education';
@@ -40,6 +42,9 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   const addSkill = (s: string) => { if (s.trim() && !d.skills.includes(s.trim())) save({ skills: [...d.skills, s.trim()] }); setSkill(''); };
   const [profile, setProfile] = useState(false);
   const loading = stage < 4;
+  const model = useModelReady();
+  // Read from the saved resume, and not while a block is open: each keystroke would be a new question to the model.
+  const proof = useSkillProof(r, !loading && edit === null);
   // Edits show at once; the save waits for a pause in typing and carries every field changed since the last one.
   const unsaved = useRef<Partial<Resume>>({});
   const persist = useDebounced(() => { const patch = unsaved.current; unsaved.current = {}; update.mutate({ id: r.id, patch }); });
@@ -116,9 +121,13 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
       </div>
       {!loading && (() => {
         const found = checkHonesty(d.experience.flatMap((x) => [x.role, ...x.bullets]), d.skills,
-          [d.role, d.summary ?? '', ...d.experience.map((x) => x.about ?? ''), ...(d.projects ?? []).flatMap((p) => [p.title, p.role ?? '', p.text ?? '', ...p.bullets])]);
-        return <Card title={t('honesty.title')} gap={12} aside={<span data-text-style="body-sm" className="muted">{t('honesty.result', { count: found.length })}</span>}>
+          [d.role, d.summary ?? '', ...d.experience.map((x) => x.about ?? ''), ...(d.projects ?? []).flatMap((p) => [p.title, p.role ?? '', p.text ?? '', ...p.bullets])],
+          proof.checking ? 'pending' : proof.proofs);
+        return <Card title={t('honesty.title')} gap={12} aside={!proof.checking && <span data-text-style="body-sm" className="muted">{t('honesty.result', { count: found.length })}</span>}>
           <p data-text-style="body-sm" className="muted">{t('honesty.text')}</p>
+          {proof.checking && <StatusLine tone="neutral" busy>{t('honesty.checking')}</StatusLine>}
+          {proof.failed && <StatusLine tone="warning" action={{ label: t('common:retry'), onClick: proof.retry }}>{t('honesty.checkFailed')}</StatusLine>}
+          {!model && found.some((x) => x.hits[0].kind === 'unchecked') && <p data-text-style="body-sm" className="muted">{t('honesty.checkModel')}</p>}
           <HonestyReport findings={found} />
         </Card>;
       })()}

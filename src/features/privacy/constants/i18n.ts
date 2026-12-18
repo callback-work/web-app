@@ -17,7 +17,7 @@ export const privacyI18n: Messages = {
     },
     log: {
       title: 'Журнал отправок', sub: 'Всё, что уходило из этого браузера, и кому. Нажмите на запись, чтобы увидеть текст. Храним 90 дней (допущение)', personal: 'Здесь осталось личное', reported: 'Спасибо. Проверим правило обезличивания.',
-      kind: { analyze: 'Разбор вакансии', adapt: 'Адаптация резюме под {{company}}', mail: 'Разбор письма от {{company}}', mailCheck: 'Проверка почты', corrections: 'Исправление распознавания, {{company}}', license: 'Проверка тарифа' },
+      kind: { analyze: 'Разбор вакансии', resume: 'Разбор резюме', skills: 'Проверка навыков в резюме', adapt: 'Адаптация резюме под {{company}}', mail: 'Разбор письма от {{company}}', mailCheck: 'Проверка почты', corrections: 'Исправление распознавания, {{company}}', license: 'Проверка тарифа' },
       via: { callback: 'через сервер Callback', key: 'по вашему ключу' },
       sent: 'Что ушло', removed: 'Перед отправкой убрали: {{list}}', nothingPersonal: 'Личных данных в запросе не было.',
       what: { name: 'имя', email: 'почту', phone: 'телефон', links: 'личные ссылки' },
@@ -57,7 +57,7 @@ export const privacyI18n: Messages = {
     },
     log: {
       title: 'Outgoing log', sub: 'Everything that left this browser, and where. Open an entry to see the text. Kept for 90 days (assumption)', personal: 'Personal data slipped through', reported: 'Thanks. We’ll check the anonymisation rule.',
-      kind: { analyze: 'Job analysis', adapt: 'Resume adaptation for {{company}}', mail: 'Parsing an email from {{company}}', mailCheck: 'Mail check', corrections: 'Recognition fix, {{company}}', license: 'Plan check' },
+      kind: { analyze: 'Job analysis', resume: 'Resume parsing', skills: 'Resume skills check', adapt: 'Resume adaptation for {{company}}', mail: 'Parsing an email from {{company}}', mailCheck: 'Mail check', corrections: 'Recognition fix, {{company}}', license: 'Plan check' },
       via: { callback: 'via the Callback server', key: 'with your key' },
       sent: 'What was sent', removed: 'Removed before sending: {{list}}', nothingPersonal: 'The request had no personal data.',
       what: { name: 'name', email: 'email', phone: 'phone', links: 'personal links' },
