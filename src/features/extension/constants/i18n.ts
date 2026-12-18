@@ -5,10 +5,11 @@ export const extensionI18n: Messages = {
   ru: {
     title: 'Расширение Callback', sub: 'Сохраняет вакансии с hh, Хабр Карьеры, SuperJob, LinkedIn, Indeed, из Telegram и с сайтов компаний и показывает оценку прямо в списках вакансий.', back: 'В Callback',
     install: {
-      title: 'Установка', text: 'Расширения пока нет в Chrome Web Store. До публикации его ставят в Chrome вручную, из папки сборки.',
+      title: 'Установка', text: 'Расширения пока нет в Chrome Web Store. До публикации его ставят в Chrome вручную, из архива с GitHub.',
       steps: [
+        { t: 'Скачайте и распакуйте архив', s: 'Файл callback-extension-chrome.zip на github.com/callback-work/extension/releases. Распакуйте его в папку, которую не будете удалять.' },
         { t: 'Откройте chrome://extensions', s: 'Вставьте адрес в строку браузера и включите «Режим разработчика» справа вверху.' },
-        { t: 'Нажмите «Загрузить распакованное»', s: 'Выберите папку .output/chrome-mv3 в проекте расширения. Её создаёт команда npm run build.' },
+        { t: 'Нажмите «Загрузить распакованное»', s: 'Выберите распакованную папку, в которой лежит manifest.json.' },
         { t: 'Вернитесь в Callback', s: 'Страница сама увидит расширение, обновлять ничего не нужно.' },
       ],
       on: 'Расширение установлено, версия {{version}}.', onDemo: 'Расширение включено в демо-панели.',
@@ -57,10 +58,11 @@ export const extensionI18n: Messages = {
   en: {
     title: 'Callback extension', sub: 'Saves jobs from hh, Habr Career, SuperJob, LinkedIn, Indeed, Telegram and company sites and shows a score right in job lists.', back: 'To Callback',
     install: {
-      title: 'Install', text: 'The extension isn’t in the Chrome Web Store yet. Until it is, it’s put into Chrome by hand, from the build folder.',
+      title: 'Install', text: 'The extension isn’t in the Chrome Web Store yet. Until it is, it’s put into Chrome by hand, from an archive on GitHub.',
       steps: [
+        { t: 'Download and unzip the archive', s: 'The file callback-extension-chrome.zip at github.com/callback-work/extension/releases. Unzip it into a folder you’ll keep.' },
         { t: 'Open chrome://extensions', s: 'Paste the address into the browser bar and turn on «Developer mode» at the top right.' },
-        { t: 'Click «Load unpacked»', s: 'Pick the .output/chrome-mv3 folder in the extension project. npm run build makes it.' },
+        { t: 'Click «Load unpacked»', s: 'Pick the unzipped folder, the one with manifest.json in it.' },
         { t: 'Come back to Callback', s: 'The page sees the extension by itself, nothing to reload.' },
       ],
       on: 'The extension is installed, version {{version}}.', onDemo: 'The extension is on in the Demo panel.',
