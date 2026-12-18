@@ -4,7 +4,6 @@ import type { Vacancy } from '@/shared/model/types';
 import { trackerKeys } from '@/features/tracker/model/useTracker';
 import type { Profile } from '@/features/profile/model/store';
 import { excluded, rank } from './rank';
-import { logAnalyze } from '@/features/privacy/model/outbox';
 
 export const vacancyKeys = { all: ['vacancies'] as const, one: (id: string) => ['vacancies', id] as const };
 
@@ -19,7 +18,21 @@ function useInvalidate() {
 export const useAddVacancy = () => {
   const inv = useInvalidate();
   const qc = useQueryClient();
-  return useMutation({ mutationFn: vacanciesApi.add, onSuccess: (_, input) => { logAnalyze(input); inv(); void qc.invalidateQueries({ queryKey: trackerKeys.all }); } });
+  return useMutation({ mutationFn: vacanciesApi.add, onSuccess: () => { inv(); void qc.invalidateQueries({ queryKey: trackerKeys.all }); } });
+};
+
+// One analysis per job at a time, whoever asks: the page may mount twice, or be opened again while the model works.
+const running = new Map<string, Promise<Vacancy>>();
+export function analyzeOnce(id: string) {
+  if (!running.has(id)) running.set(id, vacanciesApi.analyze(id).finally(() => running.delete(id)));
+  return running.get(id)!;
+}
+export const isAnalyzing = (id: string) => running.has(id);
+
+export const useAnalyzeVacancy = () => {
+  const inv = useInvalidate();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: analyzeOnce, onSuccess: () => { inv(); void qc.invalidateQueries({ queryKey: trackerKeys.all }); } });
 };
 export const useSaveVacancy = () => { const inv = useInvalidate(); return useMutation({ mutationFn: ({ id, saved }: { id: string; saved: boolean }) => vacanciesApi.setSaved(id, saved), onSuccess: inv }); };
 export const useHideVacancy = () => { const inv = useInvalidate(); return useMutation({ mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) => vacanciesApi.setHidden(id, hidden), onSuccess: inv }); };

@@ -304,6 +304,7 @@
 @media (min-width: 720px) { .cb-score-big { font-size: 48px; } }
 .cb-req { display: grid; grid-template-columns: var(--tile-xs) minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--sep); }
 .cb-req[data-last] { border-bottom: 0; }
+.cb-req-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cb-verdict-title { margin: 0; }
 /* V-03: a top job gets a laurel line under the verdict, as a distinction rather than a chart. */
 .cb-laurel-line { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 16px; background: var(--fills-tertiary); }

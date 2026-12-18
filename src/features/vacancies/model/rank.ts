@@ -28,8 +28,9 @@ export function profileFit(v: Vacancy, p: Profile): { delta: number; reasons: Fi
   const cities = p.cities.split(/[,;]/).map((c) => c.trim().toLowerCase()).filter(Boolean);
   if (v.format === 'remote') { delta += 3; reasons.push('remote'); }
   else if (!cities.length || cities.includes(v.city.toLowerCase())) { delta += 3; reasons.push('city'); }
-  else { delta -= 12; reasons.push('otherCity'); }
-  if (p.format !== 'any' && v.format !== 'remote' && v.format !== p.format && !(p.format === 'hybrid' && v.format === 'office')) { delta -= 5; reasons.push('format'); }
+  // A job read without the model may not say its city or format yet: nothing to hold against it.
+  else if (v.city) { delta -= 12; reasons.push('otherCity'); }
+  if (!v.quick && p.format !== 'any' && v.format !== 'remote' && v.format !== p.format && !(p.format === 'hybrid' && v.format === 'office')) { delta -= 5; reasons.push('format'); }
   const said = (Object.keys(LEVELS) as Exclude<Level, 'any'>[]).find((l) => LEVELS[l].test(v.title));
   if (p.level !== 'any' && said && said !== p.level) { delta -= 8; reasons.push('level'); }
   // A stop word is a no: the job sinks below every pick and is never prepared ahead.

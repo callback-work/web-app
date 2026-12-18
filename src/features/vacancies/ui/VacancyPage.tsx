@@ -1,15 +1,16 @@
+import { useEffect } from 'react';
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { companyPath } from '@/features/company/model/company';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar, Button, Laurels, TileIcon, Card, Empty, ErrorLine, Icon, PageHeader, Skeleton, StatusLine, toast, type IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useDemo } from '@/shared/lib/demo';
 import { query } from '@/shared/api/client';
 import { db } from '@/shared/api/db';
 import type { Vacancy } from '@/shared/model/types';
 import { lastEvent, useApplications } from '@/features/tracker/model/useTracker';
-import { useHideVacancy, useSaveVacancy, useVacancies, useVacancy, verdict } from '../model/useVacancies';
+import { isAnalyzing, useAnalyzeVacancy, useHideVacancy, useSaveVacancy, useVacancies, useVacancy, verdict } from '../model/useVacancies';
+import { NoModelLine, useModelReady } from '@/features/models';
 import { politeness } from '../model/politeness';
 import { profileFit, type FitReason } from '../model/rank';
 import { useProfile } from '@/features/profile/model/store';
@@ -26,14 +27,20 @@ export function VacancyPage() {
   const resumes = useQuery({ queryKey: ['resumes'], queryFn: () => query(() => db.resumes, { empty: () => [] }) });
   const save = useSaveVacancy();
   const hide = useHideVacancy();
-  const screen = useDemo((s) => s.screen);
+  const ready = useModelReady();
+  const analyze = useAnalyzeVacancy();
+  const v0 = q.data;
+  // A job with only the quick look gets the model's analysis as soon as there is a model to ask.
+  useEffect(() => {
+    if (v0?.quick && v0.text && ready && analyze.isIdle) analyze.mutate(v0.id);
+  }, [v0?.id, v0?.quick, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (q.isError) {
     return <Card><Empty icon="search" title={t('detail.notFound.title')} text={t('detail.notFound.text')} actions={<><Button size="md" to="/vacancies">{t('detail.notFound.back')}</Button><Button size="md" kind="ghost" onClick={() => q.refetch()}>{t('common:retry')}</Button></>} /></Card>;
   }
   const v = q.data;
   const noResume = resumes.isSuccess && resumes.data.length === 0;
-  const modelDown = !!v && (v.quick || screen === 'offline');
+  const analyzing = !!v && v.quick && (analyze.isPending || isAnalyzing(v.id));
 
   return (
     <div className="stack-24">
@@ -45,7 +52,9 @@ export function VacancyPage() {
         </>} />
       {v?.applicationId && <StatusLine tone="info" icon="check" action={{ label: t('detail.openApp'), to: `/tracker/${v.applicationId}` }}>{t('detail.applied', { date: f.day(v.savedAt) })}</StatusLine>}
       {v?.closed && <StatusLine tone="warning" action={{ label: t('similar'), to: '/vacancies' }}>{t('tags.closed')}</StatusLine>}
-      {modelDown && <ErrorLine text={t('detail.quickOnly')} onRetry={() => q.refetch()} />}
+      {v?.quick && v.text && !ready && <NoModelLine />}
+      {analyzing && <StatusLine tone="neutral" icon="spark">{t('detail.analyzing')}</StatusLine>}
+      {v?.quick && analyze.isError && <ErrorLine text={t('detail.quickOnly')} onRetry={() => { analyze.reset(); analyze.mutate(v.id); }} />}
       <div className="split">
         <div className="stack-24">
           {/* The verdict itself is the heading: «Стоит ли откликаться» over «Стоит откликнуться» said the same twice. */}
@@ -54,7 +63,7 @@ export function VacancyPage() {
               : noResume ? <Empty icon="doc" title={t('detail.noResume.title')} text={t('detail.noResume.text')} actions={<>
                 <Button size="md" to="/resumes" search={{ add: true }}>{t('detail.noResume.add')}</Button>
                 <Button size="md" kind="ghost" onClick={() => save.mutate({ id: v.id, saved: true })}>{t('detail.noResume.saveNoScore')}</Button></>} />
-                : <Verdict v={v} approx={modelDown} />}
+                : <Verdict v={v} approx={!!v.quick} />}
           </Card>
           <Card title={t('detail.requirements')} gap={12} aside={v && !noResume && <span data-text-style="body-sm" className="muted">{t('detail.haveCount', { n: v.matched.length, total: v.matched.length + v.gaps.length })}</span>}>
             {!v ? <><Skeleton /><Skeleton mt={12} /><Skeleton mt={12} /></> : noResume ? <p data-text-style="body" className="muted">{t('detail.reqCount', { n: v.requirements.length })}</p> : <Requirements v={v} />}
@@ -74,7 +83,9 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
   const f = useFormat();
   const critical = v.gaps.find((g) => g.critical);
   // Critical gaps first: they are what to close before applying.
-  const toClose = [...v.gaps].sort((x, y) => Number(!!y.critical) - Number(!!x.critical)).slice(0, 2).map((g) => g.text);
+  // Mid-sentence a requirement starts small, unless it is a name like SQL or Amplitude.
+  const inline = (s: string) => (/^[А-ЯЁA-Z][а-яёa-z]/.test(s) && !/^[A-Z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+  const toClose = [...v.gaps].sort((x, y) => Number(!!y.critical) - Number(!!x.critical)).slice(0, 2).map((g) => inline(g.text));
   const age = f.daysBetween(v.postedAt);
   const fresh = age <= 3 ? 'fresh' : age > 14 ? 'old' : null;
   // Your own history with this company, other than the application for this very vacancy.
@@ -120,20 +131,22 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
 
 function Requirements({ v }: { v: Vacancy }) {
   const { t } = useT('vacancies');
+  // Covered first, then close ones, then what's missing. Where the resume shows it is said under the requirement.
   const rows = [
     ...v.matched.map((m) => ({ text: m, state: 'have' as const })),
-    ...v.gaps.map((g) => ({ text: g.text, state: g.critical ? ('missing' as const) : ('partly' as const) })),
+    ...v.gaps.filter((g) => g.partly).map((g) => ({ text: g.text, state: 'partly' as const })),
+    ...v.gaps.filter((g) => !g.partly).map((g) => ({ text: g.text, state: g.critical ? ('missing' as const) : ('nice' as const) })),
   ];
-  const tone = { have: 'var(--color-green-accent-700)', partly: 'var(--amber-text)', missing: 'var(--color-red-accent-700)' };
-  const icon = { have: 'check', partly: 'alert', missing: 'close' } as const;
+  const tone = { have: 'var(--color-green-accent-700)', partly: 'var(--amber-text)', missing: 'var(--color-red-accent-700)', nice: 'var(--amber-text)' };
+  const icon = { have: 'check', partly: 'alert', missing: 'close', nice: 'alert' } as const;
   return (
     <>
     <ul className="clean-list">
       {rows.map((r, i) => (
         <li key={r.text} className="cb-req" data-last={i === rows.length - 1 || undefined}>
           <TileIcon name={icon[r.state]} size="xs" color={tone[r.state]} />
-          <span data-text-style="body">{r.text}</span>
-          <span data-text-style="body-sm" className="muted">{t(`detail.${r.state === 'partly' ? 'missing' : r.state}`)}</span>
+          <span className="cb-req-text"><span data-text-style="body">{r.text}</span>{v.evidence?.[r.text] && <span data-text-style="body-sm" className="muted">{v.evidence[r.text]}</span>}</span>
+          <span data-text-style="body-sm" className="muted">{t(`detail.${r.state === 'nice' ? 'missing' : r.state}`)}</span>
         </li>
       ))}
     </ul>
@@ -153,7 +166,7 @@ function CompanyCard({ v }: { v: Vacancy }) {
         <Avatar name={v.company} size="lg" />
         <div className="cb-company-name">
           <span data-text-style="title-md" className="truncate">{v.company}</span>
-          <span data-text-style="body-sm" className="muted">{t('detail.onSource', { source: t(`common:source.${v.source}`) })}</span>
+          <span data-text-style="body-sm" className="muted">{v.source === 'manual' ? t('detail.byHand') : t('detail.onSource', { source: t(`common:source.${v.source}`) })}</span>
         </div>
         <Button kind="ghost" to={companyPath(v.company)}>{t('common:open')}</Button>
       </div>

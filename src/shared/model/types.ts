@@ -71,7 +71,10 @@ export interface Application {
 
 export interface Gap {
   text: string;
+  /** A must-have the resume doesn't show at all. */
   critical?: boolean;
+  /** The resume shows something close, not the thing itself. */
+  partly?: boolean;
 }
 
 export interface Vacancy {
@@ -99,6 +102,8 @@ export interface Vacancy {
   quick?: boolean;
   /** Raw text pasted by the user, if any. */
   text?: string;
+  /** Requirement → where the resume shows it, as the model found it. */
+  evidence?: Record<string, string>;
 }
 
 export interface ResumeExperience {
