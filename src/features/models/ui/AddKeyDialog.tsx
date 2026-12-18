@@ -50,6 +50,8 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
       </>}
       {err === 'limit' && <StatusLine tone="warning">{t('add.limit', { provider: name })}</StatusLine>}
       {err === 'network' && <StatusLine tone="warning" icon="wifi" action={{ label: t('common:retry'), onClick: () => check.mutate() }}>{t('add.offline')}</StatusLine>}
+      {/* The key lives in this page: a leak costs no more than the limit, and a key of its own is revoked without touching others. */}
+      <p data-text-style="body-sm" className="muted">{t('add.safe', { provider: name })}</p>
       {!check.isSuccess && <TextLink data-text-style="body-sm" href={KEY_HELP[provider]} target="_blank" rel="noreferrer">{t('add.where', { provider: name })}</TextLink>}
     </Modal>
   );

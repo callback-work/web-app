@@ -43,6 +43,7 @@ export const modelsI18n: Messages = {
     add: {
       title: 'Добавить ключ', provider: 'Провайдер', key: 'Ключ',
       hint: 'Хранится зашифрованным в этом браузере. Проверим, запросив у провайдера список моделей: это бесплатно',
+      safe: 'Лучше завести для Callback отдельный ключ с лимитом расходов в кабинете {{provider}}: если он утечёт, больше лимита не потратят, а отозвать его можно, не трогая другие.',
       where: 'Где взять ключ {{provider}}', check: 'Проверить ключ', checking: ['Запрашиваем у {{provider}} список моделей'],
       ok: 'Ключ подошёл. По нему доступно моделей: {{n}}.', model: 'Модель для адаптации', main: 'Сделать основной', mainText: 'Задачи пойдут через этот ключ. Остальные модели станут запасными',
       save: 'Сохранить ключ', saved: 'Ключ {{provider}} сохранён',
@@ -110,6 +111,7 @@ export const modelsI18n: Messages = {
     add: {
       title: 'Add key', provider: 'Provider', key: 'Key',
       hint: 'Stored encrypted in this browser. We check it by asking the provider for the model list: that’s free',
+      safe: 'Better make a separate key for Callback with a spend limit in your {{provider}} account: if it leaks, no more than the limit can be spent, and you can revoke it without touching the others.',
       where: 'Where to get a {{provider}} key', check: 'Check key', checking: ['Asking {{provider}} for the model list'],
       ok: 'The key works. Models available: {{n}}.', model: 'Model for adaptation', main: 'Make it the main one', mainText: 'Tasks will use this key. Other models become spares',
       save: 'Save key', saved: '{{provider}} key saved',
