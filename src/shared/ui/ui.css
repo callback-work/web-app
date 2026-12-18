@@ -155,9 +155,9 @@
 .cb-modal-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .cb-modal-head > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .cb-modal-body { display: flex; flex-direction: column; gap: var(--form-gap); }
-.cb-modal-foot { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
-.cb-modal-foot > * { white-space: nowrap; }
-@media (max-width: 719px) { .cb-modal-foot > * { flex: 1 1 0; min-width: 0; justify-content: center; } }
+.cb-modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.cb-modal-foot > * { white-space: nowrap; max-width: 100%; }
+@media (max-width: 719px) { .cb-modal-foot > * { flex: 1 1 auto; justify-content: center; } }
 
 .cb-popover { width: min(340px, calc(100vw - 32px)); padding: 20px; border-radius: 20px; display: flex; flex-direction: column; gap: 14px; }
 
