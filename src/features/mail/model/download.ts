@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export type Os = 'darwin' | 'windows' | 'linux';
 type Arch = 'arm64' | 'amd64';
 
-export const HELPER_RELEASES = 'https://github.com/callback-work/callback-mail/releases/latest/download/';
+export const HELPER_RELEASES = 'https://github.com/callback-work/mail/releases/latest/download/';
 
 interface UaData { platform?: string; getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string }> }
 
