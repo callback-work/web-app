@@ -66,7 +66,7 @@ export interface Captured {
 }
 const SOURCES: Source[] = ['hh', 'linkedin', 'indeed', 'habr', 'superjob', 'telegram', 'site', 'manual'];
 /** The same job, whatever the protocol, «www.» or trailing slash. */
-const sameUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '').toLowerCase();
+export const sameUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '').toLowerCase();
 
 export const vacanciesApi = {
   list: () => query(() => { rescore(); return db.vacancies.filter((v) => !v.hidden); }, { empty: () => [] }),

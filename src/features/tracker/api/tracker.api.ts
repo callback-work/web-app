@@ -1,6 +1,7 @@
 import { db, nowIso, persist, uid } from '@/shared/api/db';
 import { ApiError, mutate, query } from '@/shared/api/client';
-import { canTransition, type AppStatus, type Application, type NextKind } from '@/shared/model/types';
+import { canTransition, type AppStatus, type Application, type Board, type NextKind } from '@/shared/model/types';
+import { sameUrl } from '@/features/vacancies/api/vacancies.api';
 import type { NewApplication, StatusChange } from '../types';
 
 const find = (id: string) => {
@@ -14,6 +15,11 @@ const NEXT_AFTER: Partial<Record<AppStatus, NextKind>> = { test_task: 'test', of
 
 /** `title` is used only when the letter starts a new application: the letter itself may not name the role. */
 export interface MailStatus { company: string; from: string; status: AppStatus; quote: string; title: string }
+
+/** F-06: a response as the board's «my responses» page shows it, read by the extension. */
+export interface BoardStatus { source: Board; url: string; title: string; company: string; status: 'sent' | 'viewed' | 'invited' | 'rejected' }
+
+const norm = (s: string) => s.trim().toLowerCase();
 
 /** What a status brought from its letter: when the status is taken back, this goes with it. */
 function dropFieldsOf(a: Application, status: AppStatus) {
@@ -82,6 +88,43 @@ export const trackerApi = {
       if (status === 'rejected') a.archived = true;
       persist();
       return a;
+    }, { offlineOk: true }),
+
+  /**
+   * F-06: the statuses the board shows. The application of the job saved from that link, or one added by hand with
+   * the same company and title, moves forward; the board never moves one back. A job saved without an application
+   * gets one. The rest are added only when the user asked for it (`add`).
+   */
+  fromBoard: ({ items, add }: { items: BoardStatus[]; add: boolean }) =>
+    mutate(() => {
+      let changed = 0;
+      let added = 0;
+      const at = nowIso();
+      for (const it of items) {
+        const v = db.vacancies.find((x) => x.url && sameUrl(x.url) === sameUrl(it.url));
+        const a = v
+          ? db.applications.find((x) => x.vacancyId === v.id)
+          : db.applications.find((x) => !x.vacancyId && norm(x.company) === norm(it.company) && norm(x.title) === norm(it.title));
+        if (!a) {
+          if (!v && !add) continue;
+          db.applications.unshift({
+            id: uid('app'), company: v?.company ?? it.company, title: v?.title ?? it.title, city: v?.city ?? '', source: it.source,
+            status: it.status, archived: it.status === 'rejected', history: [{ status: it.status, at, source: 'extension' }],
+            next: it.status === 'rejected' ? undefined : { kind: NEXT_AFTER[it.status] ?? 'wait' }, vacancyId: v?.id,
+          });
+          added += 1;
+          continue;
+        }
+        if (a.status === it.status || !canTransition(a.status, it.status)) continue;
+        a.status = it.status;
+        a.needsReview = false;
+        a.history.push({ status: it.status, at, source: 'extension' });
+        a.next = it.status === 'rejected' ? undefined : NEXT_AFTER[it.status] ? { kind: NEXT_AFTER[it.status]! } : a.next;
+        if (it.status === 'rejected') a.archived = true;
+        changed += 1;
+      }
+      persist();
+      return { changed, added };
     }, { offlineOk: true }),
 
   /** F-05: one tap takes back a status the mail set by itself. The application returns to where it was. */

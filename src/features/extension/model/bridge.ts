@@ -7,6 +7,7 @@ import { toast } from '@/shared/ui';
 import { resumeText } from '@/features/vacancies/model/analyze';
 import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.api';
 import { adaptationStore, packageTexts } from '@/features/adaptation';
+import { trackerApi, type BoardStatus } from '@/features/tracker/api/tracker.api';
 import type { Vacancy } from '@/shared/model/types';
 import { markPresent, type ExtFeature } from './presence';
 
@@ -22,7 +23,8 @@ const FROM_EXT = 'callback-ext';
 
 type FromExt =
   | { from: typeof FROM_EXT; type: 'hello'; v: number; version?: string; features?: ExtFeature[] }
-  | { from: typeof FROM_EXT; type: 'vacancy'; qid: string; vacancy: Captured };
+  | { from: typeof FROM_EXT; type: 'vacancy'; qid: string; vacancy: Captured }
+  | { from: typeof FROM_EXT; type: 'statuses'; qid: string; items: BoardStatus[]; add: boolean };
 
 const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
@@ -44,8 +46,21 @@ function sendState(ask = false) {
     resume: space === 'own' && main ? { title: main.title, text: resumeText(main) } : null,
     saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => {
       const letter = letterOf(v);
-      return { url: v.url, id: v.id, score: v.score, ...(v.quick ? { quick: true } : {}), ...(letter ? { letter } : {}) };
+      const status = db.applications.find((a) => a.vacancyId === v.id)?.status;
+      return { url: v.url, id: v.id, score: v.score, ...(v.quick ? { quick: true } : {}), ...(letter ? { letter } : {}), ...(status ? { status } : {}) };
     }) : [],
+  });
+}
+
+/** F-06: the board's statuses into the tracker. Never into the example: they're the user's own responses. */
+function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: boolean) {
+  if (currentSpace() === 'sample' || !Array.isArray(items)) return;
+  trackerApi.fromBoard({ items, add }).then(({ changed, added }) => {
+    post({ type: 'statusAck', qid, changed, added });
+    void qc.invalidateQueries();
+    if (changed + added > 0) toast(i18next.t('extension:statuses', { changed, added }), { action: { label: i18next.t('extension:openTracker'), onClick: () => { location.hash = '#/tracker'; } } });
+  }).catch(() => {
+    // The statuses stay in the extension and come again with the next Callback tab.
   });
 }
 
@@ -57,6 +72,7 @@ export function startBridge(qc: QueryClient) {
       markPresent(m.version, Array.isArray(m.features) ? m.features : ['vacancy']);
       return sendState();
     }
+    if (m.type === 'statuses') return takeStatuses(qc, m.qid, m.items, m.add);
     if (m.type !== 'vacancy') return;
     // A job sent into the example would vanish with it: it waits in the extension for the user's own data.
     if (currentSpace() === 'sample') return post({ type: 'refuse', qid: m.qid, reason: 'demo' });
@@ -73,7 +89,7 @@ export function startBridge(qc: QueryClient) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   qc.getQueryCache().subscribe((ev) => {
     const key = ev.query.queryKey[0];
-    if (ev.type !== 'updated' || (key !== 'resumes' && key !== 'vacancies')) return;
+    if (ev.type !== 'updated' || (key !== 'resumes' && key !== 'vacancies' && key !== 'applications')) return;
     clearTimeout(timer);
     timer = setTimeout(() => sendState(), 300);
   });
