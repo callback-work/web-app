@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { BareFrame, Avatar, Bar, Button, Card, Empty, ErrorLine, ListRow, ProgressSteps, StageBadge, StatusLine, toast, toastQueue } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import type { Application } from '@/shared/model/types';
-import { useApplications } from '@/features/tracker';
+import { trackerKeys, useApplications } from '@/features/tracker';
 import { collectHistory, collectStore, resumeCollect, stopCollect, useCollect, type CollectState } from '../model/collect';
 import { modelReady } from '../model/classify';
 import { mailStore, useMail } from '../model/store';
@@ -56,6 +57,7 @@ export function CollectPage() {
   const historyAt = useMail((s) => (s.history === 'done' ? s.historyAt : undefined));
   const f = useFormat();
   const s = useCollect((x) => x);
+  const qc = useQueryClient();
   const all = apps.data ?? [];
   const latest = useRef({ t, navigate });
   latest.current = { t, navigate };
@@ -68,6 +70,9 @@ export function CollectPage() {
       if (collectStore.get().status === 'run') followInBackground(t, navigate);
     };
   }, []);
+  useEffect(() => {
+    if (s.apps.length) void qc.invalidateQueries({ queryKey: trackerKeys.all });
+  }, [s.apps.length, qc]);
 
   if (mail === 'none') {
     return <BareFrame><h1 className="sr-only" data-page-title>{t('collect.title')}</h1><Card><Empty icon="mail" title={t('settings.none.title')} text={t('settings.none.text')} actions={<Button size="md" to="/mail/connect">{t('settings.none.connect')}</Button>} /></Card></BareFrame>;

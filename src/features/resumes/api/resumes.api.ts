@@ -41,6 +41,6 @@ export const resumesApi = {
 
   update: (id: string, patch: Partial<Resume>) => mutate(() => { const r = find(id); Object.assign(r, patch, { updatedAt: nowIso() }); persist(); return r; }, { offlineOk: true }),
   copy: (id: string) => mutate(() => { const r = structuredClone(find(id)); r.id = uid('r'); r.title = `${r.title} (копия)`; r.main = false; db.resumes.push(r); persist(); return r; }, { offlineOk: true }),
-  remove: (id: string) => mutate(() => { const i = db.resumes.findIndex((x) => x.id === id); const [r] = db.resumes.splice(i, 1); persist(); return r; }, { offlineOk: true }),
+  remove: (id: string) => mutate(() => { const [r] = db.resumes.splice(db.resumes.indexOf(find(id)), 1); persist(); return r; }, { offlineOk: true }),
   restore: (r: Resume) => mutate(() => { db.resumes.push(r); persist(); return r; }, { offlineOk: true }),
 };

@@ -1,0 +1,161 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { renderApp } from '@/test/app';
+import { db } from '@/shared/api/db';
+import type { Application } from '@/shared/model/types';
+import { collectStore } from '../model/collect';
+import { mailStore } from '../model/store';
+import { reviewStore } from '../model/review';
+import type { Letter, Page } from '../model/helper';
+import { fakeExtension, type FakeExtension } from '../test/fakeExtension';
+
+const ask = vi.fn();
+const route = { value: null as string | null };
+vi.mock('@/features/models/model/llm', () => ({ ask: (...a: unknown[]) => ask(...a) }));
+vi.mock('@/features/models/model/store', async (orig) => ({ ...(await orig<typeof import('@/features/models/model/store')>()), routeFor: () => route.value }));
+
+const ADDRESS = 'test.person@example.com';
+let seq = 0;
+const fresh = (l: Letter): Letter => ({ ...l, id: `${l.id}-${++seq}` });
+const INVITE: Letter = { id: 'l-invite', from: { name: 'Альфа Лаб', address: 'hr@alfa.example' }, subject: 'Приглашение', text: 'Приглашаем вас на собеседование, выберите удобное время.' };
+const VIEWED: Letter = { id: 'l-viewed', from: { name: 'Север', address: 'hr@sever.example' }, subject: 'Отклик', text: 'Мы получили ваш отклик и рассматриваем ваше резюме.' };
+const page = (letters: Letter[], p: Partial<Page> = {}): Page => ({ letters, cursor: { validity: 1, uid: 10 }, more: false, remaining: 0, ...p });
+const answer = (data: Record<string, unknown>) => ({ data, model: 'm', ref: 'r', local: false });
+
+let ext: FakeExtension | null = null;
+let release: (p: Page | { error: string }) => void = () => {};
+const pendingFetch = () => new Promise((r) => { release = r; });
+const status = () => screen.findByText(/Прочитали|Ищем письма/);
+
+beforeEach(() => {
+  route.value = null;
+  ask.mockReset();
+  reviewStore.set({ items: [] });
+  collectStore.set({ status: 'idle', read: 0, total: 0, apps: [], review: 0 });
+  mailStore.set({ status: 'connected', address: ADDRESS, lastCheck: '', history: 'none' });
+});
+
+afterEach(() => {
+  collectStore.set({ status: 'idle', read: 0, total: 0, apps: [], review: 0 });
+  ext?.stop();
+  ext = null;
+});
+
+describe('CollectPage', () => {
+  it('asks to connect mail first', async () => {
+    mailStore.set({ status: 'none', address: '', lastCheck: '', history: 'none' });
+    await renderApp('/mail/collect');
+    expect(await screen.findByText('Почта не подключена')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Подключить почту' })).toHaveAttribute('href', '/#/mail/connect');
+  });
+
+  it('says letters are already read when history is done', async () => {
+    mailStore.set({ status: 'connected', address: ADDRESS, lastCheck: '', history: 'done', historyAt: '2026-12-01T10:00:00.000Z' });
+    ext = fakeExtension({ fetch: () => { throw new Error('should not fetch'); } });
+    await renderApp('/mail/collect');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Отклики собраны' })).toBeInTheDocument();
+    expect(screen.getByText(/Письма за 3 месяца разобраны/)).toBeInTheDocument();
+    expect(ext.calls.filter((c) => c.type === 'fetch')).toHaveLength(0);
+  });
+
+  it('shows progress, then the found applications and the review link', async () => {
+    route.value = 'key:k1:m';
+    ask.mockImplementation(async ({ prompt }: { prompt: string }) => (prompt.includes('ТЕМА: Приглашение')
+      ? answer({ company: 'Альфа Лаб', role: 'Аналитик данных', status: 'invited', quote: 'Приглашаем вас', confidence: 0.95 })
+      : answer({ company: 'Север', role: '', status: 'viewed', quote: 'Мы получили ваш отклик', confidence: 0.6 })));
+    ext = fakeExtension({ fetch: pendingFetch });
+    const { user, router } = await renderApp('/mail/collect');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Собираем отклики из почты' })).toBeInTheDocument();
+    expect(await status()).toHaveTextContent('Ищем письма в ящике');
+    expect(screen.queryByText(/Модель не подключена/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Остановить' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Продолжить в фоне' })).toBeInTheDocument();
+    await waitFor(() => expect(ext!.calls.find((c) => c.type === 'fetch')).toMatchObject({ address: ADDRESS, sinceDays: 90 }));
+    release(page([fresh(INVITE), fresh(VIEWED)]));
+    expect(await screen.findByText('Готово. Нашли откликов: 1. Писем, в которых Callback не уверен: 1.')).toBeInTheDocument();
+    expect(screen.getByText('Прочитали 2 из 2 писем')).toBeInTheDocument();
+    const card = await screen.findByRole('region', { name: 'Нашли откликов: 1' });
+    expect(within(card).getByRole('link', { name: /Альфа Лаб/ })).toHaveAttribute('href', expect.stringMatching(/^\/#\/tracker\/app-/));
+    expect(mailStore.get().history).toBe('done');
+    expect(reviewStore.get().items.map((x) => x.company)).toEqual(['Север']);
+    await user.click(screen.getByRole('link', { name: 'Проверить письма' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/mail/review'));
+  });
+
+  it('warns about invitations left without an answer', async () => {
+    route.value = 'key:k1:m';
+    ask.mockResolvedValue(answer({ company: 'Альфа Лаб', role: '', status: 'viewed', quote: 'q', confidence: 0.95 }));
+    ext = fakeExtension({ fetch: pendingFetch });
+    await renderApp('/mail/collect');
+    await waitFor(() => expect(ext!.calls.some((c) => c.type === 'fetch')).toBe(true));
+    db.applications = [{ id: 'app-alfa', company: 'Альфа Лаб', title: 'Аналитик', city: '', source: 'site', status: 'invited', archived: false, history: [], next: { kind: 'choose_time' } } as Application];
+    release(page([fresh(INVITE)]));
+    const line = await screen.findByText('1 приглашение осталось без ответа: Альфа Лаб');
+    expect(line).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ответить' })).toHaveAttribute('href', '/#/tracker/app-alfa');
+  });
+
+  it('reads by rules without a model and sends letters to review', async () => {
+    ext = fakeExtension({ fetch: () => page([fresh(INVITE)]) });
+    await renderApp('/mail/collect');
+    expect(await screen.findByText('Готово. Нашли откликов: 0. Писем, в которых Callback не уверен: 1.')).toBeInTheDocument();
+    expect(screen.getByText(/Модель не подключена/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Подключить модель' })).toHaveAttribute('href', '/#/settings/models');
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('shows the empty view when nothing was found', async () => {
+    ext = fakeExtension({ fetch: () => page([{ ...fresh(VIEWED), subject: 'Скидки', text: 'Купите пиццу', from: { address: 'shop@pizza.example' } }]) });
+    await renderApp('/mail/collect');
+    expect(await screen.findByText('В этой почте откликов не нашли')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Подключить другую почту' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Добавить отклик вручную' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Сохранить вакансию' })).toBeInTheDocument();
+  });
+
+  it('sends to the connect screen when the password stopped working', async () => {
+    ext = fakeExtension({ fetch: () => ({ error: 'auth' }) });
+    const { user, router } = await renderApp('/mail/collect');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Почта не приняла адрес или пароль/);
+    expect(mailStore.get().status).toBe('expired');
+    await user.click(screen.getByRole('button', { name: 'Продолжить' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/mail/connect'));
+  });
+
+  it('resumes after a timeout from the last page', async () => {
+    let n = 0;
+    ext = fakeExtension({ fetch: (req) => {
+      n += 1;
+      if (n === 1) return page([fresh(VIEWED)], { more: true, remaining: 1, cursor: { validity: 1, uid: 5 } });
+      if (n === 2) return { error: 'timeout' };
+      expect(req.after).toEqual({ validity: 1, uid: 5 });
+      return page([fresh(INVITE)]);
+    } });
+    const { user } = await renderApp('/mail/collect');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Почта не ответила вовремя. Попробуйте ещё раз.');
+    expect(screen.getByText('Прочитали 1 из 2 писем')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Продолжить' }));
+    expect(await screen.findByText('Готово. Нашли откликов: 0. Писем, в которых Callback не уверен: 2.')).toBeInTheDocument();
+  });
+
+  it('stops after the current page', async () => {
+    ext = fakeExtension({ fetch: pendingFetch });
+    const { user } = await renderApp('/mail/collect');
+    await user.click(await screen.findByRole('button', { name: 'Остановить' }));
+    expect(await screen.findByText('Останавливаем после текущих писем')).toBeInTheDocument();
+    release(page([fresh(VIEWED)], { more: true, remaining: 30 }));
+    expect(await screen.findByText(/Сбор остановлен, найденное сохранено/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Перейти к Сегодня' })).toBeInTheDocument();
+  });
+
+  it('keeps following the run in a toast after leaving the page', async () => {
+    ext = fakeExtension({ fetch: pendingFetch });
+    const { user, router } = await renderApp('/mail/collect');
+    await user.click(await screen.findByRole('link', { name: 'Продолжить в фоне' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/today'));
+    expect(await screen.findByText('Собираем отклики из почты')).toBeInTheDocument();
+    release(page([fresh(INVITE)]));
+    expect(await screen.findByText('Отклики собраны')).toBeInTheDocument();
+    expect(screen.getByText('Нашли откликов: 0. Писем, в которых Callback не уверен: 1.')).toBeInTheDocument();
+  });
+});

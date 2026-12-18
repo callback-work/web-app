@@ -33,7 +33,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
 
   const check = () => { setChecking(true); setTimeout(() => { setChecking(false); setSigned(ext.has('sync')); }, 900); };
   const addChannel = () => {
-    const c = channel.trim().replace(/^https?:\/\/t\.me\//, '@').replace(/^(?!@)/, '@');
+    const c = channel.trim().replace(/^(?:https?:\/\/)?t\.me\//, '@').replace(/^(?!@)/, '@');
     if (c.length > 1 && !channels.includes(c)) setChannels([...channels, c]);
     setChannel('');
   };

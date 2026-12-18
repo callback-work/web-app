@@ -75,7 +75,7 @@ export async function checkKey(provider: Provider, key: string) {
 export function defaultModel(k: ApiKey, task: TaskId): string {
   const ids = k.models.map((m) => m.id);
   const first = (re: RegExp) => ids.find((id) => re.test(id));
-  const fast = first(/haiku|flash(?!.*lite)|mini|fast/i);
+  const fast = first(/haiku|flash(?!.*lite)|(?<!ge)mini|fast/i);
   const strong = first(/sonnet|pro|gpt-5(?!.*mini)|grok-4(?!.*fast)/i);
   return (task === 'adapt' ? strong ?? fast : fast ?? strong) ?? ids[0] ?? '';
 }

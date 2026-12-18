@@ -1,0 +1,49 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { expect } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { renderApp } from '@/test/app';
+import { toastQueue } from '@/shared/ui';
+import { clearStored } from '@/shared/lib/storage';
+import { trackerApi } from './api/tracker.api';
+import type { Application, NewApplication } from './types';
+
+export const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+export const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+
+export async function resetData() {
+  toastQueue.toasts.forEach((t) => toastQueue.close(t.key));
+  await clearStored();
+  globalThis.indexedDB = new IDBFactory();
+}
+
+export async function openAt(path: string) {
+  const r = await renderApp(path);
+  const pathname = path.split('?')[0];
+  await new Promise((ok) => setTimeout(ok, 0));
+  await waitFor(() => expect(r.router.state.location.pathname).toBe(pathname));
+  return r;
+}
+
+export async function goTo({ router }: Pick<Awaited<ReturnType<typeof renderApp>>, 'router'>, to: string, search?: Record<string, unknown>) {
+  await router.navigate({ to, search: search as never });
+  await waitFor(() => expect(router.state.location.pathname).toBe(to));
+}
+
+export async function seedApps(apps: (NewApplication & { patch?: Partial<Application> })[]) {
+  const out: Application[] = [];
+  for (const { patch, ...a } of apps) {
+    const added = await trackerApi.add(a);
+    out.push(patch ? await trackerApi.update(added.id, patch) : added);
+  }
+  return out;
+}
+
+export const menuItem = (menu: string, item: string) =>
+  within(document.getElementById(screen.getByRole('button', { name: menu }).getAttribute('aria-controls')!)!).getByText(item);
+
+export async function toastAction(text: string, action: string) {
+  const el = (await screen.findByText(text)).closest('.cb-toast') as HTMLElement;
+  return within(el).getByText(action);
+}
+
+export const section = (title: string) => screen.getByRole('heading', { name: title }).closest('section') as HTMLElement;

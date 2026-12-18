@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
 import react from '@vitejs/plugin-react';
@@ -34,4 +35,12 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { port: 5173, strictPort: true },
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  test: {
+    environment: 'jsdom',
+    pool: 'forks',
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
 });

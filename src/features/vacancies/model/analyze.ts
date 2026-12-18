@@ -127,7 +127,7 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
   const out: Requirement[] = [];
   let mode: 'must' | 'nice' | null = null;
   for (const line of lines) {
-    const bare = line.replace(/^[•\-–*·\d.)\s]+/, '').replace(/[;.]$/, '').trim();
+    const bare = line.replace(/^[•\-–—*·\d.)\s]+/, '').replace(/[;.]$/, '').trim();
     const inline = LIST_LINE.exec(bare);
     if (inline) { out.push(...listItems(inline[1] ?? '').map((text) => ({ text, must: false, have: 'no' as Have }))); continue; }
     if (REQ_HEAD.test(bare)) { mode = 'must'; continue; }

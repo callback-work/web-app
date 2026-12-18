@@ -44,7 +44,7 @@ export function fillDb(rows: Loaded['rows']) {
   const d = migrateDb(saved);
   Object.assign(db, d);
   remember(rows);
-  if (saved.version !== d.version) persist();
+  if (saved.version !== d.version) { writeStored('dbVersion', d.version); persist(); }
 }
 
 let queued = false;

@@ -41,6 +41,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
       : t(`addDialog.steps.${progress.step}`);
   const live = <span key={status} className="cb-live" aria-hidden="true">{status}</span>;
   const code = parse.error instanceof ApiError ? parse.error.code : null;
+  const readErr = ['scan', 'format', 'tooBig', 'notHh', 'broken'].includes(err ?? '');
   const run = (p: ParseInput) => gate(() => { setProgress(null); setFromFile(p.kind === 'file'); parse.mutate({ ...p, onProgress: setProgress }, { onSuccess: (r) => { onClose(); setView('pick'); setText(''); void navigate({ to: `/resumes/${r.id}`, search: { parsed: true } as never }); } }); });
   const file = (f: File) => { setRejected(false); run({ kind: 'file', file: f }); };
 
@@ -53,7 +54,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
       {err === 'notHh' && <StatusLine tone="error" action={{ label: t('addDialog.ways.ext'), to: '/extension' }}>{t('addDialog.notHh')}</StatusLine>}
       {err === 'broken' && <StatusLine tone="error">{t('addDialog.broken')}</StatusLine>}
       {(!model || code === 'nomodel') && <NoModelLine />}
-      {code && !['invalid', 'nomodel', 'network'].includes(code) && <StatusLine tone="error" action={{ label: t('common:retry'), onClick: () => parse.variables && run(parse.variables) }}>{t('addDialog.failed')}</StatusLine>}
+      {code && !readErr && !['nomodel', 'network'].includes(code) && <StatusLine tone="error" action={{ label: t('common:retry'), onClick: () => parse.variables && run(parse.variables) }}>{t('addDialog.failed')}</StatusLine>}
       {code === 'network' && <StatusLine tone="warning" icon="wifi">{t('common:errors.network')}</StatusLine>}
       {parse.isPending && <span className="cb-sr" role="status">{status}</span>}
       {view === 'pick' ? <>

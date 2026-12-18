@@ -195,6 +195,7 @@ export const trackerApi = {
   remove: (id: string) =>
     mutate(() => {
       const i = db.applications.findIndex((x) => x.id === id);
+      if (i < 0) throw new ApiError('invalid', 'not found');
       const [removed] = db.applications.splice(i, 1);
       persist();
       return removed;

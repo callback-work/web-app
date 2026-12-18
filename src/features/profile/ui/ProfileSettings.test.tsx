@@ -1,0 +1,99 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, within, waitFor } from '@testing-library/react';
+import { IDBFactory } from 'fake-indexeddb';
+
+async function open(path: string, sample = true) {
+  vi.resetModules();
+  indexedDB = new IDBFactory();
+  if (sample) window.localStorage.setItem('callback:space', 'sample');
+  await (await import('@/app/data')).openData();
+  const { renderApp } = await import('@/test/app');
+  return renderApp(path);
+}
+
+const profile = async () => (await import('@/features/profile/model/store')).profileStore.get();
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+});
+
+describe('ProfileSettings', () => {
+  it('shows the sample search profile', async () => {
+    await open('/settings/profile');
+    const card = await screen.findByRole('region', { name: 'Профиль поиска' });
+    expect(within(card).getByText('Аналитик данных')).toBeInTheDocument();
+    expect(within(card).getByText('Продуктовый аналитик')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Добавить роль' })).not.toBeInTheDocument();
+    expect(within(card).getByLabelText('Города')).toHaveValue('Москва');
+    expect(within(within(card).getByRole('radiogroup', { name: 'Формат' })).getByRole('radio', { name: 'Гибрид' })).toBeChecked();
+    expect(within(card).getByText('Ритейл Медиа')).toBeInTheDocument();
+  });
+
+  it('replaces a role and saves it', async () => {
+    const { user } = await open('/settings/profile');
+    const card = await screen.findByRole('region', { name: 'Профиль поиска' });
+    await user.click(within(card).getByRole('button', { name: 'Убрать роль Продуктовый аналитик' }));
+    await waitFor(async () => expect((await profile()).roles).toEqual(['Аналитик данных']));
+    await user.click(await within(card).findByRole('button', { name: 'Добавить роль' }));
+    const input = await within(card).findByRole('combobox', { name: 'Добавить роль' });
+    await user.type(input, 'BI-аналитик');
+    await user.click(within(card).getByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () => expect((await profile()).roles).toEqual(['Аналитик данных', 'BI-аналитик']));
+    expect(within(card).getByText('BI-аналитик')).toBeInTheDocument();
+    const { readStored } = await import('@/shared/lib/storage');
+    expect(readStored<{ roles: string[] }>('profile', { roles: [] }).roles).toEqual(['Аналитик данных', 'BI-аналитик']);
+  });
+
+  it('updates format, level, pace and validates the salary range', async () => {
+    const { user } = await open('/settings/profile');
+    const card = await screen.findByRole('region', { name: 'Профиль поиска' });
+    await user.click(within(within(card).getByRole('radiogroup', { name: 'Формат' })).getByRole('radio', { name: 'Удалённо' }));
+    await user.click(within(within(card).getByRole('radiogroup', { name: 'Уровень' })).getByRole('radio', { name: 'Middle' }));
+    await user.click(within(within(card).getByRole('radiogroup', { name: 'Темп, откликов в неделю' })).getByRole('radio', { name: 'Много, 10' }));
+    await waitFor(async () => expect(await profile()).toMatchObject({ format: 'remote', level: 'middle', pace: 'hard' }));
+    expect((within(card).getByLabelText('Зарплата от') as HTMLInputElement).value.replace(/\s/g, '')).toBe('80000');
+    await user.type(within(card).getByLabelText('До'), '50000');
+    await user.tab();
+    expect(await within(card).findByText('Верхняя граница меньше нижней')).toBeInTheDocument();
+    expect((await profile()).salaryTo).toBe(50000);
+  });
+
+  it('stops hiding former employers', async () => {
+    const { user } = await open('/settings/profile');
+    const card = await screen.findByRole('region', { name: 'Профиль поиска' });
+    const toggle = within(card).getByRole('switch', { name: 'Не показывать моих работодателей' });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await waitFor(() => expect(within(card).queryByText('Ритейл Медиа')).not.toBeInTheDocument());
+    expect((await profile()).hideEmployers).toBe(false);
+  });
+});
+
+describe('AutosearchPage', () => {
+  it('builds the hh query from the profile', async () => {
+    await open('/profile/autosearch');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Свежие вакансии первым' })).toBeInTheDocument();
+    expect(screen.getByText(/Запрос уже собран из профиля: аналитик данных, Москва, гибрид, от 80\s000/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Открыть поиск на hh' })).toHaveAttribute('href', `https://hh.ru/search/vacancy?text=${encodeURIComponent('Аналитик данных')}&salary=80000`);
+  });
+
+  it('waits for the first autosearch email after setup', async () => {
+    const { user } = await open('/profile/autosearch');
+    await user.click(await screen.findByRole('button', { name: 'Готово' }));
+    expect(await screen.findByText('Ждём первое письмо автопоиска hh. Обычно оно приходит в течение часа.')).toBeInTheDocument();
+    expect((await profile()).autosearch).toBe('waiting');
+    const { setDemo } = await import('@/shared/lib/demo');
+    setDemo({ screen: 'error' });
+    expect(await screen.findByText('Писем автопоиска hh нет уже 2 дня. Возможно, письма выключены.')).toBeInTheDocument();
+    const popup = vi.spyOn(window, 'open').mockReturnValue(null);
+    await user.click(screen.getByRole('button', { name: 'Открыть настройки hh' }));
+    expect(popup).toHaveBeenCalledWith('https://hh.ru/applicant/autosearch', '_blank', 'noopener');
+  });
+
+  it('turns autosearch off for people without hh', async () => {
+    const { user } = await open('/profile/autosearch');
+    await user.click(await screen.findByRole('button', { name: 'Не пользуюсь hh' }));
+    expect(await screen.findByText('Хорошо')).toBeInTheDocument();
+    expect((await profile()).autosearch).toBe('off');
+  });
+});

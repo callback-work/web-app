@@ -14,11 +14,13 @@ export async function openData() {
   const loaded = await loadSpace(space);
   if (loaded.fresh && space === 'sample') {
     const s = await import('@/features/onboarding/model/sample');
+    const stored = s.seedStored();
+    fillStored(new Map(stored));
     const { scoredKey } = await import('@/features/vacancies/api/vacancies.api');
     const resumes = s.seedResumes();
     const main = resumes.find((r) => r.main) ?? resumes[0];
     const vacancies = s.seedVacancies().map((v) => ({ ...v, scoredWith: scoredKey(main) }));
-    await fill(loaded, s.seedStored(), { applications: s.seedApplications(), vacancies, resumes });
+    await fill(loaded, stored, { applications: s.seedApplications(), vacancies, resumes });
   } else if (loaded.fresh) {
     const legacy = legacyStored();
     if (legacy) {
