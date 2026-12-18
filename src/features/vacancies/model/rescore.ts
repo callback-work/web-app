@@ -9,13 +9,15 @@ import { mainResume, useResumes } from '@/features/resumes/model/useResumes';
 import { trackerKeys } from '@/features/tracker/model/useTracker';
 import type { Vacancy } from '@/shared/model/types';
 import { scoredKey, textOf, vacanciesApi } from '../api/vacancies.api';
-import { analyzeOnce, useVacancies, vacancyKeys } from './useVacancies';
+import { analyzeOnce, isFresh, useVacancies, vacancyKeys } from './useVacancies';
 
 /**
  * F-08: after the main resume changes, every job has the quick look against it at once (vacancies.api rescore),
  * and the model goes over the best of them one by one, in the background, so those scores become its reading.
- * Only the best TOP: with hundreds of jobs a run over all would take an hour, or cost money on a paid key.
- * The rest stay on the quick look until opened (VacancyPage asks the model then).
+ * Only the best TOP, plus the saved and fresh ones (up to TOP more): the quick look misses a requirement worded
+ * differently, and those are the jobs the user is about to look at whatever their score. With hundreds of jobs
+ * a run over all would take an hour, or cost money on a paid key. The rest stay on the quick look until opened
+ * (VacancyPage asks the model then).
  *
  * The state is stored, so every tab of the space shows the same line and can stop the run. One tab does the work
  * (a browser lock); the others queue behind it and go on from where it was if it is closed.
@@ -37,8 +39,11 @@ const SETTLE_MS = 3000;
 function waiting(list: Vacancy[], key: string, s: Rescore) {
   const fit = (v: Vacancy) => v.scoredWith === key && v.quick && !v.hidden && !v.closed && !!textOf(v);
   if (s.key === key && s.ids) return list.filter((v) => s.ids!.includes(v.id) && fit(v));
-  return list.filter((v) => v.scoredWith === key && !v.hidden && !v.closed && textOf(v))
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, TOP).filter(fit);
+  const ranked = list.filter((v) => v.scoredWith === key && !v.hidden && !v.closed && textOf(v))
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const best = ranked.slice(0, TOP);
+  const kept = ranked.slice(TOP).filter((v) => v.saved || isFresh(v)).slice(0, TOP);
+  return [...best, ...kept].filter(fit);
 }
 
 /** A stopped or failed run waits for the user; a finished one is over until the main resume changes again. */
