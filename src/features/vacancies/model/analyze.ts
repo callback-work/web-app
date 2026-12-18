@@ -126,7 +126,10 @@ export function coverage(reqs: Requirement[]): Pick<Vacancy, 'requirements' | 'm
 }
 
 // Without a model: requirements are the lines under «Требования», and a requirement counts if its words are in the resume.
-const REQ_HEAD = /^(требовани|что мы ждём|мы ждём|ожидаем|ты нам подходишь|наши ожидания|requirements|what we expect|you have|must have|qualifications)/i;
+const REQ_HEAD = /^(требовани|что мы ж[её]д|мы ж[её]д|ожида|наши ожидания|ты нам подх|ты нам подойд|вы нам подх|вы нам подойд|что (?:для нас )?важно|нам важно|что нужно|кого мы ищем|мы ищем|необходим|квалификаци|наш стек|стек|requirements|what we expect|what you|you have|you will need|must have|qualifications)/i;
+/** «Ключевые навыки: React, TypeScript», «Навыки: Vue.js, Nuxt.js. Квалификация: Lead»: a list in one line, as hh and Habr write skills. */
+const LIST_LINE = /^(?:ключевые навыки|навыки|стек|технологии|key skills|skills|tech stack)\s*:\s*(.+)$/i;
+const listItems = (s: string) => (s.split(/\.\s/)[0] ?? '').split(/[,;]|\s·\s/).map((x) => x.trim()).filter((x) => x.length > 1 && x.length <= 40).slice(0, 12);
 const NICE_HEAD = /^(будет плюсом|желательно|преимуществ|nice to have|bonus|plus)/i;
 const HEAD = /^[^\s•\-–*·].{0,60}:?\s*$/;
 
@@ -137,6 +140,8 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
   let mode: 'must' | 'nice' | null = null;
   for (const line of lines) {
     const bare = line.replace(/^[•\-–*·\d.)\s]+/, '').replace(/[;.]$/, '').trim();
+    const inline = LIST_LINE.exec(bare);
+    if (inline) { out.push(...listItems(inline[1] ?? '').map((text) => ({ text, must: false, have: 'no' as Have }))); continue; }
     if (REQ_HEAD.test(bare)) { mode = 'must'; continue; }
     if (NICE_HEAD.test(bare)) { mode = 'nice'; continue; }
     if (HEAD.test(line) && !/^[•\-–*·]/.test(line) && line.endsWith(':')) { mode = null; continue; }
@@ -146,7 +151,8 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
   const resume = resumeText(r).replaceAll(/^[^:\n]{1,30}:\s/gm, '').toLowerCase();
   // A requirement is covered when its main words (or a latin tool name) are in the resume.
   const words = (s: string) => (s.match(/[a-zа-яё0-9+#/]{3,}/gi) ?? []).map((w) => w.toLowerCase().slice(0, 6));
-  return out.slice(0, 20).map((q) => {
+  const seen = new Set<string>();
+  return out.filter((q) => !seen.has(q.text.toLowerCase()) && seen.add(q.text.toLowerCase())).slice(0, 20).map((q) => {
     const tools = q.text.match(/\b[A-Za-z][A-Za-z0-9+#./-]{1,}\b/g) ?? [];
     const toolHit = tools.length > 0 && tools.some((t) => resume.includes(t.toLowerCase()));
     const ws = words(q.text);
