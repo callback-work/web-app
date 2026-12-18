@@ -18,5 +18,5 @@ export const markPresent = (version: string | undefined, features: ExtFeature[])
 export function useExtension() {
   const real = useStore(presenceStore, (s) => s);
   const demo = useDemo((s) => s.extension);
-  return { installed: real.seen || demo, has: (f: ExtFeature) => demo || real.features.includes(f) };
+  return { installed: real.seen || demo, version: real.version, has: (f: ExtFeature) => demo || real.features.includes(f) };
 }

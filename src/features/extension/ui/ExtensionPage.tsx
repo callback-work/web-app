@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Badge, Button, ButtonBase, Hint, Icon, InfoRow, Logo, SelectField, Separator, Skeleton, StatusLine, SwitchRow, toast } from '@/shared/ui';
+import { Badge, Button, ButtonBase, Card, Hint, Icon, InfoRow, Logo, SelectField, Separator, Skeleton, StatusLine, SwitchRow, toast } from '@/shared/ui';
+import { useExtension } from '../model/presence';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useAttentionCount } from '@/features/tracker';
@@ -36,6 +37,8 @@ export function ExtensionPage() {
         <div className="stack-8"><h1 data-text-style="heading-lg" data-page-title tabIndex={-1}>{t('title')}</h1><p data-text-style="body" className="muted">{t('sub')}</p></div>
         <Button size="md" kind="ghost" icon="back" to="/today">{t('back')}</Button>
       </div>
+      <Install />
+      <h2 data-text-style="heading-sm">{t('mockTitle')}</h2>
       <div style={{ maxWidth: 360 }}>
         <SelectField<Sc> label={t('scenario')} value={sc} onChange={(v) => void navigate({ to: '/extension', search: { sc: v } as never, replace: true, resetScroll: false })} options={ALL.map((v) => ({ value: v, label: t(`sc.${v}`) }))} />
       </div>
@@ -54,6 +57,29 @@ export function ExtensionPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Not in the Chrome Web Store yet: how to put it in Chrome by hand, or which version this page sees. */
+function Install() {
+  const { t } = useT('extension');
+  const ext = useExtension();
+  if (ext.installed) {
+    return <StatusLine tone="success" icon="check">{ext.version ? t('install.on', { version: ext.version }) : t('install.onDemo')}</StatusLine>;
+  }
+  const steps = t('install.steps', { returnObjects: true }) as { t: string; s: string }[];
+  return (
+    <Card title={t('install.title')} gap={8}>
+      <p data-text-style="body" className="muted">{t('install.text')}</p>
+      <ol className="clean-list">
+        {steps.map((s, i) => (
+          <li key={s.t} className="cb-num-step" data-last={i === steps.length - 1 || undefined}>
+            <span data-text-style="label" className="cb-task-n" style={{ background: 'var(--bg)' }}>{i + 1}</span>
+            <span><span data-text-style="label-lg" style={{ display: 'block' }}>{s.t}</span><span data-text-style="body-sm" className="muted">{s.s}</span></span>
+          </li>
+        ))}
+      </ol>
+    </Card>
   );
 }
 

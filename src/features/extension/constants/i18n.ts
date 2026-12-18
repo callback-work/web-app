@@ -3,7 +3,17 @@ import type { Messages } from '@/shared/i18n';
 export const extensionI18n: Messages = {
   ns: 'extension',
   ru: {
-    title: 'Расширение Callback', sub: 'Так расширение работает на hh, Хабр Карьере и сайтах компаний. Здесь оно показано на макете страницы.', back: 'В Callback',
+    title: 'Расширение Callback', sub: 'Сохраняет вакансии с hh, Хабр Карьеры, SuperJob, LinkedIn, Indeed, из Telegram и с сайтов компаний и показывает оценку прямо в списках вакансий.', back: 'В Callback',
+    install: {
+      title: 'Установка', text: 'Расширения пока нет в Chrome Web Store. До публикации его ставят в Chrome вручную, из папки сборки.',
+      steps: [
+        { t: 'Откройте chrome://extensions', s: 'Вставьте адрес в строку браузера и включите «Режим разработчика» справа вверху.' },
+        { t: 'Нажмите «Загрузить распакованное»', s: 'Выберите папку .output/chrome-mv3 в проекте расширения. Её создаёт команда npm run build.' },
+        { t: 'Вернитесь в Callback', s: 'Страница сама увидит расширение, обновлять ничего не нужно.' },
+      ],
+      on: 'Расширение установлено, версия {{version}}.', onDemo: 'Расширение включено в демо-панели.',
+    },
+    mockTitle: 'Как это выглядит',
     scenario: 'Что показать',
     sc: {
       vacancy: 'Карточка вакансии', habr: 'Вакансия на Хабр Карьере', site: 'Вакансия на сайте компании', notVacancy: 'Это не вакансия', saved: 'Вакансия уже сохранена', resume: 'Захват резюме', hidden: 'Резюме скрыто',
@@ -43,7 +53,17 @@ export const extensionI18n: Messages = {
     notifyReal: 'Прислать настоящее уведомление', notifyDenied: 'Уведомления запрещены в браузере. О приглашениях узнаете только в Callback.',
   },
   en: {
-    title: 'Callback extension', sub: 'This is how the extension works on hh, Habr Career and company sites. Here it’s shown on a page mock-up.', back: 'To Callback',
+    title: 'Callback extension', sub: 'Saves jobs from hh, Habr Career, SuperJob, LinkedIn, Indeed, Telegram and company sites and shows a score right in job lists.', back: 'To Callback',
+    install: {
+      title: 'Install', text: 'The extension isn’t in the Chrome Web Store yet. Until it is, it’s put into Chrome by hand, from the build folder.',
+      steps: [
+        { t: 'Open chrome://extensions', s: 'Paste the address into the browser bar and turn on «Developer mode» at the top right.' },
+        { t: 'Click «Load unpacked»', s: 'Pick the .output/chrome-mv3 folder in the extension project. npm run build makes it.' },
+        { t: 'Come back to Callback', s: 'The page sees the extension by itself, nothing to reload.' },
+      ],
+      on: 'The extension is installed, version {{version}}.', onDemo: 'The extension is on in the Demo panel.',
+    },
+    mockTitle: 'What it looks like',
     scenario: 'What to show',
     sc: {
       vacancy: 'Job card', habr: 'Job on Habr Career', site: 'Job on a company site', notVacancy: 'Not a job page', saved: 'Job already saved', resume: 'Resume capture', hidden: 'Resume hidden',
