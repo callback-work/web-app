@@ -35,7 +35,7 @@ export const mailI18n: Messages = {
     collect: {
       title: 'Собираем отклики из почты', text: 'Читаем письма за 3 месяца. Можно перейти на другие экраны, сбор продолжится.',
       steps: ['Читаем письма за 3 месяца', 'Находим письма о работе и раскладываем по статусам', 'Ищем приглашения на собеседования'],
-      searching: 'Ищем письма в ящике', progress: 'Прочитали {{n}} из {{total}} писем', progressNoTotal: 'Прочитали писем: {{n}}',
+      already: 'Письма за 3 месяца разобраны {{date}}', alreadyText: 'Новые письма расширение проверяет само, каждые 15 минут.', searching: 'Ищем письма в ящике', progress: 'Прочитали {{n}} из {{total}} писем', progressNoTotal: 'Прочитали писем: {{n}}',
       found: 'Нашли откликов: {{n}}', background: 'Продолжить в фоне', stop: 'Остановить', stopping: 'Останавливаем после текущих писем',
       stopped: 'Сбор остановлен, найденное сохранено. Остальные письма расширение дочитает в фоне.',
       open: 'Открыть', doneTitle: 'Отклики собраны', doneText: 'Нашли откликов: {{n}}. Писем, в которых Callback не уверен: {{q}}.',
@@ -61,6 +61,11 @@ export const mailI18n: Messages = {
       updated_one: 'Из почты обновлён {{count}} отклик', updated_few: 'Из почты обновлены {{count}} отклика', updated_many: 'Из почты обновлены {{count}} откликов', updated_other: 'Из почты обновлены {{count}} отклика',
       review_one: '{{count}} письмо ждёт проверки', review_few: '{{count}} письма ждут проверки', review_many: '{{count}} писем ждут проверки', review_other: '{{count}} письма ждут проверки',
       open: 'Открыть', check: 'Проверить',
+    },
+    history: {
+      title: 'Письма за 3 месяца', none: 'Ещё не разобраны: Callback не знает об откликах, которые уже были', partial: 'Сбор прервался, найденное сохранено',
+      run: 'Идёт сбор: прочитано {{n}}', done: 'Разобраны {{date}}', collect: 'Собрать отклики', resume: 'Продолжить сбор', open: 'Открыть',
+      today: 'Почта подключена, но письма за 3 месяца ещё не разобраны', todayPartial: 'Сбор откликов из почты прервался',
     },
     settings: {
       title: 'Почта', readonly: '{{mailbox}}, только чтение. Подключена {{date}}', disconnect: 'Отключить', disconnected: 'Почта отключена, пароль удалён с компьютера',
@@ -111,7 +116,7 @@ export const mailI18n: Messages = {
     collect: {
       title: 'Collecting applications from mail', text: 'Reading the last 3 months. You can go to other screens, the collection goes on.',
       steps: ['Reading the last 3 months of mail', 'Finding job emails and sorting them by status', 'Looking for interview invitations'],
-      searching: 'Looking for emails in the mailbox', progress: '{{n}} of {{total}} emails read', progressNoTotal: 'Emails read: {{n}}',
+      already: 'The last 3 months were read {{date}}', alreadyText: 'The extension checks new emails by itself, every 15 minutes.', searching: 'Looking for emails in the mailbox', progress: '{{n}} of {{total}} emails read', progressNoTotal: 'Emails read: {{n}}',
       found: 'Applications found: {{n}}', background: 'Continue in background', stop: 'Stop', stopping: 'Stopping after the current emails',
       stopped: 'Stopped, what was found is saved. The extension reads the rest in the background.',
       open: 'Open', doneTitle: 'Applications collected', doneText: 'Applications found: {{n}}. Emails Callback isn’t sure about: {{q}}.',
@@ -137,6 +142,11 @@ export const mailI18n: Messages = {
       updated_one: '{{count}} application updated from mail', updated_other: '{{count}} applications updated from mail',
       review_one: '{{count}} email waits for a check', review_other: '{{count}} emails wait for a check',
       open: 'Open', check: 'Check',
+    },
+    history: {
+      title: 'Last 3 months of mail', none: 'Not read yet: Callback doesn’t know about the applications you already have', partial: 'The collection stopped, what was found is saved',
+      run: 'Collecting: {{n}} read', done: 'Read {{date}}', collect: 'Collect applications', resume: 'Continue', open: 'Open',
+      today: 'Mail is connected, but the last 3 months aren’t read yet', todayPartial: 'Collecting applications from mail stopped',
     },
     settings: {
       title: 'Mail', readonly: '{{mailbox}}, read-only. Connected {{date}}', disconnect: 'Disconnect', disconnected: 'Mail disconnected, the password is removed from this computer',

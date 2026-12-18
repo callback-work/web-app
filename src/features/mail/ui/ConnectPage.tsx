@@ -106,7 +106,9 @@ function Intro({ onStart }: { onStart: () => void }) {
       {inSample
         ? <StatusLine tone="info" icon="info">{t('intro.sample')}</StatusLine>
         : <>
-          {mail.status !== 'none' && <StatusLine tone="info" icon="mail" action={{ label: t('intro.settings'), to: '/settings/mail' }}>{t('intro.connected', { address: mail.address })}</StatusLine>}
+          {mail.status !== 'none' && (mail.history === 'done'
+            ? <StatusLine tone="info" icon="mail" action={{ label: t('intro.settings'), to: '/settings/mail' }}>{t('intro.connected', { address: mail.address })}</StatusLine>
+            : <StatusLine tone="info" icon="mail" action={{ label: t('intro.collect'), to: '/mail/collect' }}>{t('intro.notCollected', { address: mail.address })}</StatusLine>)}
           <div className="stack-8">
             <span data-text-style="label-lg">{t('intro.need')}</span>
             <Steps items={need.map((x) => ({ t: x }))} />
@@ -236,6 +238,8 @@ function DoneStep() {
   const navigate = useNavigate();
   return (
     <Frame step="done" title={t('done.title')} text={t('done.text')}
-      next={<Button size="md" onClick={() => void navigate({ to: '/mail/collect' })}>{t('done.collect')}</Button>} />
+      next={<div className="row-wrap"><Button size="md" kind="transparent" to="/today">{t('done.later')}</Button><Button size="md" onClick={() => void navigate({ to: '/mail/collect' })}>{t('done.collect')}</Button></div>}>
+      <p data-text-style="body-sm" className="muted">{t('done.laterHint')}</p>
+    </Frame>
   );
 }

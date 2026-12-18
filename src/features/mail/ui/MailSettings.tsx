@@ -7,6 +7,7 @@ import { useExtension } from '@/features/extension';
 import { helper, mailErrorCode } from '../model/helper';
 import { clearReview } from '../model/review';
 import { disconnect, mailboxName, markChecked, setMailStatus, useMail } from '../model/store';
+import { HistoryRow } from './History';
 
 export function MailSettings() {
   const { t } = useT('mail');
@@ -44,6 +45,7 @@ export function MailSettings() {
         <div>
           <InfoRow icon="mail" title={mail.address} text={t('settings.readonly', { mailbox: mailboxName(mail.address), date: f.day(mail.connectedAt ?? new Date()) })}
             right={<Button kind="transparent" onClick={() => void off()}>{t('settings.disconnect')}</Button>} />
+          <HistoryRow />
           <InfoRow icon="clock" title={mail.lastCheck ? t('settings.last', { time: f.time(mail.lastCheck) }) : t('settings.lastNever')} text={t('settings.lastText')} last
             right={ext ? <Button kind="ghost" loading={checking} onClick={() => void check()}>{checking ? t('settings.checking') : t('settings.checkNow')}</Button> : undefined} />
         </div>

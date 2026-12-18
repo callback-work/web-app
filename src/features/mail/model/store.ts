@@ -1,10 +1,15 @@
 import { createStore, useStore } from '@/shared/lib/store';
 import { readStored } from '@/shared/lib/storage';
-import { helper } from './helper';
+import { helper, type Cursor } from './helper';
 
 export type MailStatus = 'connected' | 'none' | 'expired';
-export interface MailState { status: MailStatus; address: string; connectedAt?: string; lastCheck: string }
-export const mailStore = createStore<MailState>({ status: 'none', address: '', lastCheck: '' }, 'mail');
+export type History = 'none' | 'partial' | 'done';
+export interface MailState { status: MailStatus; address: string; connectedAt?: string; lastCheck: string; history: History; historyCursor?: Cursor; historyAt?: string }
+const stored = readStored<Partial<MailState>>('mail', {});
+export const mailStore = createStore<MailState>({ status: 'none', address: '', lastCheck: '', history: 'none' }, 'mail');
+if (stored.status && stored.status !== 'none' && !stored.history && stored.connectedAt && stored.lastCheck && stored.lastCheck > stored.connectedAt) {
+  mailStore.set((s) => ({ ...s, history: 'done', historyAt: s.lastCheck }));
+}
 const before = readStored<{ mail?: MailStatus }>('demo', {}).mail;
 if (before && !readStored<Partial<MailState>>('mail', {}).status) mailStore.set((s) => ({ ...s, status: before }));
 export const useMail = <S,>(select: (s: MailState) => S) => useStore(mailStore, select);
@@ -33,7 +38,12 @@ export const mailboxName = (address: string) => NAMES[providerOf(address)] || do
 
 export function connected(address: string) {
   const now = new Date().toISOString();
-  mailStore.set((s) => ({ ...s, status: 'connected', address, connectedAt: now, lastCheck: now }));
+  mailStore.set((s) => {
+    const same = s.status === 'expired' && s.address === address;
+    return same
+      ? { ...s, status: 'connected' }
+      : { ...s, status: 'connected', address, connectedAt: now, lastCheck: now, history: 'none', historyCursor: undefined, historyAt: undefined };
+  });
 }
 export const setMailStatus = (status: MailStatus) => mailStore.set((s) => ({ ...s, status }));
 export const markChecked = () => mailStore.set((s) => ({ ...s, lastCheck: new Date().toISOString() }));
@@ -41,6 +51,6 @@ export const markChecked = () => mailStore.set((s) => ({ ...s, lastCheck: new Da
 export async function disconnect() {
   const { address } = mailStore.get();
   helper.watch(null);
-  mailStore.set((s) => ({ ...s, status: 'none' }));
+  mailStore.set((s) => ({ ...s, status: 'none', history: 'none', historyCursor: undefined, historyAt: undefined }));
   if (address) await helper.logout(address).catch(() => undefined);
 }

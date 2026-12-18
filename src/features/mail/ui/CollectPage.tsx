@@ -5,9 +5,10 @@ import { BareFrame, Avatar, Bar, Button, Card, Empty, ErrorLine, ListRow, Progre
 import { useT } from '@/shared/i18n';
 import type { Application } from '@/shared/model/types';
 import { useApplications } from '@/features/tracker';
-import { collectStore, resumeCollect, startCollect, stopCollect, useCollect, type CollectState } from '../model/collect';
+import { collectHistory, collectStore, resumeCollect, stopCollect, useCollect, type CollectState } from '../model/collect';
 import { modelReady } from '../model/classify';
-import { useMail } from '../model/store';
+import { mailStore, useMail } from '../model/store';
+import { useFormat } from '@/shared/lib/intl';
 
 function progressText(t: TFunction, s: Pick<CollectState, 'read' | 'total'>) {
   if (!s.total && !s.read) return t('collect.searching');
@@ -52,6 +53,8 @@ export function CollectPage() {
   const navigate = useNavigate();
   const apps = useApplications();
   const mail = useMail((s) => s.status);
+  const historyAt = useMail((s) => (s.history === 'done' ? s.historyAt : undefined));
+  const f = useFormat();
   const s = useCollect((x) => x);
   const all = apps.data ?? [];
   const latest = useRef({ t, navigate });
@@ -59,7 +62,7 @@ export function CollectPage() {
   useEffect(() => {
     unfollow();
     const { status } = collectStore.get();
-    if (mail !== 'none' && status === 'idle') startCollect();
+    if (mail !== 'none' && status === 'idle' && mailStore.get().history !== 'done') collectHistory();
     return () => {
       const { t, navigate } = latest.current;
       if (collectStore.get().status === 'run') followInBackground(t, navigate);
@@ -68,6 +71,16 @@ export function CollectPage() {
 
   if (mail === 'none') {
     return <BareFrame><h1 className="sr-only" data-page-title>{t('collect.title')}</h1><Card><Empty icon="mail" title={t('settings.none.title')} text={t('settings.none.text')} actions={<Button size="md" to="/mail/connect">{t('settings.none.connect')}</Button>} /></Card></BareFrame>;
+  }
+  if (s.status === 'idle' && historyAt) {
+    return (
+      <BareFrame>
+        <h1 data-text-style="heading-lg" data-page-title tabIndex={-1}>{t('collect.doneTitle')}</h1>
+        <StatusLine tone="success" icon="check">{t('collect.already', { date: f.day(historyAt) })}</StatusLine>
+        <p data-text-style="body" className="muted">{t('collect.alreadyText')}</p>
+        <div className="row"><Button size="md" to="/today">{t('collect.today')}</Button></div>
+      </BareFrame>
+    );
   }
   if (s.status === 'empty') {
     return <BareFrame><h1 className="sr-only" data-page-title>{t('collect.title')}</h1><Card><Empty icon="mail" title={t('collect.empty.title')} text={t('collect.empty.text')} actions={<>

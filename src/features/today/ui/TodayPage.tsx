@@ -25,6 +25,7 @@ import { isOver, useExperiment } from '../model/experiment';
 import { usePace, buildTasks, hideTask, setPause, todayHidden, unhideTask, useTodayState, weekStats, WEEK_PLAN, type AppTask, type Task } from '../model/useToday';
 import { PauseDialog } from './PauseDialog';
 import { ExtensionTip } from '@/features/onboarding';
+import { HistoryNotice, useMail } from '@/features/mail';
 import type { Application, Resume } from '@/shared/model/types';
 import type { Profile } from '@/features/profile/model/store';
 import type { Advice } from '../model/navigator';
@@ -67,6 +68,7 @@ export function TodayPage() {
       {apps.isPending && <StatusLine tone="info" icon="refresh">{t('checking')}</StatusLine>}
       {apps.isError && <ErrorLine onRetry={() => apps.refetch()} />}
       {screen === 'offline' && <StatusLine tone="info">{t('modelDown')}</StatusLine>}
+      <HistoryNotice />
       {paused && <StatusLine tone="neutral" icon="pause" action={{ label: t('resume'), onClick: () => { setPause(undefined); toast(t('resumed')); } }}>{t('paused', { date: f.day(pausedUntil!) })}</StatusLine>}
       {recentReject && !paused && !finished && (
         <StatusLine tone="neutral" icon="info" action={{ label: t('events:reject.fresh'), to: '/vacancies' }}>{t('events:reject.todayLine', { company: recentReject.company })}</StatusLine>
@@ -268,11 +270,15 @@ function FinishedCard() {
 
 function StartCards() {
   const { t } = useT('today');
-  const items = [
+  const mail = useMail((s) => s.status !== 'none');
+  const vacancies = useVacancies().data?.length ?? 0;
+  const done = { mail, resume: db.resumes.length > 0, vacancy: vacancies > 0 };
+  const items = ([
     { k: 'mail', to: '/mail/connect', search: undefined },
     { k: 'resume', to: '/resumes', search: { add: true } },
     { k: 'vacancy', to: '/vacancies', search: { add: true } },
-  ] as const;
+  ] as const).filter((it) => !done[it.k]);
+  if (!items.length) return null;
   return (
     <section aria-labelledby="start-t" className="stack">
       <div><h2 id="start-t" data-text-style="title-lg">{t('start.title')}</h2><p data-text-style="body" className="muted">{t('start.text')}</p></div>

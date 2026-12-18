@@ -17,7 +17,7 @@ export const mailSetupI18n: Messages = {
       needList: ['Расширение Callback для Chrome', 'Помощник для почты', 'Пароль приложения от почты'],
       start: 'Начать',
       sample: 'В примере почта не подключается. Выйдите из примера, чтобы подключить свою почту.',
-      connected: 'Почта {{address}} уже подключена.', settings: 'Настройки почты',
+      connected: 'Почта {{address}} уже подключена.', settings: 'Настройки почты', notCollected: 'Почта {{address}} подключена, но письма за 3 месяца ещё не разобраны.', collect: 'Собрать отклики',
     },
     extension: {
       title: 'Расширение Callback',
@@ -99,7 +99,7 @@ export const mailSetupI18n: Messages = {
     done: {
       title: 'Почта подключена',
       text: 'Сейчас Callback прочитает письма за 3 месяца и разложит отклики по статусам. Дальше расширение будет проверять почту каждые 15 минут.',
-      collect: 'Собрать отклики',
+      collect: 'Собрать отклики', later: 'Позже', laterHint: 'Собрать отклики можно и позже: на экране «Сегодня» или в настройках почты. Пока письма не разобраны, расширение не проверяет почту.',
     },
   },
   en: {
@@ -117,7 +117,7 @@ export const mailSetupI18n: Messages = {
       needList: ['The Callback extension for Chrome', 'The mail helper', 'An app password for your mail'],
       start: 'Start',
       sample: 'Mail can’t be connected in the example. Leave the example to connect your own mail.',
-      connected: '{{address}} is already connected.', settings: 'Mail settings',
+      connected: '{{address}} is already connected.', settings: 'Mail settings', notCollected: '{{address}} is connected, but the last 3 months aren’t read yet.', collect: 'Collect applications',
     },
     extension: {
       title: 'Callback extension',
@@ -199,7 +199,7 @@ export const mailSetupI18n: Messages = {
     done: {
       title: 'Mail connected',
       text: 'Callback now reads the last 3 months of mail and sorts your applications by status. After that the extension checks mail every 15 minutes.',
-      collect: 'Collect applications',
+      collect: 'Collect applications', later: 'Later', laterHint: 'You can collect them later: on Today or in mail settings. Until then the extension doesn’t check mail.',
     },
   },
 };

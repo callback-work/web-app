@@ -30,11 +30,13 @@ async function run(after: Cursor | undefined) {
       })));
       cursor = page.cursor;
       collectStore.set((s) => ({ ...s, cursor }));
+      mailStore.set((m) => ({ ...m, history: 'partial', historyCursor: cursor }));
       if (!page.more || stopping) break;
     }
     helper.watch(address, cursor);
     markChecked();
-    collectStore.set((s) => ({ ...s, status: stopping ? 'stopped' : s.apps.length + s.review === 0 ? 'empty' : 'done' }));
+    mailStore.set((m) => ({ ...m, history: 'done', historyCursor: undefined, historyAt: new Date().toISOString() }));
+    collectStore.set((s) => ({ ...s, status: stopping ? 'stopped' : s.apps.length + s.review === 0 && !after ? 'empty' : 'done' }));
   } catch (e) {
     const error = mailErrorCode(e);
     if (error === 'auth') setMailStatus('expired');
@@ -42,10 +44,11 @@ async function run(after: Cursor | undefined) {
   }
 }
 
-export function startCollect() {
+export function collectHistory() {
   if (collectStore.get().status === 'run') return;
+  const { history, historyCursor } = mailStore.get();
   collectStore.set({ ...initial, status: 'run' });
-  void run(undefined);
+  void run(history === 'partial' ? historyCursor : undefined);
 }
 
 export function resumeCollect() {

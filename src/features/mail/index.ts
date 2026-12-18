@@ -4,4 +4,5 @@ export { ConnectPage } from './ui/ConnectPage';
 export { CollectPage } from './ui/CollectPage';
 export { ReviewPage } from './ui/ReviewPage';
 export { MailSettings } from './ui/MailSettings';
+export { HistoryNotice } from './ui/History';
 export { useMail, mailStore, mailboxName } from './model/store';
