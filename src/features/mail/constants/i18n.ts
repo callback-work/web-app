@@ -39,7 +39,7 @@ export const mailI18n: Messages = {
         outlook: 'Outlook и Hotmail не пускают программы по паролю, поэтому эту почту пока не подключить.',
         other: 'Эту почту Callback не знает. Укажите её сервер IMAP.',
       },
-      connect: 'Подключить', connecting: 'Проверяем вход',
+      connect: 'Подключить', connecting: 'Проверяем вход', said: 'Ответ сервера: «{{text}}»',
     },
     errors: {
       noExt: 'Нет расширения Callback с почтой. Установите расширение или обновите его.',
@@ -143,7 +143,7 @@ export const mailI18n: Messages = {
         outlook: 'Outlook and Hotmail don’t let programs in with a password, so this mail can’t be connected yet.',
         other: 'Callback doesn’t know this mail service. Enter its IMAP server.',
       },
-      connect: 'Connect', connecting: 'Checking sign-in',
+      connect: 'Connect', connecting: 'Checking sign-in', said: 'The server said: “{{text}}”',
     },
     errors: {
       noExt: 'No Callback extension with mail. Install or update the extension.',

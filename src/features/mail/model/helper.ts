@@ -15,13 +15,16 @@ const KNOWN: MailErrorCode[] = ['noExt', 'noHelper', 'helper', 'timeout', 'demo'
 
 export class MailError extends Error {
   readonly code: MailErrorCode;
-  constructor(code: string) {
+  readonly detail?: string;
+  constructor(code: string, detail?: string) {
     super(code);
     this.code = KNOWN.includes(code as MailErrorCode) ? (code as MailErrorCode) : 'internal';
+    this.detail = detail;
   }
 }
 
 export const mailErrorCode = (e: unknown): MailErrorCode => (e instanceof MailError ? e.code : 'internal');
+export const mailErrorDetail = (e: unknown): string | undefined => (e instanceof MailError ? e.detail : undefined);
 
 type Reply = { error: string } | ({ ok: true } & Record<string, unknown>);
 
@@ -33,7 +36,7 @@ async function call<T>(m: Record<string, unknown>, timeout: number): Promise<T> 
   } catch {
     throw new MailError('timeout');
   }
-  if ('error' in res) throw new MailError(String(res.error));
+  if ('error' in res) throw new MailError(String(res.error), 'detail' in res && typeof res.detail === 'string' ? res.detail : undefined);
   return res as T;
 }
 

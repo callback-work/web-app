@@ -5,7 +5,7 @@ import { useT } from '@/shared/i18n';
 import { copyText } from '@/features/events';
 import { useConsentGate } from '@/features/onboarding';
 import { inSample } from '@/features/onboarding/model/store';
-import { helper, mailErrorCode, useHelper, type MailErrorCode } from '../model/helper';
+import { helper, mailErrorCode, mailErrorDetail, useHelper, type MailErrorCode } from '../model/helper';
 import { APP_PASSWORD_URL, connected, mailboxName, providerOf, useMail } from '../model/store';
 import { useDownload } from '../model/download';
 
@@ -77,7 +77,7 @@ function LoginCard() {
   const [password, setPassword] = useState('');
   const [host, setHost] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<MailErrorCode | null>(null);
+  const [error, setError] = useState<{ code: MailErrorCode; detail?: string } | null>(null);
   const { gate, dialog } = useConsentGate();
   const clean = address.trim();
   const valid = EMAIL.test(clean);
@@ -96,7 +96,7 @@ function LoginCard() {
       connected(r.address);
       void navigate({ to: '/mail/collect' });
     } catch (e) {
-      setError(mailErrorCode(e));
+      setError({ code: mailErrorCode(e), detail: mailErrorDetail(e) });
     } finally {
       setBusy(false);
     }
@@ -116,7 +116,7 @@ function LoginCard() {
           <Field label={t('connect.password')} hint={t('connect.passwordHint')} type="password" autoComplete="off" value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />
         )}
         {link && <div className="row"><Button kind="ghost" icon="key" href={link}>{t('connect.passwordLink', { mailbox: mailboxName(clean) })}</Button></div>}
-        {error && <ErrorLine text={t(`errors.${error}`)} />}
+        {error && <ErrorLine text={[t(`errors.${error.code}`), error.detail && t('connect.said', { text: error.detail })].filter(Boolean).join(' ')} />}
         <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
           <Button size="md" kind="ghost" to="/today">{t('common:cancel')}</Button>
           <Button size="md" disabled={!ready} loading={busy} type="submit">{busy ? t('connect.connecting') : t('connect.connect')}</Button>
