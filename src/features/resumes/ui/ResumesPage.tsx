@@ -125,9 +125,9 @@ export function ResumesPage() {
           return (
             <>
               <Card gap={0}>
-                <div role="list">
+                <ul className="clean-list">
                   {list.map((r, i) => (
-                    <div role="listitem" key={r.id}>
+                    <li key={r.id}>
                       <ListRow
                         to={`/resumes/${r.id}`}
                         left={<TileIcon name="doc" />}
@@ -201,12 +201,12 @@ export function ResumesPage() {
                           </>
                         }
                       />
-                    </div>
+                    </li>
                   ))}
                   {versions.map(({ s, v, app }, i) => {
                     const outdated = base && new Date(base.updatedAt) > new Date(s.generatedAt!);
                     return (
-                      <div role="listitem" key={s.vacancyId}>
+                      <li key={s.vacancyId}>
                         <ListRow
                           to={`/adapt/${s.vacancyId}/package`}
                           left={<TileIcon name="doc" />}
@@ -229,10 +229,10 @@ export function ResumesPage() {
                             </>
                           }
                         />
-                      </div>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               </Card>
               <ProGate feature="hh" title={t('hh.title')}>
                 <HhTips r={base} vacancies={vacancies} />

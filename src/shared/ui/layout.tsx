@@ -501,7 +501,7 @@ export function Skeleton({
 export function SkeletonRows({ n = 4, avatar = true }: { n?: number; avatar?: boolean }) {
   const { t } = useTranslation('common');
   return (
-    <div role="status" aria-label={t('loading')}>
+    <output aria-label={t('loading')} className="cb-skel-rows">
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="cb-skel-row">
           {avatar && <Skeleton w={32} h={32} r={16} />}
@@ -511,7 +511,7 @@ export function SkeletonRows({ n = 4, avatar = true }: { n?: number; avatar?: bo
           </span>
         </div>
       ))}
-    </div>
+    </output>
   );
 }
 

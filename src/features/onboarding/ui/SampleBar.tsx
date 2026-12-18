@@ -8,11 +8,11 @@ export function SampleBar() {
     return null;
   }
   return (
-    <div role="status" className="cb-sample">
+    <output className="cb-sample">
       <span data-text-style="label">{t('sample.plaque')}</span>
       <Button kind="ghost" onClick={() => leaveSample()}>
         {t('sample.own')}
       </Button>
-    </div>
+    </output>
   );
 }

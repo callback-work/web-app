@@ -27,6 +27,7 @@ function Nav({ current, items = ['a', 'b'] }: { current: string; items?: string[
       {items.map((i) => (
         <a
           key={i}
+          href={`#${i}`}
           data-id={i}
           ref={(el) => {
             if (el) {

@@ -487,6 +487,9 @@
 .cb-skel[data-loading] {
   display: block;
 }
+.cb-skel-rows {
+  display: block;
+}
 .cb-skel-row {
   display: flex;
   align-items: center;
@@ -646,6 +649,10 @@
 .cb-radios {
   display: flex;
   flex-direction: column;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .cb-radio-row {
   display: grid;

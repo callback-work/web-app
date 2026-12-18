@@ -152,11 +152,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
             {t('common:errors.network')}
           </StatusLine>
         )}
-        {parse.isPending && (
-          <span className="cb-sr" role="status">
-            {status}
-          </span>
-        )}
+        {parse.isPending && <output className="cb-sr">{status}</output>}
         {view === 'pick' ? (
           <>
             <FileDrop

@@ -179,13 +179,13 @@ export function VacanciesPage() {
           const hiddenN = list.filter((v) => !v.applicationId && excluded(v, profile)).length;
           const rows = (
             <Card gap={0}>
-              <div role="list">
+              <ul className="clean-list">
                 {shown.map((v, i) => (
-                  <div role="listitem" key={v.id}>
+                  <li key={v.id}>
                     <VacancyRow v={v} last={i === shown.length - 1} />
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </Card>
           );
           return hiddenN ? (

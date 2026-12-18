@@ -59,7 +59,7 @@ describe('ResumesPage', () => {
     ).resolves.toBeInTheDocument();
     await user.click(screen.getByText('Отменить'));
     await expect(
-      screen.findByText('Продуктовый аналитик (копия)', { selector: '[role=listitem] *' }),
+      screen.findByText('Продуктовый аналитик (копия)', { selector: 'li *' }),
     ).resolves.toBeInTheDocument();
   });
 

@@ -245,9 +245,9 @@ function Archive({ apps }: { apps: Application[] }) {
   const f = useFormat();
   return (
     <Card gap={4}>
-      <div role="list">
+      <ul className="clean-list">
         {apps.map((a, i) => (
-          <div role="listitem" key={a.id}>
+          <li key={a.id}>
             <ListRow
               to={`/tracker/${a.id}`}
               left={<Avatar name={a.company} />}
@@ -263,9 +263,9 @@ function Archive({ apps }: { apps: Application[] }) {
                 </>
               }
             />
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </Card>
   );
 }

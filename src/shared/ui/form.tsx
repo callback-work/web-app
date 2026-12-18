@@ -702,7 +702,7 @@ export function CheckRows<V extends string>({
 }) {
   const auto = useId();
   return (
-    <div role="group" aria-label={label} className="cb-radios">
+    <fieldset aria-label={label} className="cb-radios">
       {items.map((it) => {
         const on = value.includes(it.value);
         return (
@@ -730,7 +730,7 @@ export function CheckRows<V extends string>({
           </Checkbox>
         );
       })}
-    </div>
+    </fieldset>
   );
 }
 
