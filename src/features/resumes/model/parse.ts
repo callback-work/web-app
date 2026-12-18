@@ -41,7 +41,6 @@ const SCHEMA = {
     role: { type: 'string', description: 'Желаемая или текущая должность' },
     city: { type: 'string' },
     summary: { type: 'string', description: 'Раздел «О себе», как в тексте; пусто, если нет' },
-    skills: { type: 'array', items: { type: 'string' }, description: 'Навыки и инструменты, каждый отдельно' },
     experience: {
       type: 'array',
       items: {
@@ -70,10 +69,12 @@ const SCHEMA = {
         required: ['place', 'field', 'degree', 'year'],
       },
     },
+    skills: { type: 'array', items: { type: 'string' }, description: 'Навыки и инструменты, каждый отдельно' },
     extra: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, text: { type: 'string' } }, required: ['label', 'text'] }, description: 'Языки, награды, волонтёрство, интересы' },
     doubts: { type: 'array', items: { type: 'string' }, description: 'Что прочитано неуверенно: даты, должности, неясные места' },
   },
-  required: ['role', 'city', 'summary', 'skills', 'experience', 'projects', 'educations', 'extra', 'doubts'],
+  // The order the model writes in: top of the resume first, so progress can be told from what has appeared.
+  required: ['role', 'city', 'summary', 'experience', 'projects', 'educations', 'skills', 'extra', 'doubts'],
 };
 
 const RULES = `Не добавляй ничего, чего нет в тексте: ни навыков, ни цифр, ни обязанностей. Чего нет — оставь пустым.
@@ -124,7 +125,21 @@ const list = <T,>(a: unknown): T[] => (Array.isArray(a) ? a : []);
 const day = (s: string) => (/^\d{4}-\d{2}$/.test(s) ? `${s}-01` : /^\d{4}$/.test(s) ? `${s}-01-01` : /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '');
 const DEGREES: Degree[] = ['school', 'college', 'bachelor', 'specialist', 'master', 'phd', 'course'];
 
-export async function parseResume(text: string, kind: 'text' | 'story'): Promise<Omit<Resume, 'id' | 'title' | 'fileName' | 'updatedAt' | 'main'>> {
+/** Where the parse is: the file and contacts are local and quick, the rest is told by which part of the answer has appeared. */
+export interface ParseProgress { step: 'read' | 'contacts' | 'experience' | 'more' | 'skills'; jobs: number }
+const STAGES: [string, ParseProgress['step']][] = [['"experience"', 'experience'], ['"projects"', 'more'], ['"educations"', 'more'], ['"skills"', 'skills'], ['"extra"', 'skills'], ['"doubts"', 'skills']];
+export function progressOf(soFar: string): ParseProgress {
+  let step: ParseProgress['step'] = 'experience';
+  let at = -1;
+  for (const [key, s] of STAGES) {
+    const i = soFar.lastIndexOf(key);
+    if (i > at) { at = i; step = s; }
+  }
+  return { step, jobs: (soFar.match(/"company"/g) ?? []).length };
+}
+
+export async function parseResume(text: string, kind: 'text' | 'story', onProgress?: (p: ParseProgress) => void): Promise<Omit<Resume, 'id' | 'title' | 'fileName' | 'updatedAt' | 'main'>> {
+  onProgress?.({ step: 'contacts', jobs: 0 });
   const { contacts, rest: cut } = pullContacts(text);
   const { text: rest, doubts: dated } = absoluteDates(cut);
   const { data: p } = await ask<Parsed>({
@@ -135,6 +150,7 @@ export async function parseResume(text: string, kind: 'text' | 'story'): Promise
     maxTokens: 6000,
     name: contacts.name,
     log: { kind: 'analyze' },
+    onText: onProgress && ((soFar) => onProgress(progressOf(soFar))),
   });
   const experience: ResumeExperience[] = list<Parsed['experience'][number]>(p.experience)
     .filter((e) => str(e?.company) || str(e?.role))

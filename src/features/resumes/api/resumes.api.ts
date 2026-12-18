@@ -2,7 +2,7 @@ import { db, nowIso, persist, uid } from '@/shared/api/db';
 import { ApiError, mutate, query } from '@/shared/api/client';
 import type { Resume } from '@/shared/model/types';
 import { readResumeFile, ReadError } from '../model/read';
-import { parseResume } from '../model/parse';
+import { parseResume, type ParseProgress } from '../model/parse';
 
 const find = (id: string) => {
   const r = db.resumes.find((x) => x.id === id);
@@ -10,7 +10,7 @@ const find = (id: string) => {
   return r;
 };
 
-export type ParseInput = { kind: 'file'; file: File } | { kind: 'text'; text: string } | { kind: 'story'; text: string } | { kind: 'link'; url: string };
+export type ParseInput = ({ kind: 'file'; file: File } | { kind: 'text'; text: string } | { kind: 'story'; text: string } | { kind: 'link'; url: string }) & { onProgress?: (p: ParseProgress) => void };
 
 export const resumesApi = {
   list: () => query(() => db.resumes, { empty: () => [] }),
@@ -24,11 +24,12 @@ export const resumesApi = {
     if (input.kind === 'link') throw new ApiError('invalid', 'notHh');
     let text: string;
     try {
+      input.onProgress?.({ step: 'read', jobs: 0 });
       text = input.kind === 'file' ? await readResumeFile(input.file) : input.text.trim();
     } catch (e) {
       throw new ApiError('invalid', e instanceof ReadError ? e.code : 'broken');
     }
-    const parsed = await parseResume(text, input.kind === 'story' ? 'story' : 'text');
+    const parsed = await parseResume(text, input.kind === 'story' ? 'story' : 'text', input.onProgress);
     const r: Resume = {
       id: uid('r'),
       title: input.kind === 'file' ? input.file.name.replace(/\.[^.]+$/, '') : parsed.role || 'Новое резюме',

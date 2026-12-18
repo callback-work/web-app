@@ -20,6 +20,8 @@ export interface Ask {
   /** «Другая модель»: `key:<id>[:<model>]` or `local`, instead of the task's model. */
   via?: string;
   signal?: AbortSignal;
+  /** The answer so far, while it streams in: for showing progress. */
+  onText?: (soFar: string) => void;
 }
 
 export interface Answer<T> { data: T; model: string; ref: string; local: boolean }
@@ -55,7 +57,7 @@ async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typ
   const signal = a.signal ? AbortSignal.any([a.signal, AbortSignal.timeout(TIMEOUT)]) : AbortSignal.timeout(TIMEOUT);
   // Models don't know what day it is: «прошлым летом» or «свежая вакансия» need it.
   const today = new Date().toISOString().slice(0, 10);
-  const call = { system: `${a.system}\n\nСегодня ${today}.`, prompt, schema: a.schema, maxTokens: a.maxTokens ?? 2048, signal };
+  const call = { system: `${a.system}\n\nСегодня ${today}.`, prompt, schema: a.schema, maxTokens: a.maxTokens ?? 2048, signal, onText: a.onText };
   if (ref === 'local' || ref.startsWith('local:')) {
     if (!s.local) throw new ApiError('nomodel');
     // A local model: nothing leaves the computer, so nothing is written to the outbox.
