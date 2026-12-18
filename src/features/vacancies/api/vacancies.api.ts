@@ -1,10 +1,44 @@
 import { db, nowIso, persist, uid } from '@/shared/api/db';
 import { ApiError, mutate, query } from '@/shared/api/client';
-import type { Application, Vacancy } from '@/shared/model/types';
-import { analyzeText, coverage, quickAnalyze } from '../model/analyze';
+import type { Application, Resume, Vacancy } from '@/shared/model/types';
+import { analyzeText, coverage, quickAnalyze, resumeText } from '../model/analyze';
 
 const mainOf = () => db.resumes.find((r) => r.main) ?? db.resumes[0];
-export const scoredKey = (r: { id: string; updatedAt: string }) => `${r.id}@${r.updatedAt}`;
+/** The resume a score was counted against: which one and what it said. A new title or file name doesn't change it. */
+export function scoredKey(r: Resume): string {
+  let h = 5381;
+  for (const ch of resumeText(r)) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  return `${r.id}@${(h >>> 0).toString(36)}`;
+}
+
+/**
+ * What there is to score a job by: its text, or, for a job saved without one, the requirements kept with it.
+ * Empty when there's neither: such a job can't be scored at all.
+ */
+export const textOf = (v: Vacancy) => v.text ?? (requirementsOf(v).length ? `Требования:\n${requirementsOf(v).join('\n')}` : '');
+/** Every requirement known for a job. Older records keep some only as matched or as gaps, not in the list itself. */
+const requirementsOf = (v: Vacancy) => [...new Set([...v.requirements, ...v.matched, ...v.gaps.map((g) => g.text)])];
+
+/**
+ * F-08: every score is counted against the main resume as it is now. When the main resume changes (another one is
+ * made main, or it is edited), the jobs scored against the old one get the quick look against the new one at once,
+ * free and offline, and the model's reading when one is opened. Runs when jobs are read; writes only what changed.
+ */
+function rescore() {
+  const r = mainOf();
+  if (!r) return;
+  const key = scoredKey(r);
+  let changed = false;
+  for (const v of db.vacancies) {
+    // The requirements already found (by the model, if it read the job) are kept; only how the resume covers them changes.
+    const known = requirementsOf(v);
+    const text = known.length ? `Требования:\n${known.join('\n')}` : v.text ?? '';
+    if (v.scoredWith === key || !text) continue;
+    Object.assign(v, { quick: true, scoredWith: key, ...coverage(quickAnalyze(text, r)) });
+    changed = true;
+  }
+  if (changed) persist();
+}
 
 const find = (id: string) => {
   const v = db.vacancies.find((x) => x.id === id);
@@ -24,8 +58,8 @@ function track(v: Vacancy) {
 export type AddError = 'noText' | 'notVacancy' | 'duplicate';
 
 export const vacanciesApi = {
-  list: () => query(() => db.vacancies.filter((v) => !v.hidden), { empty: () => [] }),
-  get: (id: string) => query(() => find(id)),
+  list: () => query(() => { rescore(); return db.vacancies.filter((v) => !v.hidden); }, { empty: () => [] }),
+  get: (id: string) => query(() => { rescore(); return find(id); }),
 
   /**
    * V-02: a job from its text. It is saved at once with the quick look, and the model's analysis follows (see analyze).
@@ -49,7 +83,7 @@ export const vacanciesApi = {
       const v: Vacancy = {
         id: uid('v'), company: (raw.match(/компания[:\s]+([^\n,.]+)/i)?.[1] ?? '').trim(), title: firstLine.slice(0, 80),
         city: '', format: 'office', source: 'manual', quick: true, duties: [],
-        savedAt: nowIso(), postedAt: nowIso(), saved: true, text: raw,
+        savedAt: nowIso(), postedAt: nowIso(), saved: true, text: raw, ...(mainOf() ? { scoredWith: scoredKey(mainOf()!) } : {}),
         ...coverage(reqs),
       };
       db.vacancies.unshift(v);
@@ -61,11 +95,18 @@ export const vacanciesApi = {
   /** The model's analysis of a saved job: fields, requirements, and how the main resume covers them. */
   analyze: async (id: string) => {
     const before = find(id);
-    if (!before.text) throw new ApiError('invalid', 'noText');
+    const text = textOf(before);
+    if (!text) throw new ApiError('invalid', 'noText');
     const resume = mainOf();
-    const p = await analyzeText(before.text, resume, before.company || undefined);
+    const p = await analyzeText(text, resume, before.company || undefined);
     // The data may have been read again while the model worked (another tab): the record is looked up anew.
     const v = find(id);
+    if (!v.text) {
+      // Only the requirements were read: the job's fields stay as they were saved, the score is new.
+      Object.assign(v, { quick: false, scoredWith: resume ? scoredKey(resume) : undefined, ...coverage(p.requirements) });
+      persist();
+      return structuredClone(v);
+    }
     Object.assign(v, {
       title: p.title || v.title,
       company: p.company || v.company,

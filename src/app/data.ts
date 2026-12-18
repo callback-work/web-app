@@ -20,7 +20,12 @@ export async function openData() {
   const loaded = await loadSpace(space);
   if (loaded.fresh && space === 'sample') {
     const s = await import('@/features/onboarding/model/sample');
-    await fill(loaded, s.seedStored(), { applications: s.seedApplications(), vacancies: s.seedVacancies(), resumes: s.seedResumes() });
+    const { scoredKey } = await import('@/features/vacancies/api/vacancies.api');
+    const resumes = s.seedResumes();
+    const main = resumes.find((r) => r.main) ?? resumes[0];
+    // The sample's scores are written for its main resume: they count as scored against it, so they aren't redone.
+    const vacancies = s.seedVacancies().map((v) => ({ ...v, scoredWith: scoredKey(main) }));
+    await fill(loaded, s.seedStored(), { applications: s.seedApplications(), vacancies, resumes });
   } else if (loaded.fresh) {
     const legacy = legacyStored();
     if (legacy) {

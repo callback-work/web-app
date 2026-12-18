@@ -4,7 +4,7 @@ import { FORM_GAP, Badge, Button, Card, ComboField, Empty, Field, InfoRow, PageH
 import { useT } from '@/shared/i18n';
 import { useDebounced } from '@/shared/lib/debounce';
 import type { Resume } from '@/shared/model/types';
-import { useResume, useUpdateResume } from '../model/useResumes';
+import { useResume, useResumes, useUpdateResume } from '../model/useResumes';
 import { useSuggest } from '@/features/vacancies/model/suggest';
 import { ProfileDialog } from '@/features/profile';
 import { checkHonesty } from '../model/honesty';
@@ -42,6 +42,13 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   const addSkill = (s: string) => { if (s.trim() && !d.skills.includes(s.trim())) save({ skills: [...d.skills, s.trim()] }); setSkill(''); };
   const [profile, setProfile] = useState(false);
   const loading = stage < 4;
+  // F-08: jobs are scored against the main resume only. A resume that isn't it says so, or a new upload looks ignored.
+  const all = useResumes().data ?? [];
+  const mainTitle = all.find((x) => x.main && x.id !== r.id)?.title;
+  const makeMain = () => {
+    all.forEach((x) => x.main && x.id !== r.id && update.mutate({ id: x.id, patch: { main: false } }));
+    update.mutate({ id: r.id, patch: { main: true } }, { onSuccess: () => toast(t('madeMainRescore', { title: d.title })) });
+  };
   const model = useModelReady();
   // Read from the saved resume, and not while a block is open: each keystroke would be a new question to the model.
   const proof = useSkillProof(r, !loading && edit === null);
@@ -68,6 +75,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
       <PageHeader title={loading ? t('review.loading.title') : t('review.title')} back="/resumes"
         sub={loading ? t('review.loading.sub') : t('review.sub', { file: d.fileName })}
         actions={loading ? <Button size="md" kind="transparent" to="/resumes">{t('review.loading.cancel')}</Button> : <Button size="md" icon="check" onClick={confirm}>{t('review.confirm')}</Button>} />
+      {!loading && !r.main && mainTitle && <StatusLine tone="info" action={{ label: t('review.makeMain'), onClick: makeMain }}>{t('review.notMain', { title: mainTitle })}</StatusLine>}
       {!loading && d.doubts.length > 0 && <StatusLine tone="warning">{t('review.doubts')}: {d.doubts.join('. ')}</StatusLine>}
       {!loading && <Field label={t('review.name')} value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} onBlur={() => save({ title: d.title })} />}
       <div className="split split-even">

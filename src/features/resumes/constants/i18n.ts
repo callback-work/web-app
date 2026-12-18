@@ -64,7 +64,7 @@ export const resumesI18n: Messages = {
     base: 'Основа', baseSub: 'Основа для всех версий · обновлено {{date}}', versionFor: 'Для {{company}}', versionSub: '{{title}} · {{date}}', draft: 'черновик', applied: 'отклик отправлен',
     outdated: 'Обновить версию?', outdatedText: 'Базовое резюме изменилось после этой версии',
     open: 'Открыть', menu: { label: 'Ещё: {{title}}', copy: 'Сделать копию', pdf: 'Скачать DOCX', main: 'Сделать основой', remove: 'Удалить' },
-    copied: 'Копия создана', removed: '{{title}}: удалено', madeMain: '{{title}} теперь основа',
+    copied: 'Копия создана', removed: '{{title}}: удалено', madeMain: '{{title}} теперь основа', madeMainRescore: '{{title}} теперь основное. Вакансии пересчитаны по нему',
     empty: { title: 'Здесь будут ваши резюме', text: 'Добавьте файл, текст или резюме с hh. Если резюме ещё нет, расскажите о себе своими словами.', story: 'Рассказать о себе текстом' },
     honesty: {
       title: 'О чём спросят на собеседовании', text: 'Строки, которые захотят подтвердить. Это не ошибки: просто подготовьте пример к каждой.',
@@ -116,6 +116,7 @@ export const resumesI18n: Messages = {
       notHh: 'Это не ссылка на резюме hh. Если резюме скрыто от поиска, добавьте его через расширение.',
     },
     review: {
+      notMain: 'Вакансии оцениваются по основному резюме «{{title}}». Это резюме в оценках не участвует.', makeMain: 'Сделать основным',
       title: 'Проверьте разбор резюме', sub: 'Callback прочитал «{{file}}». Поправьте, если что-то не так', confirm: 'Подтвердить', confirmed: 'Резюме сохранено',
       name: 'Название версии', experience: 'Опыт', education: 'Образование', contacts: 'Контакты', skills: 'Навыки', edit: 'Поправить', done: 'Готово',
       phone: 'Телефон', phoneText: 'Указан, в модель не отправляется', email: 'Почта', doubts: 'Проверьте эти места', period: 'с {{from}} по {{to}}',
@@ -198,7 +199,7 @@ export const resumesI18n: Messages = {
     base: 'Base', baseSub: 'Base for all versions · updated {{date}}', versionFor: 'For {{company}}', versionSub: '{{title}} · {{date}}', draft: 'draft', applied: 'applied',
     outdated: 'Update version?', outdatedText: 'The base resume changed after this version',
     open: 'Open', menu: { label: 'More: {{title}}', copy: 'Make a copy', pdf: 'Download DOCX', main: 'Make it the base', remove: 'Delete' },
-    copied: 'Copy created', removed: '{{title}}: deleted', madeMain: '{{title}} is now the base',
+    copied: 'Copy created', removed: '{{title}}: deleted', madeMain: '{{title}} is now the base', madeMainRescore: '{{title}} is now the main one. Jobs are rescored against it',
     empty: { title: 'Your resumes will appear here', text: 'Add a file, text or your hh resume. No resume yet? Tell us about yourself in your own words.', story: 'Tell about yourself' },
     honesty: {
       title: 'What the interview will ask about', text: 'Lines an interviewer will want backed up. Not mistakes: just have an example for each.',
@@ -248,6 +249,7 @@ export const resumesI18n: Messages = {
       notHh: 'This isn’t an hh resume link. If the resume is hidden from search, add it via the extension.',
     },
     review: {
+      notMain: 'Jobs are scored against the main resume «{{title}}». This one isn’t used for scores.', makeMain: 'Make main',
       title: 'Check the parsed resume', sub: 'Callback read “{{file}}”. Fix anything that’s wrong', confirm: 'Confirm', confirmed: 'Resume saved',
       name: 'Version name', experience: 'Experience', education: 'Education', contacts: 'Contacts', skills: 'Skills', edit: 'Edit', done: 'Done',
       phone: 'Phone', phoneText: 'Present, never sent to the model', email: 'Email', doubts: 'Check these places', period: '{{from}} to {{to}}',
