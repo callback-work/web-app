@@ -43,6 +43,7 @@ export const adaptationI18n: Messages = {
       retry: 'Повторить', otherModel: 'Другая модель', done: 'Пакет готов', doneFor: 'Пакет отклика в компанию {{company}} готов', open: 'Открыть',
     },
     pkg: {
+      coverInsert: 'Расширение вставит это письмо в форму отклика: откройте форму на сайте вакансии и нажмите на значок Callback.',
       take: 'Забрать пакет', tabs: { label: 'Части пакета', cv: 'Резюме', cover: 'Сопроводительное', hh: 'Блоки для hh', qa: 'Ответы работодателю', msg: 'Сообщение рекрутёру' },
       honesty_one: 'Отчёт честности: {{count}} правка, из резюме и ваших ответов', honesty_few: 'Отчёт честности: {{count}} правки, все из резюме и ваших ответов',
       honesty_many: 'Отчёт честности: {{count}} правок, все из резюме и ваших ответов', honesty_other: 'Отчёт честности: {{count}} правки, все из резюме и ваших ответов',
@@ -145,6 +146,7 @@ export const adaptationI18n: Messages = {
       retry: 'Try again', otherModel: 'Another model', done: 'Package ready', doneFor: 'The application package for {{company}} is ready', open: 'Open',
     },
     pkg: {
+      coverInsert: 'The extension puts this letter into the application form: open the form on the job’s site and click the Callback icon.',
       take: 'Get package', tabs: { label: 'Package parts', cv: 'Resume', cover: 'Cover letter', hh: 'hh blocks', qa: 'Employer answers', msg: 'Recruiter message' },
       honesty_one: 'Honesty report: {{count}} edit, from your resume and answers', honesty_other: 'Honesty report: {{count}} edits, all from your resume and answers',
       note: 'A model wrote this from your resume and answers. Changed parts are highlighted.',

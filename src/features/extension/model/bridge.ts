@@ -6,6 +6,8 @@ import { i18next } from '@/shared/i18n';
 import { toast } from '@/shared/ui';
 import { resumeText } from '@/features/vacancies/model/analyze';
 import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.api';
+import { adaptationStore, packageTexts } from '@/features/adaptation';
+import type { Vacancy } from '@/shared/model/types';
 import { markPresent, type ExtFeature } from './presence';
 
 /**
@@ -25,13 +27,25 @@ type FromExt =
 const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
 /** The example tells it nothing real: the extension keeps scoring against the user's own resume. */
+/** The package's cover letter, for the extension to put into the board's response form. Only a package made. */
+function letterOf(v: Vacancy): string | undefined {
+  const s = adaptationStore.get().sessions[v.id];
+  const r = db.resumes.find((x) => x.id === s?.resumeId);
+  if (!s?.generatedAt || !r) return undefined;
+  const list = new Intl.ListFormat(i18next.language, { style: 'long', type: 'conjunction' });
+  return packageTexts(v, r, s, i18next.getFixedT(null, 'adaptation'), (x) => list.format(x)).cover;
+}
+
 function sendState(ask = false) {
   const space = currentSpace();
   const main = db.resumes.find((r) => r.main) ?? db.resumes[0];
   post({
     type: 'state', v: PROTOCOL, space, ...(ask ? { ask: true } : {}),
     resume: space === 'own' && main ? { title: main.title, text: resumeText(main) } : null,
-    saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => ({ url: v.url, id: v.id, score: v.score, ...(v.quick ? { quick: true } : {}) })) : [],
+    saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => {
+      const letter = letterOf(v);
+      return { url: v.url, id: v.id, score: v.score, ...(v.quick ? { quick: true } : {}), ...(letter ? { letter } : {}) };
+    }) : [],
   });
 }
 
@@ -60,6 +74,11 @@ export function startBridge(qc: QueryClient) {
   qc.getQueryCache().subscribe((ev) => {
     const key = ev.query.queryKey[0];
     if (ev.type !== 'updated' || (key !== 'resumes' && key !== 'vacancies')) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => sendState(), 300);
+  });
+  // A package made or edited: its letter is ready for the response form.
+  adaptationStore.subscribe(() => {
     clearTimeout(timer);
     timer = setTimeout(() => sendState(), 300);
   });

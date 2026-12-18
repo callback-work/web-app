@@ -9,6 +9,7 @@ import type { Resume, Vacancy } from '@/shared/model/types';
 import { saveSession, useAdaptation, type Edit, type Session } from '../model/store';
 import { useVacancy } from '@/features/vacancies';
 import { useResumes } from '@/features/resumes/model/useResumes';
+import { useExtension } from '@/features/extension/model/presence';
 import { sheetOf } from '@/features/resumes/model/sheet';
 import { ResumeSheet, useSheetLabels } from '@/features/resumes/ui/ResumeSheet';
 import { applyEdits, coverLinks, rephrase, type CoverLink } from '../model/generate';
@@ -102,6 +103,7 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
   const e = edits[i];
   const texts = useMemo(() => packageTexts(v, r, s, t, f.list), [v, r, s, t, f.list]);
   const [droppedOpen, setDroppedOpen] = useState(false);
+  const insert = useExtension().has('insert') && !!v.url;
   const dropped = s.dropped ?? [];
 
   const setEdit = (next: Edit) => saveSession({ ...s, edits: edits.map((x) => (x.id === next.id ? next : x)) });
@@ -157,7 +159,8 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
       <TabPanel value="cover" className="stack-24">
         {texts.thin && <StatusLine tone="warning" action={{ label: t('pkg.thinAction'), to: `/adapt/${v.id}/questions` }}>{t('pkg.thin')}</StatusLine>}
         <div className="split">
-          <Card tint="white" gap={16}><p data-text-style="body" className="cb-pre">{texts.cover}</p><div className="row"><CopyBtn text={texts.cover} /></div></Card>
+          <Card tint="white" gap={16}><p data-text-style="body" className="cb-pre">{texts.cover}</p><div className="row"><CopyBtn text={texts.cover} /></div>
+            {insert && <p data-text-style="body-sm" className="muted">{t('pkg.coverInsert')}</p>}</Card>
           <CoverMap links={texts.links} />
         </div>
       </TabPanel>
