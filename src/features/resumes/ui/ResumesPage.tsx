@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Badge, Button, Card, DotsMenu, Empty, InfoRow, ListRow, PageHeader, QueryView, Segmented, SkeletonRows, StageBadge, TileIcon, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useDemo } from '@/shared/lib/demo';
+import { useExtension } from '@/features/extension';
 import { buildDocx, downloadBlob } from '@/shared/lib/docx';
 import { copyText } from '@/features/events';
 import { useAdaptation } from '@/features/adaptation';
@@ -110,7 +110,7 @@ const SALARY: Board[] = ['hh', 'habr', 'superjob'];
 function HhTips({ r, vacancies }: { r?: Resume; vacancies: Vacancy[] }) {
   const { t } = useT('resumes');
   const f = useFormat();
-  const ext = useDemo((s) => s.extension);
+  const ext = useExtension().has('resume');
   const profile = useProfile((p) => p);
   const boards = useBoardsWith('tips');
   const [picked, setPicked] = useState<Board>();

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Badge, Button, Card, InfoRow, Modal, NavList, NavRow, StatusLine, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useDemo } from '@/shared/lib/demo';
+import { useExtension } from '@/features/extension';
 import type { Board } from '@/shared/model/types';
 import { BOARDS, disconnect, reconnect, SETUP, useSetup, useTurnedOn, type BoardInfo } from '../model/sources';
 import { SourceIcon } from './SourceIcon';
@@ -14,7 +14,7 @@ import { SetupDialog } from './SetupDialog';
  */
 export function SourcesSettings() {
   const { t } = useT('sources');
-  const ext = useDemo((s) => s.extension);
+  const ext = useExtension().installed;
   const on = useTurnedOn();
   const [setup, setSetup] = useState<Board>();
   const [manage, setManage] = useState<Board>();

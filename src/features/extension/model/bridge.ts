@@ -6,6 +6,7 @@ import { i18next } from '@/shared/i18n';
 import { toast } from '@/shared/ui';
 import { resumeText } from '@/features/vacancies/model/analyze';
 import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.api';
+import { markPresent, type ExtFeature } from './presence';
 
 /**
  * F-42: the extension's way in. Callback has no server: the extension's content script on this page passes
@@ -17,16 +18,18 @@ const PROTOCOL = 1;
 const FROM_APP = 'callback-app';
 const FROM_EXT = 'callback-ext';
 
-type FromExt = { from: typeof FROM_EXT; type: 'hello'; v: number } | { from: typeof FROM_EXT; type: 'vacancy'; qid: string; vacancy: Captured };
+type FromExt =
+  | { from: typeof FROM_EXT; type: 'hello'; v: number; version?: string; features?: ExtFeature[] }
+  | { from: typeof FROM_EXT; type: 'vacancy'; qid: string; vacancy: Captured };
 
 const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
 /** The example tells it nothing real: the extension keeps scoring against the user's own resume. */
-function sendState() {
+function sendState(ask = false) {
   const space = currentSpace();
   const main = db.resumes.find((r) => r.main) ?? db.resumes[0];
   post({
-    type: 'state', v: PROTOCOL, space,
+    type: 'state', v: PROTOCOL, space, ...(ask ? { ask: true } : {}),
     resume: space === 'own' && main ? { title: main.title, text: resumeText(main) } : null,
     saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => ({ url: v.url, id: v.id, score: v.score, ...(v.quick ? { quick: true } : {}) })) : [],
   });
@@ -36,7 +39,10 @@ export function startBridge(qc: QueryClient) {
   window.addEventListener('message', (e: MessageEvent<FromExt>) => {
     if (e.source !== window || e.origin !== location.origin || e.data?.from !== FROM_EXT) return;
     const m = e.data;
-    if (m.type === 'hello') return sendState();
+    if (m.type === 'hello') {
+      markPresent(m.version, Array.isArray(m.features) ? m.features : ['vacancy']);
+      return sendState();
+    }
     if (m.type !== 'vacancy') return;
     // A job sent into the example would vanish with it: it waits in the extension for the user's own data.
     if (currentSpace() === 'sample') return post({ type: 'refuse', qid: m.qid, reason: 'demo' });
@@ -55,7 +61,8 @@ export function startBridge(qc: QueryClient) {
     const key = ev.query.queryKey[0];
     if (ev.type !== 'updated' || (key !== 'resumes' && key !== 'vacancies')) return;
     clearTimeout(timer);
-    timer = setTimeout(sendState, 300);
+    timer = setTimeout(() => sendState(), 300);
   });
-  sendState();
+  // «Who's there?»: an extension that loaded before this page missed nothing, it answers with its hello.
+  sendState(true);
 }

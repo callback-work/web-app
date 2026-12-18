@@ -18,9 +18,9 @@ export const onboardingI18n: Messages = {
     },
     sample: { plaque: 'Это пример. Данные вымышленные', own: 'Начать со своими данными' },
     ext: {
-      title: 'Добавьте расширение Callback', text: 'Тогда статусы и уведомления будут приходить, даже когда вкладка Callback закрыта. А вакансии с hh можно добавлять одной кнопкой.',
+      title: 'Добавьте расширение Callback', text: 'Вакансию с hh, Хабр Карьеры, SuperJob, LinkedIn, Indeed, из Telegram или с сайта компании можно сохранить одной кнопкой. Расширение сразу покажет примерную оценку по вашему резюме.',
       add: 'Добавить расширение', later: 'Не сейчас',
-      noTitle: 'Расширение недоступно', noText: 'В этом браузере расширения Chrome не работают. Callback работает, но статусы обновляются, только пока открыта вкладка.', ok: 'Понятно',
+      noTitle: 'Расширение недоступно', noText: 'В этом браузере расширения Chrome не работают. Вакансии можно добавлять в Callback ссылкой или текстом.', ok: 'Понятно',
     },
   },
   en: {
@@ -39,9 +39,9 @@ export const onboardingI18n: Messages = {
     },
     sample: { plaque: 'This is an example. The data is made up', own: 'Start with my data' },
     ext: {
-      title: 'Add the Callback extension', text: 'Then statuses and notifications arrive even when the Callback tab is closed. And you can add hh jobs with one click.',
+      title: 'Add the Callback extension', text: 'Save a job from hh, Habr Career, SuperJob, LinkedIn, Indeed, Telegram or a company site with one click. The extension shows a rough score against your resume right away.',
       add: 'Add extension', later: 'Not now',
-      noTitle: 'Extension unavailable', noText: 'Chrome extensions don’t work in this browser. Callback works, but statuses update only while the tab is open.', ok: 'Got it',
+      noTitle: 'Extension unavailable', noText: 'Chrome extensions don’t work in this browser. You can add jobs to Callback by link or text.', ok: 'Got it',
     },
   },
 };

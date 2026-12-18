@@ -1,12 +1,12 @@
 import { Button, Card, CloseButton, TileIcon } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useDemo } from '@/shared/lib/demo';
+import { useExtension } from '@/features/extension';
 import { dismissExtTip, extensionSupported, useOnboarding } from '../model/store';
 
 /** O-04: a tip, not a modal. Shown once, until dismissed. */
 export function ExtensionTip() {
   const { t } = useT('onboarding');
-  const installed = useDemo((s) => s.extension);
+  const { installed } = useExtension();
   const state = useOnboarding((s) => s.extTip);
   if (installed || state === 'dismissed') return null;
   const ok = extensionSupported();

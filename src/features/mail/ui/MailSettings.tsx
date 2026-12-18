@@ -3,7 +3,7 @@ import { Button, Card, Empty, InfoRow, StageBadge, StatusLine, SwitchRow, toast 
 import { removeRule, sentenceOf, RULES_VERSION, useCorrections } from '@/features/tracker/model/corrections';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useDemo } from '@/shared/lib/demo';
+import { useExtension } from '@/features/extension';
 import { mailboxName, markChecked, revoke, setBackground, useMail } from '../model/store';
 
 /** N-01: the connected mailbox, the last check and background checking. */
@@ -11,7 +11,7 @@ export function MailSettings() {
   const { t } = useT('mail');
   const f = useFormat();
   const status = useMail((s) => s.status);
-  const ext = useDemo((s) => s.extension);
+  const ext = useExtension().has('mail');
   const mail = useMail((s) => s);
   const [checking, setChecking] = useState(false);
   if (status === 'none') {
@@ -32,7 +32,7 @@ export function MailSettings() {
       <Card title={t('settings.background')} gap={12}>
         {ext
           ? <SwitchRow label={t('settings.bgSwitch')} description={t('settings.bgText')} checked={mail.background} onChange={setBackground} />
-          : <StatusLine tone="info" icon="puzzle" action={{ label: t('settings.addExt'), to: '/extension' }}>{t('settings.noExt')}</StatusLine>}
+          : <StatusLine tone="info" icon="puzzle">{t('settings.noExt')}</StatusLine>}
       </Card>
       <RulesCard />
       <Card title={t('settings.other')} gap={12}>

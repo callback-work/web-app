@@ -60,7 +60,7 @@ export const mailI18n: Messages = {
       last: 'Последняя проверка в {{time}}', lastText: 'Проверяло расширение. Новых писем нет', checkNow: 'Проверить сейчас', checking: 'Проверяем',
       checkedNone: 'Новых писем от работодателей нет',
       background: 'Фоновая проверка', bgSwitch: 'Проверять почту в расширении', bgText: 'Статусы обновляются, пока открыт Chrome, даже без вкладки Callback',
-      noExt: 'Расширения нет: почта проверяется, только пока открыта вкладка Callback.', addExt: 'Добавить расширение',
+      noExt: 'Почта проверяется, только пока открыта вкладка Callback. Проверка в фоне появится в расширении позже.', addExt: 'Добавить расширение',
       rules: {
         title: 'Правила разбора писем', pack: 'Общие правила {{v}}',
         text: 'Когда вы поправляете статус из письма, Callback запоминает похожие письма и дальше читает их так, как сказали вы. Правила хранятся только здесь. С вашего согласия обезличенный шаблон письма уходит к нам и попадает в общие правила для всех.',
@@ -130,7 +130,7 @@ export const mailI18n: Messages = {
       last: 'Last check at {{time}}', lastText: 'Checked by the extension. No new emails', checkNow: 'Check now', checking: 'Checking',
       checkedNone: 'No new emails from employers',
       background: 'Background check', bgSwitch: 'Check mail in the extension', bgText: 'Statuses update while Chrome is open, even without a Callback tab',
-      noExt: 'No extension: mail is checked only while the Callback tab is open.', addExt: 'Add extension',
+      noExt: 'Mail is checked only while the Callback tab is open. Background checks will come to the extension later.', addExt: 'Add extension',
       rules: {
         title: 'Email parsing rules', pack: 'Shared rules {{v}}',
         text: 'When you correct a status from an email, Callback remembers similar emails and reads them your way from then on. Rules are stored only here. With your consent an anonymised email template comes to us and joins the shared rules for everyone.',

@@ -18,7 +18,7 @@ export const notificationsI18n: Messages = {
       note: 'Дальше браузер спросит разрешение. Типы и тихие часы можно поменять в Настройках.', submit: 'Включить уведомления', later: 'Не сейчас',
       granted: 'Уведомления включены', denied: 'Браузер не разрешил уведомления. Спросим снова через 2 недели.',
     },
-    noExt: 'Расширения нет: уведомления приходят, только пока открыта вкладка Callback.', addExt: 'Добавить расширение',
+    noExt: 'Уведомления приходят, только пока открыта вкладка Callback. В фоне их будет присылать расширение в следующих версиях.', addExt: 'Добавить расширение',
   },
   en: {
     title: 'Notifications',
@@ -36,6 +36,6 @@ export const notificationsI18n: Messages = {
       note: 'Next, the browser asks for permission. You can change types and quiet hours in Settings.', submit: 'Turn on notifications', later: 'Not now',
       granted: 'Notifications are on', denied: 'The browser didn’t allow notifications. We’ll ask again in 2 weeks.',
     },
-    noExt: 'No extension: notifications arrive only while the Callback tab is open.', addExt: 'Add extension',
+    noExt: 'Notifications arrive only while the Callback tab is open. The extension will send them in the background in a later version.', addExt: 'Add extension',
   },
 };

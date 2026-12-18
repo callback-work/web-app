@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, CheckRows, ComboField, Field, Modal, SelectField, StatusLine, Stepper, TagEditor, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useDemo } from '@/shared/lib/demo';
+import { useExtension } from '@/features/extension';
 import { CITIES } from '@/shared/model/dictionaries';
 import type { Board } from '@/shared/model/types';
 import { useProfile } from '@/features/profile';
@@ -22,7 +22,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
   const b = boardOf(id)!;
   const prev = useSetup(id);
   const profile = useProfile((p) => p);
-  const ext = useDemo((s) => s.extension);
+  const ext = useExtension();
   const steps: Step[] = spec.login ? ['login', 'what', 'done'] : ['what', 'done'];
   const [step, setStep] = useState<Step>(steps[0]);
   const [checking, setChecking] = useState(false);
@@ -36,7 +36,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
   const name = t(`name.${id}`);
   const n = steps.indexOf(step) + 1;
 
-  const check = () => { setChecking(true); setTimeout(() => { setChecking(false); setSigned(ext); }, 900); };
+  const check = () => { setChecking(true); setTimeout(() => { setChecking(false); setSigned(ext.has('sync')); }, 900); };
   const addChannel = () => {
     const c = channel.trim().replace(/^https?:\/\/t\.me\//, '@').replace(/^(?!@)/, '@');
     if (c.length > 1 && !channels.includes(c)) setChannels([...channels, c]);
@@ -67,7 +67,9 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
             <div className="row-wrap" style={{ justifyContent: 'space-between' }}><span data-text-style="body">{t('setup.login.three')}</span><Button kind="ghost" icon="check" loading={checking} onClick={check}>{t('setup.login.check')}</Button></div></li>
         </ol>
         {signed === true && <StatusLine tone="success" icon="check">{t('setup.login.ok', { site: b.site })}</StatusLine>}
-        {signed === false && <StatusLine tone="warning" action={{ label: t('setup.login.ext'), to: '/extension' }}>{t('setup.login.noExt')}</StatusLine>}
+        {signed === false && (ext.installed
+          ? <StatusLine tone="info">{t('setup.login.later', { site: b.site })}</StatusLine>
+          : <StatusLine tone="warning" action={{ label: t('setup.login.ext'), to: '/extension' }}>{t('setup.login.noExt')}</StatusLine>)}
         <p data-text-style="body-sm" className="muted">{t('setup.login.note')}</p>
       </>}
 

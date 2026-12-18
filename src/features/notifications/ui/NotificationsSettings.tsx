@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Card, FORM_GAP, Modal, SelectField, StatusLine, SwitchRow, TimeInput, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useDemo } from '@/shared/lib/demo';
+import { useExtension } from '@/features/extension';
 import { notify, permission, requestPermission, type NotifyPermission } from '../model/notify';
 import { inQuietHours, setNotifyPrefs, useNotifyPrefs } from '../model/prefs';
 
@@ -11,7 +11,7 @@ const SILENCE_DAYS = [5, 7, 10, 14];
 export function NotificationsSettings() {
   const { t } = useT('notifications');
   const p = useNotifyPrefs((s) => s);
-  const ext = useDemo((s) => s.extension);
+  const ext = useExtension().has('mail');
   const [perm, setPerm] = useState<NotifyPermission>(permission());
   const [ask, setAsk] = useState(false);
   const set = setNotifyPrefs;
@@ -26,7 +26,7 @@ export function NotificationsSettings() {
       {perm === 'denied' && <StatusLine tone="warning" icon="bell" action={{ label: t('how'), to: '/help' }}>{t('denied')}</StatusLine>}
       {perm === 'unsupported' && <StatusLine tone="info" icon="bell">{t('unsupported')}</StatusLine>}
       {perm === 'default' && <StatusLine tone="info" icon="bell" action={{ label: t('enable'), onClick: () => setAsk(true) }}>{t('off')}</StatusLine>}
-      {!ext && <StatusLine tone="info" icon="puzzle" action={{ label: t('addExt'), to: '/extension' }}>{t('noExt')}</StatusLine>}
+      {!ext && <StatusLine tone="info" icon="puzzle">{t('noExt')}</StatusLine>}
       <Card title={t('title')} gap={FORM_GAP} aside={perm === 'granted' ? <Button kind="ghost" onClick={() => toast(notify(t('testTitle'), t('testBody')) ? t('testSent') : t('testFailed'))}>{t('test')}</Button> : undefined}>
         <SwitchRow label={t('types.invite')} description={t('types.inviteText')} checked={p.invite} onChange={(v) => set({ invite: v })} />
         <SwitchRow label={t('types.deadlines')} description={t('types.deadlinesText')} checked={p.deadlines} onChange={(v) => set({ deadlines: v })} />
