@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Button, Modal, RadioRows, Segmented, StageBadge, StatusLine, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
@@ -18,10 +18,13 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
     : [];
   const [status, setStatus] = useState<AppStatus>(options[0] ?? 'viewed');
   const [channel, setChannel] = useState<AnswerChannel>('mail');
-  useEffect(() => {
+  const resetStatus = useEffectEvent(() => {
     if (app) {
       setStatus(options[0] ?? 'viewed');
     }
+  });
+  useEffect(() => {
+    resetStatus();
   }, [app?.id]);
 
   if (!app) {

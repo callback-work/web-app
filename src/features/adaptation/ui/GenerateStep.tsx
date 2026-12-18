@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Button, Card, ErrorLine, ProgressSteps, StatusLine } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { NoModelLine } from '@/features/models/ui/NoModelLine';
@@ -18,10 +18,13 @@ function Generate({ v, r }: { v: Vacancy; r: Resume }) {
   const model = useModelReady();
   const run = useRun(v.id);
   const [modelOpen, setModelOpen] = useState(false);
-  useEffect(() => {
+  const begin = useEffectEvent(() => {
     if (model && !run) {
       startGenerate(v, r);
     }
+  });
+  useEffect(() => {
+    begin();
   }, [model]);
 
   const error = run?.error;

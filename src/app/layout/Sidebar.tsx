@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, ButtonBase, Hint, Icon, Kbd, Logo } from '@/shared/ui';
@@ -110,7 +110,7 @@ export function Sidebar({
     e.raf = requestAnimationFrame(loop);
   };
 
-  useLayoutEffect(() => {
+  const resetEngine = useEffectEvent(() => {
     const n = asideRef.current?.querySelectorAll('[data-lb]').length ?? 0;
     engine.current = {
       W: spring(open ? OPEN_W : CLOSED_W, 260, 24, reduce),
@@ -121,6 +121,9 @@ export function Sidebar({
       timers: [],
     };
     paint();
+  });
+  useLayoutEffect(() => {
+    resetEngine();
     return () => cancelAnimationFrame(engine.current?.raf ?? 0);
   }, [reduce]);
 

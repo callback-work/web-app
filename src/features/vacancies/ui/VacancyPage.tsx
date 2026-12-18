@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { companyPath } from '@/features/company/model/company';
 import { useQuery } from '@tanstack/react-query';
@@ -58,10 +58,13 @@ export function VacancyPage() {
   const ready = useModelReady();
   const analyze = useAnalyzeVacancy();
   const v0 = q.data;
-  useEffect(() => {
+  const analyzeQuick = useEffectEvent(() => {
     if (v0?.quick && textOf(v0) && ready && analyze.isIdle) {
       analyze.mutate(v0.id);
     }
+  });
+  useEffect(() => {
+    analyzeQuick();
   }, [v0?.id, v0?.quick, ready]);
 
   if (q.isError) {

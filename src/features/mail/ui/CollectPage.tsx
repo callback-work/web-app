@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
@@ -111,12 +111,15 @@ export function CollectPage() {
   const all = apps.data ?? [];
   const latest = useRef({ t, navigate });
   latest.current = { t, navigate };
-  useEffect(() => {
+  const start = useEffectEvent(() => {
     unfollow();
     const { status } = collectStore.get();
     if (mail !== 'none' && status === 'idle' && mailStore.get().history !== 'done') {
       collectHistory();
     }
+  });
+  useEffect(() => {
+    start();
     return () => {
       const { t, navigate } = latest.current;
       if (collectStore.get().status === 'run') {

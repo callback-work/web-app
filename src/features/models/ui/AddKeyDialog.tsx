@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
   Button,
@@ -34,13 +34,14 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
     mutationFn: async () => checkKey(provider, key),
     onSuccess: (r) => setModel(defaultModel({ models: r.models } as ApiKey, 'adapt')),
   });
+  const resetCheck = useEffectEvent(() => check.reset());
   useEffect(() => {
     if (open) {
       setKey('');
-      check.reset();
+      resetCheck();
     }
   }, [open]);
-  useEffect(() => check.reset(), [provider]);
+  useEffect(() => resetCheck(), [provider]);
 
   const name = PROVIDER_NAME[provider];
   const err = check.error instanceof ApiError ? check.error.code : null;

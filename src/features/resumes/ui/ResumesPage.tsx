@@ -24,7 +24,7 @@ import { copyText } from '@/features/events/model/calendar';
 import { useAdaptation } from '@/features/adaptation/model/store';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { useApplications } from '@/features/tracker/model/useTracker';
-import type { Resume, Vacancy, Board } from '@/shared/model/types';
+import type { Application, Resume, Vacancy, Board } from '@/shared/model/types';
 import {
   mainResume,
   useCopyResume,
@@ -42,6 +42,9 @@ import { smartTips } from '../model/smartSearch';
 import { SourceIcon } from '@/features/sources/ui/SourceIcon';
 import { useBoardsWith } from '@/features/sources/model/sources';
 
+const NO_VACANCIES: Vacancy[] = [];
+const NO_APPS: Application[] = [];
+
 export function ResumesPage() {
   const { t } = useT('resumes');
   const f = useFormat();
@@ -49,8 +52,8 @@ export function ResumesPage() {
   const search = useSearch({ strict: false }) as { add?: boolean };
   const q = useResumes();
   const sessions = useAdaptation((s) => s.sessions);
-  const vacancies = useVacancies().data ?? [];
-  const apps = useApplications().data ?? [];
+  const vacancies = useVacancies().data ?? NO_VACANCIES;
+  const apps = useApplications().data ?? NO_APPS;
   const copy = useCopyResume();
   const remove = useRemoveResume();
   const restore = useRestoreResume();

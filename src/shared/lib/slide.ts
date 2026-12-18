@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useReducedMotion } from './media';
 
@@ -34,7 +34,7 @@ export function useSlidingHighlight(
     el.style.width = `${e.w.x.toFixed(2)}px`;
     el.style.height = `${e.h.x.toFixed(2)}px`;
   };
-  const place = (jump: boolean) => {
+  const place = useEffectEvent((jump: boolean) => {
     const item = nav.current?.querySelector<HTMLElement>(selector);
     if (hl.current) {
       hl.current.style.opacity = item ? '1' : '0';
@@ -79,7 +79,7 @@ export function useSlidingHighlight(
       e.raf = requestAnimationFrame(loop);
     };
     e.raf = requestAnimationFrame(loop);
-  };
+  });
   useLayoutEffect(() => place(!s.current), [key]);
   useEffect(() => {
     const el = nav.current;
@@ -92,5 +92,5 @@ export function useSlidingHighlight(
       ro.disconnect();
       cancelAnimationFrame(s.current?.raf ?? 0);
     };
-  }, []);
+  }, [nav]);
 }

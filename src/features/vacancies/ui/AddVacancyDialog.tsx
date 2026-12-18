@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Modal, StatusLine, TextAreaField } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
@@ -19,11 +19,14 @@ export function AddVacancyDialog({
   const add = useAddVacancy();
   const [value, setValue] = useState(initial ?? '');
   const [pasteFailed, setPasteFailed] = useState(false);
+  const onOpen = useEffectEvent(() => {
+    setValue(initial ?? '');
+    add.reset();
+    setPasteFailed(false);
+  });
   useEffect(() => {
     if (open) {
-      setValue(initial ?? '');
-      add.reset();
-      setPasteFailed(false);
+      onOpen();
     }
   }, [open]);
 

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { createStore, useStore } from '@/shared/lib/store';
 import { currentSpace } from '@/shared/lib/idb';
@@ -64,7 +64,7 @@ export function useRescoreAll() {
   const s = useStore(store, (x) => x);
   const todo = key ? waiting(list, key, s).length : 0;
 
-  useEffect(() => {
+  const schedule = useEffectEvent(() => {
     if (!main || !model || !todo || mine || settled(s, key)) {
       return;
     }
@@ -120,5 +120,6 @@ export function useRescoreAll() {
       clearTimeout(timer);
       quit.abort();
     };
-  }, [key, model, todo, s.stopped, s.failed, s.finished]);
+  });
+  useEffect(() => schedule(), [key, model, todo, s.stopped, s.failed, s.finished]);
 }

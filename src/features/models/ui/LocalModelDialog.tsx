@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Field, Modal, RadioRows, StatusLine, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
@@ -28,9 +28,10 @@ export function LocalModelDialog({
         : findLocalModels(url),
     onSuccess: (list) => setModel(list[0]?.name ?? ''),
   });
+  const resetFind = useEffectEvent(() => find.reset());
   useEffect(() => {
     if (open) {
-      find.reset();
+      resetFind();
     }
   }, [open]);
   const steps = t('local.steps', { returnObjects: true }) as string[];
