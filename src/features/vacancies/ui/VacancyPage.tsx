@@ -1,0 +1,198 @@
+import { useParams, useNavigate } from '@tanstack/react-router';
+import { companyPath } from '@/features/company/model/company';
+import { useQuery } from '@tanstack/react-query';
+import { Avatar, Button, Laurels, TileIcon, Card, Empty, ErrorLine, Icon, PageHeader, Skeleton, StatusLine, toast, type IconName } from '@/shared/ui';
+import { useT } from '@/shared/i18n';
+import { useFormat } from '@/shared/lib/intl';
+import { useDemo } from '@/shared/lib/demo';
+import { query } from '@/shared/api/client';
+import { db } from '@/shared/api/db';
+import type { Vacancy } from '@/shared/model/types';
+import { lastEvent, useApplications } from '@/features/tracker/model/useTracker';
+import { useHideVacancy, useSaveVacancy, useVacancies, useVacancy, verdict } from '../model/useVacancies';
+import { politeness } from '../model/politeness';
+import { profileFit, type FitReason } from '../model/rank';
+import { useProfile } from '@/features/profile/model/store';
+import { placeLine } from './VacanciesPage';
+import { Score } from './Score';
+
+/** V-03: «Стоит ли откликаться». Verdict first, then requirements one by one. */
+export function VacancyPage() {
+  const { id } = useParams({ strict: false }) as { id: string };
+  const { t } = useT('vacancies');
+  const f = useFormat();
+  const navigate = useNavigate();
+  const q = useVacancy(id);
+  const resumes = useQuery({ queryKey: ['resumes'], queryFn: () => query(() => db.resumes, { empty: () => [] }) });
+  const save = useSaveVacancy();
+  const hide = useHideVacancy();
+  const screen = useDemo((s) => s.screen);
+
+  if (q.isError) {
+    return <Card><Empty icon="search" title={t('detail.notFound.title')} text={t('detail.notFound.text')} actions={<><Button size="md" to="/vacancies">{t('detail.notFound.back')}</Button><Button size="md" kind="ghost" onClick={() => q.refetch()}>{t('common:retry')}</Button></>} /></Card>;
+  }
+  const v = q.data;
+  const noResume = resumes.isSuccess && resumes.data.length === 0;
+  const modelDown = !!v && (v.quick || screen === 'offline');
+
+  return (
+    <div className="stack-24">
+      <PageHeader back="/vacancies" title={v?.title ?? <Skeleton w={280} h={32} />} sub={v ? `${v.company} · ${placeLine(v, t, f)}` : undefined}
+        actions={v && !v.applicationId && <>
+          <Button size="md" kind="transparent" onClick={() => hide.mutate({ id: v.id, hidden: true }, { onSuccess: () => { toast(t('hidden', { title: v.title }), { icon: 'eyeOff' }); void navigate({ to: '/vacancies' }); } })}>{t('detail.skip')}</Button>
+          <Button size="md" kind="ghost" icon={v.saved ? 'check' : undefined} onClick={() => save.mutate({ id: v.id, saved: !v.saved })}>{v.saved ? t('detail.savedBtn') : t('detail.save')}</Button>
+          {!v.closed && <Button size="md" to={`/adapt/${v.id}`}>{t('prepare')}</Button>}
+        </>} />
+      {v?.applicationId && <StatusLine tone="info" icon="check" action={{ label: t('detail.openApp'), to: `/tracker/${v.applicationId}` }}>{t('detail.applied', { date: f.day(v.savedAt) })}</StatusLine>}
+      {v?.closed && <StatusLine tone="warning" action={{ label: t('similar'), to: '/vacancies' }}>{t('tags.closed')}</StatusLine>}
+      {modelDown && <ErrorLine text={t('detail.quickOnly')} onRetry={() => q.refetch()} />}
+      <div className="split">
+        <div className="stack-24">
+          {/* The verdict itself is the heading: «Стоит ли откликаться» over «Стоит откликнуться» said the same twice. */}
+          <Card gap={14} id="verdict">
+            {!v ? <><Skeleton w={120} h={48} /><Skeleton w="70%" /><Skeleton w="90%" h={12} /><Skeleton w="60%" h={12} /></>
+              : noResume ? <Empty icon="doc" title={t('detail.noResume.title')} text={t('detail.noResume.text')} actions={<>
+                <Button size="md" to="/resumes" search={{ add: true }}>{t('detail.noResume.add')}</Button>
+                <Button size="md" kind="ghost" onClick={() => save.mutate({ id: v.id, saved: true })}>{t('detail.noResume.saveNoScore')}</Button></>} />
+                : <Verdict v={v} approx={modelDown} />}
+          </Card>
+          <Card title={t('detail.requirements')} gap={12} aside={v && !noResume && <span data-text-style="body-sm" className="muted">{t('detail.haveCount', { n: v.matched.length, total: v.matched.length + v.gaps.length })}</span>}>
+            {!v ? <><Skeleton /><Skeleton mt={12} /><Skeleton mt={12} /></> : noResume ? <p data-text-style="body" className="muted">{t('detail.reqCount', { n: v.requirements.length })}</p> : <Requirements v={v} />}
+          </Card>
+          {v && v.duties.length > 0 && <Card title={t('detail.duties')} gap={8}><ul data-text-style="body" className="prose-list">{v.duties.map((d) => <li key={d}>{d}</li>)}</ul></Card>}
+        </div>
+        {v && <div className="stack-24"><CompanyCard v={v} /><About v={v} /></div>}
+      </div>
+    </div>
+  );
+}
+
+const MISFIT: FitReason[] = ['otherCity', 'format', 'salaryLow', 'level', 'stop', 'employer'];
+
+function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
+  const { t } = useT('vacancies');
+  const f = useFormat();
+  const critical = v.gaps.find((g) => g.critical);
+  // Critical gaps first: they are what to close before applying.
+  const toClose = [...v.gaps].sort((x, y) => Number(!!y.critical) - Number(!!x.critical)).slice(0, 2).map((g) => g.text);
+  const age = f.daysBetween(v.postedAt);
+  const fresh = age <= 3 ? 'fresh' : age > 14 ? 'old' : null;
+  // Your own history with this company, other than the application for this very vacancy.
+  const apps = useApplications().data ?? [];
+  const polite = politeness(v.company, apps);
+  // F-14: what in the job goes against the search profile. The score stays the resume's, this is said next to it.
+  const profile = useProfile((p) => p);
+  const misfit = profileFit(v, profile).reasons.filter((r): r is Extract<FitReason, 'otherCity' | 'format' | 'salaryLow' | 'level' | 'stop' | 'employer'> => MISFIT.includes(r));
+  // The user said no to this company or word: the resume fit can't outvote that.
+  const level = misfit.includes('stop') || misfit.includes('employer') ? 'low' : verdict(v.score);
+  const before = apps.filter((a) => a.company === v.company && a.id !== v.applicationId && a.vacancyId !== v.id)
+    .sort((x, y) => lastEvent(y).at.localeCompare(lastEvent(x).at));
+  const last = before[0] && lastEvent(before[0]);
+  const reasons: { key: string; text: string }[] = [
+    ...(level === 'mid' && toClose.length ? [{ key: 'close', text: t('detail.reasons.close', { list: f.list(toClose) }) }] : []),
+    ...(misfit.length ? [{ key: 'profile', text: t('detail.reasons.profile', { list: f.list(misfit.map((r) => t(`detail.misfit.${r}`))) }) }] : []),
+    ...(level !== 'mid' ? [{ key: 'critical', text: critical ? t('detail.reasons.critical', { gap: critical.text }) : t('detail.reasons.noCritical') }] : []),
+    ...(fresh ? [{ key: 'fresh', text: t(`detail.reasons.${fresh}`, { when: f.relDays(v.postedAt) }) }] : []),
+    ...(polite ? [{ key: 'polite', text: t(`detail.reasons.polite.${polite.source}`, { answered: polite.answered, total: polite.total }) }] : []),
+    ...(last ? [{ key: 'history', text: t('detail.reasons.history', { title: before[0].title, status: t(`common:stage.${last.status}`).toLowerCase(), date: f.day(last.at) }) }] : []),
+  ];
+  // Among the user's own picks: a job in the top tenth (or quarter) by score gets a laurel line instead of the plain count.
+  const scores = (useVacancies().data ?? []).map((x) => x.score).filter((x): x is number => typeof x === 'number');
+  const above = v.score == null ? 0 : scores.filter((x) => x > v.score!).length;
+  const share = scores.length >= 4 && v.score != null ? Math.max(1, Math.ceil(((above + 1) / scores.length) * 100)) : 100;
+  const top = level === 'high' ? (share <= 10 ? 10 : share <= 25 ? 25 : null) : null;
+  const matched = t('detail.reasons.matched', { n: v.matched.length, total: v.matched.length + v.gaps.length });
+  return (
+    <>
+      <Score value={v.score} approx={approx} size="lg" />
+      <h2 data-text-style="heading-sm" className="cb-verdict-title">{t(`detail.verdict.${level}`)}</h2>
+      {top
+        ? <div className="cb-laurel-line">
+          <Laurels><span data-text-style="label">{t('detail.top', { n: top })}</span></Laurels>
+          <div className="cb-laurel-text"><span data-text-style="label-lg">{t('detail.topTitle')}</span><span data-text-style="body-sm" className="muted">{matched}</span></div>
+        </div>
+        : <p data-text-style="body" className="muted">{matched}</p>}
+      {reasons.length > 0 && <ul data-text-style="body" className="prose-list">{reasons.map((r) => <li key={r.key}>{r.text}</li>)}</ul>}
+    </>
+  );
+}
+
+
+function Requirements({ v }: { v: Vacancy }) {
+  const { t } = useT('vacancies');
+  const rows = [
+    ...v.matched.map((m) => ({ text: m, state: 'have' as const })),
+    ...v.gaps.map((g) => ({ text: g.text, state: g.critical ? ('missing' as const) : ('partly' as const) })),
+  ];
+  const tone = { have: 'var(--color-green-accent-700)', partly: 'var(--amber-text)', missing: 'var(--color-red-accent-700)' };
+  const icon = { have: 'check', partly: 'alert', missing: 'close' } as const;
+  return (
+    <>
+    <ul className="clean-list">
+      {rows.map((r, i) => (
+        <li key={r.text} className="cb-req" data-last={i === rows.length - 1 || undefined}>
+          <TileIcon name={icon[r.state]} size="xs" color={tone[r.state]} />
+          <span data-text-style="body">{r.text}</span>
+          <span data-text-style="body-sm" className="muted">{t(`detail.${r.state === 'partly' ? 'missing' : r.state}`)}</span>
+        </li>
+      ))}
+    </ul>
+    </>
+  );
+}
+
+/** The company on its own card: who it is, whether it answers, the user's history there, and the way to its page. */
+function CompanyCard({ v }: { v: Vacancy }) {
+  const { t } = useT('vacancies');
+  const apps = useApplications().data ?? [];
+  const polite = politeness(v.company, apps);
+  const mine = apps.filter((a) => a.company === v.company).length;
+  return (
+    <Card gap={16}>
+      <div className="cb-company-head">
+        <Avatar name={v.company} size="lg" />
+        <div className="cb-company-name">
+          <span data-text-style="title-md" className="truncate">{v.company}</span>
+          <span data-text-style="body-sm" className="muted">{t('detail.onSource', { source: t(`common:source.${v.source}`) })}</span>
+        </div>
+        <Button kind="ghost" to={companyPath(v.company)}>{t('common:open')}</Button>
+      </div>
+      <div className="cb-stat-pair">
+        <div>
+          <span data-text-style="title-lg">{polite ? `${Math.round((polite.answered / polite.total) * 100)} %` : '—'}</span>
+          <span data-text-style="body-sm" className="muted">{polite ? t(`detail.answersCaption.${polite.source}`) : t('detail.answersNone')}</span>
+        </div>
+        <span className="cb-stat-rule" aria-hidden="true" />
+        <div>
+          <span data-text-style="title-lg">{mine}</span>
+          <span data-text-style="body-sm" className="muted">{t('detail.yoursCaption', { count: mine })}</span>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function About({ v }: { v: Vacancy }) {
+  const { t } = useT('vacancies');
+  const f = useFormat();
+  const salary = placeLine({ ...v, city: '' }, t, f);
+  const facts: { icon: IconName; label: string; value: string }[] = [
+    { icon: 'wallet', label: t('detail.facts.salary'), value: salary },
+    ...(v.city ? [{ icon: 'globe' as const, label: t('detail.facts.place'), value: `${v.city}, ${t(`common:format.${v.format}`).toLowerCase()}` }] : []),
+    { icon: 'clock', label: t('detail.facts.posted'), value: f.cap(f.relDays(v.postedAt)) },
+    { icon: 'link', label: t('detail.facts.source'), value: t(`common:source.${v.source}`) },
+  ];
+  return (
+    <Card title={t('detail.about')} gap={16}>
+      <dl className="cb-fact-grid">
+        {facts.map((x) => (
+          <div key={x.label}>
+            <dt className="row" style={{ gap: 6 }}><Icon name={x.icon} size="xs" /><span data-text-style="body-sm" className="muted">{x.label}</span></dt>
+            <dd data-text-style="label-lg">{x.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {v.url && <div><Button kind="ghost" icon="link" href={v.url}>{v.source === 'site' ? t('detail.openSite') : t('detail.openSource', { source: t(`common:source.${v.source}`) })}</Button></div>}
+    </Card>
+  );
+}

@@ -1,0 +1,26 @@
+import { Card, FORM_GAP, InfoRow, SelectField } from '@/shared/ui';
+import { setLocale, useT, type Locale } from '@/shared/i18n';
+import { useFormat, addDays } from '@/shared/lib/intl';
+
+/** Language switch. Every date, number and amount goes through Intl, so the preview changes too. */
+export function LanguageSettings() {
+  const { t, i18n } = useT('settings');
+  const f = useFormat();
+  const now = new Date();
+  return (
+    <>
+      <Card title={t('language.title')} gap={FORM_GAP}>
+        <SelectField<Locale> label={t('language.label')} value={i18n.language as Locale} onChange={setLocale} options={[{ value: 'ru', label: t('language.ru') }, { value: 'en', label: t('language.en') }]} />
+      </Card>
+      <Card title={t('language.preview')} gap={4}>
+        <div>
+          <InfoRow icon="calendar" title={t('language.date')} text={f.cap(f.dayLong(now))} />
+          <InfoRow icon="clock" title={t('language.time')} text={f.dayTime(addDays(5))} />
+          <InfoRow icon="card" title={t('language.money')} text={f.rub(90000)} />
+          <InfoRow icon="chart" title={t('language.number')} text={`${f.number(1234567)} · ${f.percent(0.45)}`} />
+          <InfoRow icon="refresh" title={t('language.relative')} text={f.list([f.relDays(addDays(-1)), f.relDays(addDays(3))])} last />
+        </div>
+      </Card>
+    </>
+  );
+}

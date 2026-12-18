@@ -1,0 +1,107 @@
+/* S-01 shell. Phones: top bar + tab bar. From 720 px: floating sidebar. */
+.cb-app { min-height: 100dvh; background: var(--card); }
+.cb-main { outline: none; min-width: 0; }
+.cb-main-inner { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1248px; margin: 0 auto; padding: 16px 16px calc(120px + env(safe-area-inset-bottom)); }
+@media (min-width: 720px) {
+  .cb-app { display: flex; align-items: flex-start; }
+  .cb-main { flex: 1; }
+  .cb-main-inner { gap: 28px; padding: 36px 32px 64px; }
+}
+@media (min-width: 1200px) { .cb-main-inner { padding: 44px 56px 72px; } }
+
+/* floating sidebar */
+.cb-side-wrap { position: sticky; top: 0; height: 100dvh; padding: 12px 0 12px 12px; flex: none; }
+.cb-side {
+  position: relative; height: 100%; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 4px;
+  background: var(--bg); border-radius: 20px; overflow: hidden; color: var(--label);
+}
+.cb-side-head { position: relative; display: flex; align-items: center; height: 36px; padding: 0 4px; margin-bottom: 4px; }
+/* VegaUI Button (ghost, square) на карточке 28 px. */
+.cb-side-toggle {
+  position: absolute; right: 0; top: 4px; --button-size: 28px; --button-br-ratio: .36;
+  --button-background-color: var(--card);
+  --button-background-color-hover: color-mix(in oklab, var(--card), var(--label) 6%);
+  --button-background-color-active: color-mix(in oklab, var(--card), var(--label) 10%);
+}
+.cb-side-toggle svg { will-change: transform; }
+/* Пункты навигации, вкладки и строки на ButtonBase (neutral, transparent): фокус, наведение и нажатие из VegaUI.
+   Отступы на 2 px меньше: рамка ButtonBase 2 px, прозрачная. */
+.cb-side-item {
+  --button-color: var(--label-2); --button-color-hover: var(--label); --button-color-active: var(--label);
+  position: relative; z-index: 1; display: flex; align-items: center; height: 32px; padding: 0 7px; border-radius: 12px; white-space: nowrap; width: 100%;
+}
+.cb-side-item[aria-current="page"] { --button-color: var(--label); }
+.cb-side-item[data-solo] { --button-background-color: var(--card); }
+.cb-side-search { --button-background-color: var(--card); margin-bottom: 8px; }
+.cb-side-label { display: flex; flex: 1; align-items: center; gap: 8px; margin-left: 10px; will-change: transform, opacity; }
+.cb-side-label .cb-kbd { margin-left: auto; background: var(--bg); }
+.cb-side-nav { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.cb-side-hl { position: absolute; left: 0; right: 0; top: 0; height: 32px; border-radius: 12px; background: var(--card); will-change: transform; }
+.cb-side-badge {
+  margin-left: auto; padding: 0 6px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 9px; background: var(--fill); color: var(--label-2);
+}
+.cb-side-badge[data-tone="amber"] { background: var(--amber-bg); color: var(--amber-text); }
+
+/* phones */
+.cb-topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 12px 0 16px;
+  padding-top: env(safe-area-inset-top); background: color-mix(in oklab, var(--card) 88%, transparent); backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--sep);
+}
+.cb-tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 4px 8px; }
+
+/* Phones: the tab bar is a non-modal VegaUI Sheet (BottomDock.tsx). Inset, radius, surface and shadow are the Sheet's own;
+   the side padding is narrowed through --sheet-padding-inline so five tabs fit. */
+.cb-dock { --sheet-padding-inline: 0px; --sheet-background: var(--card); }
+.cb-dock-extra { display: flex; flex-direction: column; gap: 20px; padding: 8px 12px 12px; }
+.cb-dock-title { margin: 0 0 8px 4px; font-weight: 400; }
+.cb-dock-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cb-dock-action {
+  --button-background-color: var(--bg); --button-color: var(--label);
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; border-radius: 16px; text-align: left;
+}
+.cb-dock-links { display: flex; flex-direction: column; gap: 8px; }
+.cb-dock-links .cb-more-link > :last-child { color: var(--label-2); }
+.cb-dock-scrim {
+  position: fixed; inset: 0; z-index: 19; background: var(--scrim); opacity: 0; pointer-events: none; touch-action: none;
+  transition: opacity .36s cubic-bezier(.32, .72, 0, 1);
+}
+.cb-dock-scrim[data-on] { opacity: 1; pointer-events: auto; }
+.cb-tab[data-current] { --button-color: var(--label); }
+.cb-tab[data-current] .cb-tab-icon, .cb-tab[aria-expanded="true"] .cb-tab-icon { background: var(--bg); }
+.cb-tab[aria-expanded="true"] { --button-color: var(--label); }
+@media (prefers-reduced-motion: reduce) { .cb-dock-scrim { transition: none; } }
+.cb-tab {
+  --button-color: var(--label-2);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; padding: 2px 0; border-radius: 14px;
+}
+.cb-tab[aria-current="page"] { --button-color: var(--label); }
+.cb-tab-icon { position: relative; display: inline-grid; place-items: center; width: 44px; height: 28px; border-radius: 14px; }
+.cb-tab[aria-current="page"] .cb-tab-icon { background: var(--bg); }
+.cb-tab-badge {
+  position: absolute; top: -4px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--amber-bg);
+  color: var(--amber-text); font-size: 12px; line-height: 16px; font-weight: 500; text-align: center;
+}
+.cb-more-link { --button-background-color: var(--bg); --button-color: var(--label); display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; border-radius: 14px; }
+.cb-more-link[aria-current="page"] { --button-border-color: var(--label); --button-border-color-hover: var(--label); --button-border-color-active: var(--label); }
+
+/* outside the shell: landing, payment, letters, extension */
+.cb-bare { min-height: 100dvh; background: var(--card); }
+.cb-bare-inner { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 24px; }
+@media (min-width: 720px) { .cb-bare-inner { padding: 48px 32px 96px; gap: 32px; } }
+
+/* demo controls, not part of the product */
+/* VegaUI Button (ghost) поверх страницы: плотный фон карточки и тень, чтобы не сливаться с контентом. */
+.cb-demo-fab {
+  position: fixed; left: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; box-shadow: var(--shadow-sm);
+  --button-background-color: var(--card);
+  --button-background-color-hover: color-mix(in oklab, var(--card), var(--label) 6%);
+  --button-background-color-active: color-mix(in oklab, var(--card), var(--label) 10%);
+  --button-color: var(--label-2); --button-color-hover: var(--label); --button-color-active: var(--label);
+}
+.cb-demo-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--amber); }
+@media (min-width: 720px) { .cb-demo-fab { left: auto; right: 20px; bottom: 20px; } }
+.cb-demo-icon { position: relative; --button-color: var(--label-2); }
+.cb-demo-icon .cb-demo-dot { position: absolute; top: 7px; right: 7px; }
+.cb-demo-fab .cb-demo-dot { margin-inline-start: 2px; }

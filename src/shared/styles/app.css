@@ -1,0 +1,66 @@
+/* Callback app layer: global rules and layout. Mobile first: base styles are for phones, wider screens add. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--label-primary);
+  background: var(--background-color);
+  font-family: var(--font-family);
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: var(--link); }
+img, svg { display: block; }
+/* Кнопка наследует шрифт, если у неё нет стиля текста VegaUI (data-text-style). Без специфичности, чтобы не перебить Button из VegaUI. */
+:where(button:not([data-text-style])) { font: inherit; }
+/* Своего кольца фокуса нет: всё, что получает фокус с клавиатуры, собрано на VegaUI (Button, ButtonBase, Link, поля).
+   Заголовок страницы получает фокус программно при переходе, только для экранного диктора. */
+[data-page-title] { outline: none; }
+/* hidden="until-found" (закрытые Tabs и Accordion) VegaUI прячет сам, иначе поиск по странице не раскроет панель. */
+[hidden]:not([hidden="until-found"]) { display: none !important; }
+
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link { position: fixed; left: 12px; top: 12px; z-index: 1000; padding: 8px 14px; border-radius: 12px; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+
+.muted { color: var(--label-2); }
+.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.row { display: flex; align-items: center; gap: 8px; }
+.row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack-8 { display: flex; flex-direction: column; gap: 8px; }
+.stack-12 { display: flex; flex-direction: column; gap: 12px; }
+.stack-20 { display: flex; flex-direction: column; gap: 20px; }
+.stack-24 { display: flex; flex-direction: column; gap: 24px; }
+.spacer { flex: 1; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clean-list { margin: 0; padding: 0; list-style: none; }
+.prose-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Two-column areas: one column on phones. */
+.split { display: grid; gap: 16px; align-items: start; }
+.split-3 { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 960px) {
+  .split { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; }
+  .split-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .split-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+}
+
+/* Motion respects the system setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@keyframes cb-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+/* Декоративные заглушки в макете на лендинге; загрузка в приложении на VegaUI Skeleton (.cb-skel). */
+.skel { display: block; background: var(--fill); border-radius: 7px; animation: cb-pulse 1.4s ease-in-out infinite; }
+
+@keyframes cb-grow { from { transform: scaleX(0); } }
+.grow { transform-origin: left center; animation: cb-grow .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes cb-fade { from { opacity: 0; transform: translateY(4px); } }
+.fade-in { animation: cb-fade .25s ease-out both; }
