@@ -12,6 +12,7 @@ import { lastEvent, useApplications } from '@/features/tracker/model/useTracker'
 import { isAnalyzing, useAnalyzeVacancy, useHideVacancy, useSaveVacancy, useVacancies, useVacancy, verdict } from '../model/useVacancies';
 import { NoModelLine, useModelReady } from '@/features/models';
 import { politeness } from '../model/politeness';
+import { scoredKey } from '../api/vacancies.api';
 import { profileFit, type FitReason } from '../model/rank';
 import { useProfile } from '@/features/profile/model/store';
 import { placeLine } from './VacanciesPage';
@@ -40,7 +41,10 @@ export function VacancyPage() {
   }
   const v = q.data;
   const noResume = resumes.isSuccess && resumes.data.length === 0;
-  const analyzing = !!v && v.quick && (analyze.isPending || isAnalyzing(v.id));
+  const analyzing = !!v && (analyze.isPending || isAnalyzing(v.id));
+  const main = resumes.data?.find((r) => r.main) ?? resumes.data?.[0];
+  // Scored against an older version of the resume: the user may want the new one counted.
+  const stale = !!v && !v.quick && !!v.text && !!v.scoredWith && !!main && v.scoredWith !== scoredKey(main) && !analyzing;
 
   return (
     <div className="stack-24">
@@ -53,6 +57,7 @@ export function VacancyPage() {
       {v?.applicationId && <StatusLine tone="info" icon="check" action={{ label: t('detail.openApp'), to: `/tracker/${v.applicationId}` }}>{t('detail.applied', { date: f.day(v.savedAt) })}</StatusLine>}
       {v?.closed && <StatusLine tone="warning" action={{ label: t('similar'), to: '/vacancies' }}>{t('tags.closed')}</StatusLine>}
       {v?.quick && v.text && !ready && <NoModelLine />}
+      {stale && ready && <StatusLine tone="info" icon="refresh" action={{ label: t('detail.rescore'), onClick: () => analyze.mutate(v.id) }}>{t('detail.stale')}</StatusLine>}
       {analyzing && <StatusLine tone="neutral" icon="spark">{t('detail.analyzing')}</StatusLine>}
       {v?.quick && analyze.isError && <ErrorLine text={t('detail.quickOnly')} onRetry={() => { analyze.reset(); analyze.mutate(v.id); }} />}
       <div className="split">

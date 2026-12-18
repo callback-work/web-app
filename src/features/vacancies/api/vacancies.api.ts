@@ -4,6 +4,7 @@ import type { Application, Vacancy } from '@/shared/model/types';
 import { analyzeText, coverage, quickAnalyze } from '../model/analyze';
 
 const mainOf = () => db.resumes.find((r) => r.main) ?? db.resumes[0];
+export const scoredKey = (r: { id: string; updatedAt: string }) => `${r.id}@${r.updatedAt}`;
 
 const find = (id: string) => {
   const v = db.vacancies.find((x) => x.id === id);
@@ -61,7 +62,8 @@ export const vacanciesApi = {
   analyze: async (id: string) => {
     const before = find(id);
     if (!before.text) throw new ApiError('invalid', 'noText');
-    const p = await analyzeText(before.text, mainOf(), before.company || undefined);
+    const resume = mainOf();
+    const p = await analyzeText(before.text, resume, before.company || undefined);
     // The data may have been read again while the model worked (another tab): the record is looked up anew.
     const v = find(id);
     Object.assign(v, {
@@ -73,6 +75,7 @@ export const vacanciesApi = {
       salaryTo: p.salaryTo ?? undefined,
       duties: p.duties,
       quick: false,
+      scoredWith: resume ? scoredKey(resume) : undefined,
       ...coverage(p.requirements),
     });
     // The tracker card was named from the first line; the model knows the real title and company.

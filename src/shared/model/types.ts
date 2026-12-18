@@ -104,6 +104,8 @@ export interface Vacancy {
   text?: string;
   /** Requirement → where the resume shows it, as the model found it. */
   evidence?: Record<string, string>;
+  /** The resume version the model compared with: `<id>@<updatedAt>`. Another one means the score is old. */
+  scoredWith?: string;
 }
 
 export interface ResumeExperience {
