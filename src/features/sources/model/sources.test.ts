@@ -36,25 +36,28 @@ describe('sources store', () => {
       status: useBoardsWith('status').map((b) => b.id),
       options: useSourceOptions('telegram'),
     }));
-    expect(result.current.boards).toEqual([]);
-    expect(result.current.options).toEqual(['site', 'manual', 'telegram']);
+    expect(result.current.boards).toStrictEqual([]);
+    expect(result.current.options).toStrictEqual(['site', 'manual', 'telegram']);
     act(() => connect('hh', { imports: ['resume'], place: 'Москва' }));
     act(() => connect('superjob', { imports: [] }));
     act(() => connect('hh', { imports: ['applications'] }));
-    expect(result.current.on).toEqual(['hh', 'superjob']);
-    expect(result.current.setup).toEqual({
+    expect(result.current.on).toStrictEqual(['hh', 'superjob']);
+    expect(result.current.setup).toStrictEqual({
       imports: ['applications'],
       at: '2026-12-18T10:00:00.000Z',
     });
-    expect(result.current.status).toEqual(['hh']);
-    expect(result.current.options).toEqual(['hh', 'superjob', 'site', 'manual', 'telegram']);
+    expect(result.current.status).toStrictEqual(['hh']);
+    expect(result.current.options).toStrictEqual(['hh', 'superjob', 'site', 'manual', 'telegram']);
     act(() => disconnect('hh'));
-    expect(result.current.boards).toEqual(['superjob']);
+    expect(result.current.boards).toStrictEqual(['superjob']);
     expect(result.current.setup).toBeDefined();
     act(() => reconnect('hh'));
     act(() => reconnect('hh'));
-    expect(result.current.boards).toEqual(['superjob', 'hh']);
-    expect(readStored<{ on: string[] }>('sources', { on: [] }).on).toEqual(['superjob', 'hh']);
+    expect(result.current.boards).toStrictEqual(['superjob', 'hh']);
+    expect(readStored<{ on: string[] }>('sources', { on: [] }).on).toStrictEqual([
+      'superjob',
+      'hh',
+    ]);
     vi.useRealTimers();
   });
 
@@ -64,6 +67,6 @@ describe('sources store', () => {
     storage.fillStored(new Map([['sources', { on: ['linkedin'], setup: {} }]]));
     const m = await import('./sources');
     const { result } = renderHook(() => ({ on: m.useTurnedOn(), boards: m.useBoards() }));
-    expect(result.current).toEqual({ on: ['linkedin'], boards: [] });
+    expect(result.current).toStrictEqual({ on: ['linkedin'], boards: [] });
   });
 });

@@ -98,7 +98,7 @@ describe('TrackerPage', () => {
       within(card('Ждут ответа'))
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Альфа', 'Бета']);
+    ).toStrictEqual(['Альфа', 'Бета']);
     const search = screen.getByRole('searchbox', { name: 'Найти по компании или вакансии' });
     await user.type(search, 'разраб');
     expect(screen.queryByRole('link', { name: 'Альфа' })).not.toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('TrackerPage', () => {
       within(within(dialog).getByRole('radiogroup', { name: 'Новый статус' }))
         .getAllByRole('radio')
         .map((r) => r.closest('label')!.textContent),
-    ).toEqual(['Просмотрен', 'Тестовое', 'Пригласили', 'Собеседование', 'Оффер', 'Отказ']);
+    ).toStrictEqual(['Просмотрен', 'Тестовое', 'Пригласили', 'Собеседование', 'Оффер', 'Отказ']);
     await user.click(within(dialog).getByRole('radio', { name: 'Пригласили' }));
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
     await expect(screen.findByText('Новый статус')).resolves.toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('TrackerPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'Бета' })).not.toBeInTheDocument(),
     );
-    expect(db.applications.map((a) => a.company)).toEqual(['Альфа']);
+    expect(db.applications.map((a) => a.company)).toStrictEqual(['Альфа']);
     await user.click(undo);
     await expect(screen.findByRole('link', { name: 'Бета' })).resolves.toBeInTheDocument();
   });
@@ -172,7 +172,7 @@ describe('TrackerPage', () => {
       within(card('Требует внимания'))
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Финтех Плюс', 'Медиагруппа Восход', 'Облачные системы']);
+    ).toStrictEqual(['Финтех Плюс', 'Медиагруппа Восход', 'Облачные системы']);
     expect(
       within(card('Собеседования')).getByRole('link', { name: 'Студия Пиксель' }),
     ).toBeInTheDocument();

@@ -44,17 +44,17 @@ describe('ProfileSettings', () => {
     await user.click(
       within(card).getByRole('button', { name: 'Убрать роль Продуктовый аналитик' }),
     );
-    await waitFor(async () => expect((await profile()).roles).toEqual(['Аналитик данных']));
+    await waitFor(async () => expect((await profile()).roles).toStrictEqual(['Аналитик данных']));
     await user.click(await within(card).findByRole('button', { name: 'Добавить роль' }));
     const input = await within(card).findByRole('combobox', { name: 'Добавить роль' });
     await user.type(input, 'BI-аналитик');
     await user.click(within(card).getByRole('button', { name: 'Сохранить' }));
     await waitFor(async () =>
-      expect((await profile()).roles).toEqual(['Аналитик данных', 'BI-аналитик']),
+      expect((await profile()).roles).toStrictEqual(['Аналитик данных', 'BI-аналитик']),
     );
     expect(within(card).getByText('BI-аналитик')).toBeInTheDocument();
     const { readStored } = await import('@/shared/lib/storage');
-    expect(readStored<{ roles: string[] }>('profile', { roles: [] }).roles).toEqual([
+    expect(readStored<{ roles: string[] }>('profile', { roles: [] }).roles).toStrictEqual([
       'Аналитик данных',
       'BI-аналитик',
     ]);

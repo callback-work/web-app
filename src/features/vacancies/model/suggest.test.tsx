@@ -71,12 +71,18 @@ describe('useSuggest', () => {
       doubts: [],
     });
     const { result } = renderHook(() => useSuggest(), { wrapper });
-    await waitFor(() => expect(result.current.companies).toEqual(['Альфа', 'Бета']));
-    expect(result.current.skills).toEqual(['SQL', 'Tableau', 'Python']);
-    expect(result.current.titles.slice(0, 3)).toEqual(['Аналитик BI', 'Тестировщик', 'Стажёр']);
+    await waitFor(() => expect(result.current.companies).toStrictEqual(['Альфа', 'Бета']));
+    expect(result.current.skills).toStrictEqual(['SQL', 'Tableau', 'Python']);
+    expect(result.current.titles.slice(0, 3)).toStrictEqual([
+      'Аналитик BI',
+      'Тестировщик',
+      'Стажёр',
+    ]);
     expect(result.current.titlesAt(' Альфа ')[0]).toBe('Аналитик BI');
     expect(result.current.titlesAt('Бета')[0]).toBe('Аналитик BI');
-    expect(result.current.roles).toEqual([...new Set([...ROLES, 'Аналитик BI', 'Тестировщик'])]);
-    expect(result.current.cities).toEqual([...new Set([...CITIES, 'Тверь'])]);
+    expect(result.current.roles).toStrictEqual([
+      ...new Set([...ROLES, 'Аналитик BI', 'Тестировщик']),
+    ]);
+    expect(result.current.cities).toStrictEqual([...new Set([...CITIES, 'Тверь'])]);
   });
 });

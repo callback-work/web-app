@@ -91,7 +91,7 @@ describe('MemoryPage', () => {
     await expect(screen.findByText('Факт удалён')).resolves.toBeInTheDocument();
     await expect(screen.findByText('Вы ещё ничего не добавили')).resolves.toBeInTheDocument();
     const { readStored } = await import('@/shared/lib/storage');
-    expect(readStored<{ own: unknown[] }>('memory', { own: [] }).own).toEqual([]);
+    expect(readStored<{ own: unknown[] }>('memory', { own: [] }).own).toStrictEqual([]);
   });
 
   it('explains that voice input is unavailable without speech recognition', async () => {

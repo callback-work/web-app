@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('defaults', () => {
   it('start with sensible values', () => {
-    expect(DEFAULTS).toEqual({
+    expect(DEFAULTS).toStrictEqual({
       invite: true,
       deadlines: true,
       rejects: false,

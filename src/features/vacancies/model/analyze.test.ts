@@ -84,7 +84,7 @@ describe('scoreOf and coverage', () => {
   });
 
   it('splits requirements into matched and gaps', () => {
-    expect(coverage(reqs)).toEqual({
+    expect(coverage(reqs)).toStrictEqual({
       requirements: ['SQL', 'Python', 'A/B', 'Tableau'],
       matched: ['SQL'],
       gaps: [
@@ -101,7 +101,7 @@ describe('scoreOf and coverage', () => {
 describe('quickAnalyze', () => {
   it('reads must and nice sections and inline skill lists', () => {
     const reqs = quickAnalyze(VACANCY);
-    expect(reqs.map((r) => [r.text, r.must])).toEqual([
+    expect(reqs.map((r) => [r.text, r.must])).toStrictEqual([
       ['SQL на уровне join и group by', true],
       ['Python (pandas)', true],
       ['Опыт A/B тестов', true],
@@ -115,7 +115,7 @@ describe('quickAnalyze', () => {
 
   it('matches requirements against the resume', () => {
     const have = Object.fromEntries(quickAnalyze(VACANCY, R).map((r) => [r.text, r.have]));
-    expect(have).toEqual({
+    expect(have).toStrictEqual({
       'SQL на уровне join и group by': 'yes',
       'Python (pandas)': 'yes',
       'Опыт A/B тестов': 'no',
@@ -133,11 +133,11 @@ describe('quickAnalyze', () => {
   it('dedupes and caps at 20 requirements', () => {
     const lines = Array.from({ length: 30 }, (_, i) => `- навык номер ${i}`);
     expect(quickAnalyze(`Требования:\n- SQL\n- sql\n${lines.join('\n')}`)).toHaveLength(20);
-    expect(quickAnalyze('Требования:\n- SQL\n- sql').map((r) => r.text)).toEqual(['SQL']);
+    expect(quickAnalyze('Требования:\n- SQL\n- sql').map((r) => r.text)).toStrictEqual(['SQL']);
   });
 
   it('finds nothing in text without sections', () => {
-    expect(quickAnalyze('Просто текст про компанию без требований')).toEqual([]);
+    expect(quickAnalyze('Просто текст про компанию без требований')).toStrictEqual([]);
   });
 });
 
@@ -160,7 +160,7 @@ describe('analyzeText', () => {
       ],
     });
     const p = await analyzeText(`  ${VACANCY}  `, R, 'Альфа Лаб');
-    expect(p).toEqual({
+    expect(p).toStrictEqual({
       title: 'Junior аналитик',
       company: 'Альфа Лаб',
       city: '',
@@ -185,14 +185,16 @@ describe('analyzeText', () => {
   it('marks everything missing without a resume', async () => {
     reply({ title: 'x', requirements: [{ text: 'SQL', must: false, have: 'yes' }] });
     const p = await analyzeText('text', undefined);
-    expect(p.requirements).toEqual([{ text: 'SQL', must: false, have: 'no', evidence: undefined }]);
+    expect(p.requirements).toStrictEqual([
+      { text: 'SQL', must: false, have: 'no', evidence: undefined },
+    ]);
     expect(askMock.mock.calls[0][0].prompt).toContain('Резюме нет.');
     expect(askMock.mock.calls[0][0].log.vars).toBeUndefined();
   });
 
   it('survives an empty reply', async () => {
     reply({});
-    await expect(analyzeText('text', R)).resolves.toEqual({
+    await expect(analyzeText('text', R)).resolves.toStrictEqual({
       title: '',
       company: '',
       city: '',

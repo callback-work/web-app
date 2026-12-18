@@ -26,7 +26,7 @@ describe('useDownload', () => {
   it('gives a tarball and install command for macOS, arm64 by default', async () => {
     const d = await detect(MAC);
     const url = `${HELPER_RELEASES}callback-mail-darwin-arm64.tar.gz`;
-    expect(d).toEqual({
+    expect(d).toStrictEqual({
       os: 'darwin',
       url,
       command: `cd "$(mktemp -d)" && curl -fsSL ${url} | tar -xz && ./callback-mail install`,
@@ -46,7 +46,7 @@ describe('useDownload', () => {
       platform: 'Windows',
       getHighEntropyValues: async () => ({ architecture: 'x86' }),
     });
-    expect(d).toEqual({
+    expect(d).toStrictEqual({
       os: 'windows',
       url: `${HELPER_RELEASES}callback-mail-windows-amd64.exe`,
       command: undefined,

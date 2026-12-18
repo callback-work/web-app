@@ -29,7 +29,7 @@ describe('canTransition', () => {
   });
 
   it('orders the funnel from saved to offer', () => {
-    expect(STATUS_ORDER).toEqual([
+    expect(STATUS_ORDER).toStrictEqual([
       'saved',
       'sent',
       'viewed',

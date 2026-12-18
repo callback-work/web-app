@@ -68,7 +68,7 @@ describe('reportMistake / removeRule', () => {
       now: 'rejected',
       quote: 'Пишите на hr@acme.ru',
     });
-    expect(correctionsStore.get().list).toEqual([
+    expect(correctionsStore.get().list).toStrictEqual([
       {
         company: 'Acme',
         was: 'viewed',
@@ -95,7 +95,7 @@ describe('reportMistake / removeRule', () => {
       shared: true,
     });
     const sent = outbox.get().list[0];
-    expect(sent.removed).toEqual(['email']);
+    expect(sent.removed).toStrictEqual(['email']);
     expect(sent.sent).toBe('Было: viewed, стало: none. Письмо: Пишите на [почта]');
   });
 
@@ -107,6 +107,6 @@ describe('reportMistake / removeRule', () => {
       ],
     });
     removeRule('a');
-    expect(correctionsStore.get().list.map((x) => x.at)).toEqual(['b']);
+    expect(correctionsStore.get().list.map((x) => x.at)).toStrictEqual(['b']);
   });
 });

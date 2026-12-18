@@ -115,7 +115,7 @@ describe('NotificationsSettings', () => {
       within(card)
         .getAllByRole('option', { hidden: true })
         .map((o) => o.textContent),
-    ).toEqual(['5 дней', '7 дней', '10 дней', '14 дней']);
+    ).toStrictEqual(['5 дней', '7 дней', '10 дней', '14 дней']);
     act(() => setNotifyPrefs({ silenceDays: 14 }));
     expect(within(card).getByRole('combobox', { name: 'Без ответа' })).toHaveTextContent('14 дней');
     expect(

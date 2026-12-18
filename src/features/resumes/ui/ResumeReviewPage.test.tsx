@@ -99,7 +99,7 @@ describe('ResumeReviewPage', () => {
     await user.click(within(skills).getByRole('button', { name: 'Готово' }));
     await waitFor(
       () =>
-        expect(db.resumes.find((r) => r.id === 'r-product')?.skills).toEqual([
+        expect(db.resumes.find((r) => r.id === 'r-product')?.skills).toStrictEqual([
           'SQL',
           'Amplitude',
           'Tableau',

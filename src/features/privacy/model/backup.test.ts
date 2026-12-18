@@ -31,26 +31,26 @@ describe('makeBackup / readBackup', () => {
     const text = await (await makeBackup()).text();
     const parsed = JSON.parse(text);
     expect(parsed).toMatchObject({ app: 'callback', version: 1, db: { applications: [app] } });
-    expect(Object.keys(parsed.stores).sort()).toEqual(['models', 'profile']);
-    expect(parsed.stores.models).toEqual({ mode: 'keys', keys: [] });
+    expect(Object.keys(parsed.stores).sort()).toStrictEqual(['models', 'profile']);
+    expect(parsed.stores.models).toStrictEqual({ mode: 'keys', keys: [] });
     const r = await readBackup(text);
-    expect(r.ok && r.backup.stores.profile).toEqual({ roles: ['Аналитик'] });
+    expect(r.ok && r.backup.stores.profile).toStrictEqual({ roles: ['Аналитик'] });
   });
 
   it('seals with a password, keeping api keys', async () => {
     const text = await (await makeBackup('secret')).text();
     expect(text).not.toContain('Альфа');
-    expect(JSON.parse(text).sealed).toEqual({
+    expect(JSON.parse(text).sealed).toStrictEqual({
       salt: expect.any(String),
       iv: expect.any(String),
       data: expect.any(String),
     });
-    await expect(readBackup(text)).resolves.toEqual({ ok: false, reason: 'password' });
-    await expect(readBackup(text, 'wrong')).resolves.toEqual({ ok: false, reason: 'wrong' });
+    await expect(readBackup(text)).resolves.toStrictEqual({ ok: false, reason: 'password' });
+    await expect(readBackup(text, 'wrong')).resolves.toStrictEqual({ ok: false, reason: 'wrong' });
     const r = await readBackup(text, 'secret');
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.backup.stores.models).toEqual({ mode: 'keys', keys: [{ id: 'k1' }] });
+      expect(r.backup.stores.models).toStrictEqual({ mode: 'keys', keys: [{ id: 'k1' }] });
       expect((r.backup.db as { applications: Application[] }).applications[0].company).toBe(
         'Альфа',
       );
@@ -58,13 +58,15 @@ describe('makeBackup / readBackup', () => {
   });
 
   it('rejects broken files', async () => {
-    await expect(readBackup('not json')).resolves.toEqual({ ok: false, reason: 'broken' });
-    await expect(readBackup('null')).resolves.toEqual({ ok: false, reason: 'broken' });
-    await expect(readBackup(JSON.stringify({ app: 'other', db: {} }))).resolves.toEqual({
+    await expect(readBackup('not json')).resolves.toStrictEqual({ ok: false, reason: 'broken' });
+    await expect(readBackup('null')).resolves.toStrictEqual({ ok: false, reason: 'broken' });
+    await expect(readBackup(JSON.stringify({ app: 'other', db: {} }))).resolves.toStrictEqual({
       ok: false,
       reason: 'broken',
     });
-    await expect(readBackup(JSON.stringify({ app: 'callback', stores: {} }))).resolves.toEqual({
+    await expect(
+      readBackup(JSON.stringify({ app: 'callback', stores: {} })),
+    ).resolves.toStrictEqual({
       ok: false,
       reason: 'broken',
     });
@@ -83,9 +85,9 @@ describe('applyBackup', () => {
       ...r.backup,
       stores: { ...r.backup.stores, demo: { plan: 'pro' }, empty: null, theme2: 1 },
     });
-    expect(db.applications).toEqual([app]);
-    expect(readStored('profile', null)).toEqual({ roles: ['Аналитик'] });
-    expect(readStored('demo', null)).toEqual({ plan: 'free' });
+    expect(db.applications).toStrictEqual([app]);
+    expect(readStored('profile', null)).toStrictEqual({ roles: ['Аналитик'] });
+    expect(readStored('demo', null)).toStrictEqual({ plan: 'free' });
     expect(readStored('empty', 'none')).toBe('none');
     expect(readStored('theme2', 0)).toBe(1);
   });

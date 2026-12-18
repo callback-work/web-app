@@ -68,7 +68,7 @@ describe('FinishPage', () => {
     expect(
       screen.getByText(/^Поздравляем с новой работой в компании Пиксель\. Поиск занял 4 недели/),
     ).toBeInTheDocument();
-    expect([kpi('Откликов'), kpi('Ответов'), kpi('Собеседований'), kpi('Офферов')]).toEqual([
+    expect([kpi('Откликов'), kpi('Ответов'), kpi('Собеседований'), kpi('Офферов')]).toStrictEqual([
       '3',
       '1',
       '2',
@@ -90,12 +90,12 @@ describe('FinishPage', () => {
     await expect(
       screen.findByText('Поиск закрыт, 4 отклика в архиве'),
     ).resolves.toBeInTheDocument();
-    await waitFor(() => expect(db.applications.filter((a) => !a.archived)).toEqual([]));
+    await waitFor(() => expect(db.applications.filter((a) => !a.archived)).toStrictEqual([]));
     expect(finishStore.get().done).toMatchObject({ company: 'Пиксель' });
     expect(screen.getByText(/^Поиск закрыт .*Напомним обновить резюме/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Вернуть отклики' }));
     await expect(screen.findByText('Отклики вернулись из архива')).resolves.toBeInTheDocument();
-    await waitFor(() => expect(db.applications.filter((a) => a.archived)).toEqual([]));
+    await waitFor(() => expect(db.applications.filter((a) => a.archived)).toStrictEqual([]));
     expect(finishStore.get().done).toBeUndefined();
   });
 
@@ -141,7 +141,7 @@ describe('FinishPage', () => {
     expect(screen.queryByRole('link', { name: 'Итоги недели' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Начать новый поиск' }));
     await waitFor(() => expect(finishStore.get().done).toBeUndefined());
-    expect(db.applications.filter((a) => !a.archived)).toEqual([]);
+    expect(db.applications.filter((a) => !a.archived)).toStrictEqual([]);
     await expect(screen.findByRole('button', { name: 'Пауза' })).resolves.toBeInTheDocument();
   });
 });

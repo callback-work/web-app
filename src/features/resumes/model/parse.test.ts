@@ -20,7 +20,7 @@ beforeEach(() => askMock.mockReset());
 describe('pullContacts', () => {
   it('finds name, email, phone and links and cuts them from the text', () => {
     const { contacts, rest } = pullContacts(TEXT);
-    expect(contacts).toEqual({
+    expect(contacts).toStrictEqual({
       name: 'Иван Петров',
       email: 'ivan.petrov@mail.ru',
       phone: '+7 (999) 123-45-67',
@@ -42,11 +42,13 @@ describe('pullContacts', () => {
   it('ignores short digit runs as phones and labels unknown sites by host', () => {
     const { contacts } = pullContacts('Звоните 123-45-67\nСайт: www.example.com/me');
     expect(contacts.phone).toBeUndefined();
-    expect(contacts.links).toEqual([{ label: 'example.com', url: 'https://www.example.com/me' }]);
+    expect(contacts.links).toStrictEqual([
+      { label: 'example.com', url: 'https://www.example.com/me' },
+    ]);
   });
 
   it('returns empty contacts for plain text', () => {
-    expect(pullContacts('просто текст')).toEqual({
+    expect(pullContacts('просто текст')).toStrictEqual({
       contacts: { name: undefined, email: undefined, phone: undefined, links: [] },
       rest: 'просто текст',
     });
@@ -61,7 +63,7 @@ describe('absoluteDates', () => {
       now,
     );
     expect(text).toBe('летом 2026 стажировался, в 2025 году учился, в 2026 году работаю');
-    expect(doubts).toEqual([
+    expect(doubts).toStrictEqual([
       '«Прошлым летом» прочитали как «летом 2026»',
       '«в этом году» прочитали как «в 2026 году»',
       '«в прошлом году» прочитали как «в 2025 году»',
@@ -77,19 +79,22 @@ describe('absoluteDates', () => {
   });
 
   it('keeps text without relative dates', () => {
-    expect(absoluteDates('2023–2024')).toEqual({ text: '2023–2024', doubts: [] });
+    expect(absoluteDates('2023–2024')).toStrictEqual({ text: '2023–2024', doubts: [] });
   });
 });
 
 describe('progressOf', () => {
   it('follows the last key seen in the stream', () => {
-    expect(progressOf('')).toEqual({ step: 'experience', jobs: 0 });
-    expect(progressOf('{"role":"x","experience":[{"company":"A"},{"company":"B"}')).toEqual({
+    expect(progressOf('')).toStrictEqual({ step: 'experience', jobs: 0 });
+    expect(progressOf('{"role":"x","experience":[{"company":"A"},{"company":"B"}')).toStrictEqual({
       step: 'experience',
       jobs: 2,
     });
-    expect(progressOf('{"experience":[],"projects":[]')).toEqual({ step: 'more', jobs: 0 });
-    expect(progressOf('{"educations":[],"skills":["SQL"]')).toEqual({ step: 'skills', jobs: 0 });
+    expect(progressOf('{"experience":[],"projects":[]')).toStrictEqual({ step: 'more', jobs: 0 });
+    expect(progressOf('{"educations":[],"skills":["SQL"]')).toStrictEqual({
+      step: 'skills',
+      jobs: 0,
+    });
   });
 });
 
@@ -148,10 +153,10 @@ describe('parseResume', () => {
     expect(a.prompt).not.toMatch(/ivan|999|github/);
     expect(a.prompt).toContain('летом');
     expect(a.system).toContain('Сохраняй формулировки кандидата');
-    expect(steps).toEqual(['contacts']);
+    expect(steps).toStrictEqual(['contacts']);
     a.onText?.('{"experience":[{"company":"A"');
-    expect(steps).toEqual(['contacts', 'experience']);
-    expect(r).toEqual({
+    expect(steps).toStrictEqual(['contacts', 'experience']);
+    expect(r).toStrictEqual({
       name: 'Иван Петров',
       role: 'Аналитик данных',
       city: 'Москва',
@@ -203,7 +208,7 @@ describe('parseResume', () => {
       extra: 'x',
       doubts: 5,
     });
-    await expect(parseResume('Мария Иванова\nтекст резюме', 'text')).resolves.toEqual({
+    await expect(parseResume('Мария Иванова\nтекст резюме', 'text')).resolves.toStrictEqual({
       name: 'Мария Иванова',
       role: '',
       city: '',

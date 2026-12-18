@@ -103,23 +103,25 @@ describe('nextText', () => {
 
 describe('personOf', () => {
   it('prefers the structured person', () => {
-    expect(personOf(app({ person: { name: 'Анна' }, contact: 'Ольга' }))).toEqual({ name: 'Анна' });
+    expect(personOf(app({ person: { name: 'Анна' }, contact: 'Ольга' }))).toStrictEqual({
+      name: 'Анна',
+    });
   });
 
   it('parses a legacy contact line', () => {
-    expect(personOf(app({ contact: 'Ольга, HR · olga@pixel.ru' }))).toEqual({
+    expect(personOf(app({ contact: 'Ольга, HR · olga@pixel.ru' }))).toStrictEqual({
       name: 'Ольга',
       role: 'HR',
       email: 'olga@pixel.ru',
       prefer: 'email',
     });
-    expect(personOf(app({ contact: 'Анна' }))).toEqual({
+    expect(personOf(app({ contact: 'Анна' }))).toStrictEqual({
       name: 'Анна',
       role: undefined,
       email: undefined,
       prefer: undefined,
     });
-    expect(personOf(app({ contact: 'hr@acme.ru' }))).toEqual({
+    expect(personOf(app({ contact: 'hr@acme.ru' }))).toStrictEqual({
       name: 'hr@acme.ru',
       role: undefined,
       email: 'hr@acme.ru',

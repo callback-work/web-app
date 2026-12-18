@@ -14,15 +14,15 @@ afterEach(() => {
 
 describe('lines', () => {
   it('splits text into trimmed non-empty lines', () => {
-    expect(lines(' SQL \n\n  оконные функции\n')).toEqual(['SQL', 'оконные функции']);
-    expect(lines('')).toEqual([]);
+    expect(lines(' SQL \n\n  оконные функции\n')).toStrictEqual(['SQL', 'оконные функции']);
+    expect(lines('')).toStrictEqual([]);
   });
 });
 
 describe('saveDebrief', () => {
   it('creates a debrief with defaults', () => {
     saveDebrief({ appId: 'a', company: 'Acme' });
-    expect(debriefStore.get().list).toEqual([
+    expect(debriefStore.get().list).toStrictEqual([
       {
         appId: 'a',
         company: 'Acme',
@@ -40,7 +40,7 @@ describe('saveDebrief', () => {
     saveDebrief({ appId: 'b', company: 'Beta' });
     saveDebrief({ appId: 'a', company: 'Acme', stuck: 'SQL' });
     const list = debriefStore.get().list;
-    expect(list.map((d) => d.appId)).toEqual(['a', 'b']);
+    expect(list.map((d) => d.appId)).toStrictEqual(['a', 'b']);
     expect(list[0]).toMatchObject({ how: 'good', asked: 'SQL', stuck: 'SQL' });
   });
 
@@ -51,7 +51,7 @@ describe('saveDebrief', () => {
 
   it('notifies subscribers', () => {
     const { result } = renderHook(() => useDebriefs());
-    expect(result.current).toEqual([]);
+    expect(result.current).toStrictEqual([]);
     act(() => saveDebrief({ appId: 'a', company: 'Acme', how: 'bad' }));
     expect(result.current[0].how).toBe('bad');
   });

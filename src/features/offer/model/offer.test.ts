@@ -18,7 +18,7 @@ describe('parseOffer', () => {
   it('reads a full formal offer', () => {
     const text =
       'Оклад 150 000 рублей до вычета НДФЛ. Годовая премия до 20% от оклада. Испытательный срок 3 месяца. Ежегодный оплачиваемый отпуск 28 календарных дней. ДМС со стоматологией. Гибридный формат работы. Оформление по трудовому договору. Выход на работу 15.01.2027. Просим дать ответ до 25.12.2026.';
-    expect(parseOffer(text)).toEqual({
+    expect(parseOffer(text)).toStrictEqual({
       text,
       salary: 150_000,
       gross: true,
@@ -62,7 +62,7 @@ describe('parseOffer', () => {
 
   it('returns only the text when nothing is recognised', () => {
     const o = parseOffer('Спасибо за собеседование');
-    expect(FIELDS.filter((k) => o[k] !== undefined)).toEqual([]);
+    expect(FIELDS.filter((k) => o[k] !== undefined)).toStrictEqual([]);
     expect(o.text).toBe('Спасибо за собеседование');
   });
 });
@@ -83,7 +83,7 @@ describe('netOf', () => {
   });
 
   it('keeps net salary as is', () => {
-    expect(netOf({ salary: 100_000, gross: false, bonus: 0.1 })).toEqual({
+    expect(netOf({ salary: 100_000, gross: false, bonus: 0.1 })).toStrictEqual({
       month: 100_000,
       year: 1_320_000,
       bonusNet: 120_000,
@@ -93,7 +93,7 @@ describe('netOf', () => {
   });
 
   it('subtracts the progressive tax from gross salary', () => {
-    expect(netOf({ salary: 100_000 })).toEqual({
+    expect(netOf({ salary: 100_000 })).toStrictEqual({
       month: 87_000,
       year: 1_044_000,
       bonusNet: 0,
@@ -122,7 +122,14 @@ describe('netOf', () => {
 
 describe('asksFor', () => {
   it('asks for everything that is missing', () => {
-    expect(asksFor({})).toEqual(['salary', 'probation', 'contract', 'vacation', 'format', 'start']);
+    expect(asksFor({})).toStrictEqual([
+      'salary',
+      'probation',
+      'contract',
+      'vacation',
+      'format',
+      'start',
+    ]);
   });
 
   it('asks nothing for a complete fair offer', () => {
@@ -136,7 +143,7 @@ describe('asksFor', () => {
         format: 'office',
         start: 'x',
       }),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('flags risks', () => {
@@ -149,7 +156,7 @@ describe('asksFor', () => {
         format: 'remote',
         start: 'x',
       }),
-    ).toEqual(['gross', 'bonus', 'longProbation', 'notTk']);
+    ).toStrictEqual(['gross', 'bonus', 'longProbation', 'notTk']);
     expect(
       asksFor({
         salary: 1,
@@ -160,7 +167,7 @@ describe('asksFor', () => {
         format: 'remote',
         start: 'x',
       }),
-    ).toEqual(['shortVacation']);
+    ).toStrictEqual(['shortVacation']);
   });
 });
 
@@ -170,19 +177,19 @@ describe('counterAsk', () => {
   });
 
   it('prefers floor, then other offers, then range', () => {
-    expect(counterAsk({ salary: 100_000 }, { floor: 123_001, otherBest: 200_000 })).toEqual({
+    expect(counterAsk({ salary: 100_000 }, { floor: 123_001, otherBest: 200_000 })).toStrictEqual({
       sum: 125_000,
       basis: 'floor',
     });
-    expect(counterAsk({ salary: 100_000 }, { floor: 90_000, otherBest: 112_000 })).toEqual({
+    expect(counterAsk({ salary: 100_000 }, { floor: 90_000, otherBest: 112_000 })).toStrictEqual({
       sum: 115_000,
       basis: 'other',
     });
-    expect(counterAsk({ salary: 100_000 }, { rangeTop: 200_000 })).toEqual({
+    expect(counterAsk({ salary: 100_000 }, { rangeTop: 200_000 })).toStrictEqual({
       sum: 115_000,
       basis: 'range',
     });
-    expect(counterAsk({ salary: 100_000 }, { rangeTop: 104_000 })).toEqual({
+    expect(counterAsk({ salary: 100_000 }, { rangeTop: 104_000 })).toStrictEqual({
       sum: 105_000,
       basis: 'range',
     });
@@ -198,7 +205,7 @@ describe('offer prefs', () => {
     expect(result.current.current).toBeUndefined();
     act(() => setCurrent(90_000));
     expect(result.current.current).toBe(90_000);
-    expect(readStored('offerPrefs', {})).toEqual({ current: 90_000 });
+    expect(readStored('offerPrefs', {})).toStrictEqual({ current: 90_000 });
     act(() => setCurrent(undefined));
     expect(result.current.current).toBeUndefined();
   });

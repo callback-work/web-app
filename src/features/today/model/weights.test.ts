@@ -47,12 +47,12 @@ describe('recordAdvice', () => {
       recordAdvice('few', 'skip');
       recordAdvice('late', 'skip');
     });
-    expect(result.current).toEqual({
+    expect(result.current).toStrictEqual({
       few: { done: 1, skipped: 1, lastSkip: NOW.toISOString() },
       late: { done: 0, skipped: 1, lastSkip: NOW.toISOString() },
     });
     act(() => resetAdviceTally());
-    expect(result.current).toEqual({});
+    expect(result.current).toStrictEqual({});
   });
 });
 
@@ -64,7 +64,7 @@ describe('rankAdvice', () => {
       c: { done: 0, skipped: 3, lastSkip: NOW.toISOString() },
       d: { done: 0, skipped: 1 },
     };
-    expect(rankAdvice(advice, kinds).map((x) => x.kind)).toEqual(['b', 'a', 'd']);
-    expect(rankAdvice(advice, {}).map((x) => x.kind)).toEqual(['a', 'b', 'c', 'd']);
+    expect(rankAdvice(advice, kinds).map((x) => x.kind)).toStrictEqual(['b', 'a', 'd']);
+    expect(rankAdvice(advice, {}).map((x) => x.kind)).toStrictEqual(['a', 'b', 'c', 'd']);
   });
 });

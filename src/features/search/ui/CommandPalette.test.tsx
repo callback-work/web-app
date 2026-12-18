@@ -29,7 +29,11 @@ describe('CommandPalette', () => {
     const { dialog } = await openPalette();
     const list = options(dialog);
     expect(list).toHaveLength(12);
-    expect(list.slice(0, 3)).toEqual(['Добавить вакансию', 'Добавить отклик', 'Добавить резюме']);
+    expect(list.slice(0, 3)).toStrictEqual([
+      'Добавить вакансию',
+      'Добавить отклик',
+      'Добавить резюме',
+    ]);
     expect(within(dialog).getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
     expect(within(dialog).getByText('12 результатов')).toBeInTheDocument();
   });
@@ -37,7 +41,7 @@ describe('CommandPalette', () => {
   it('finds an application and opens it with the keyboard', async () => {
     const { user, input, dialog, router } = await openPalette();
     await user.type(input, 'финтех');
-    expect(options(dialog)).toEqual([
+    expect(options(dialog)).toStrictEqual([
       'Финтех Плюс',
       'Финтех Плюс · Junior Product AnalystПригласили',
       expect.stringMatching(/^Финтех Плюс: /),
@@ -68,7 +72,7 @@ describe('CommandPalette', () => {
   it('offers to add a vacancy when nothing matches', async () => {
     const { user, input, dialog } = await openPalette();
     await user.type(input, 'нет такого');
-    expect(options(dialog)).toEqual([]);
+    expect(options(dialog)).toStrictEqual([]);
     expect(within(dialog).getByText('Ничего не нашли')).toBeInTheDocument();
     expect(
       within(dialog).getByText(

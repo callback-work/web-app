@@ -103,7 +103,7 @@ describe('WeekPage', () => {
     const plan = within(section('План на неделю'))
       .getAllByRole('listitem')
       .map((li) => li.textContent);
-    expect(plan).toEqual([
+    expect(plan).toStrictEqual([
       'Пн, 21 дек.3 отклика',
       'Вт, 22 дек.Подготовка к собеседованию: Бета',
       'Ср, 23 дек.Собеседование: БетаСобеседование',
@@ -121,7 +121,7 @@ describe('WeekPage', () => {
       within(plan)
         .getAllByRole('listitem')
         .map((li) => li.textContent!.replace(/^.*?\.(?=\d|[А-Я])/, '')),
-    ).toEqual(['1 отклик', '1 отклик', '1 отклик', 'Без откликов', 'Итоги и план']);
+    ).toStrictEqual(['1 отклик', '1 отклик', '1 отклик', 'Без откликов', 'Итоги и план']);
     await user.click(screen.getByRole('button', { name: 'Принять план' }));
     await expect(screen.findByText('План на неделю принят')).resolves.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'План принят' })).toBeDisabled();

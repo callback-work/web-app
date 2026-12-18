@@ -141,7 +141,7 @@ describe('CollectPage', () => {
       expect.stringMatching(/^\/#\/tracker\/app-/),
     );
     expect(mailStore.get().history).toBe('done');
-    expect(reviewStore.get().items.map((x) => x.company)).toEqual(['Север']);
+    expect(reviewStore.get().items.map((x) => x.company)).toStrictEqual(['Север']);
     await user.click(screen.getByRole('link', { name: 'Проверить письма' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/mail/review'));
   });
@@ -235,7 +235,7 @@ describe('CollectPage', () => {
         if (n === 2) {
           return { error: 'timeout' };
         }
-        expect(req.after).toEqual({ validity: 1, uid: 5 });
+        expect(req.after).toStrictEqual({ validity: 1, uid: 5 });
         return page([fresh(INVITE)]);
       },
     });

@@ -51,23 +51,23 @@ describe('reach helpers', () => {
       history: [{ status: 'sent', at: ago(6), source: 'manual' }],
     });
     const saved = app('s', ['saved']);
-    expect(mature([app('a', ['sent']), fresh, saved], NOW).map((a) => a.id)).toEqual(['a']);
+    expect(mature([app('a', ['sent']), fresh, saved], NOW).map((a) => a.id)).toStrictEqual(['a']);
   });
 });
 
 describe('diagnose', () => {
   it('finds nothing with little data', () => {
-    expect(diagnose(many(5, ['sent'], 'a'), [], [], none, NOW)).toEqual([]);
+    expect(diagnose(many(5, ['sent'], 'a'), [], [], none, NOW)).toStrictEqual([]);
   });
 
   it('finds unseen resumes', () => {
     const apps = [...many(6, ['sent'], 'a'), app('seen', ['sent', 'viewed'])];
-    expect(diagnose(apps, [], [], none, NOW)).toEqual([{ kind: 'unseen', n: 1, of: 7 }]);
+    expect(diagnose(apps, [], [], none, NOW)).toStrictEqual([{ kind: 'unseen', n: 1, of: 7 }]);
   });
 
   it('finds views without invitations', () => {
     const apps = [...many(5, ['sent', 'viewed'], 'v'), app('x', ['sent'])];
-    expect(diagnose(apps, [], [], none, NOW)).toEqual([{ kind: 'noInvite', n: 0, of: 5 }]);
+    expect(diagnose(apps, [], [], none, NOW)).toStrictEqual([{ kind: 'noInvite', n: 0, of: 5 }]);
     expect(
       diagnose(
         [...many(4, ['sent', 'viewed'], 'v'), app('i', ['sent', 'invited'])],
@@ -76,15 +76,15 @@ describe('diagnose', () => {
         none,
         NOW,
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('finds rejections after interviews unless there is an offer', () => {
     const lost = many(2, ['sent', 'interview', 'rejected'], 'l');
-    expect(diagnose([...lost, app('i', ['sent', 'interview'])], [], [], none, NOW)).toEqual([
+    expect(diagnose([...lost, app('i', ['sent', 'interview'])], [], [], none, NOW)).toStrictEqual([
       { kind: 'afterInterview', n: 2, of: 3 },
     ]);
-    expect(diagnose([...lost, app('o', ['sent', 'offer'])], [], [], none, NOW)).toEqual([]);
+    expect(diagnose([...lost, app('o', ['sent', 'offer'])], [], [], none, NOW)).toStrictEqual([]);
   });
 
   it('finds a repeated gap across vacancies and debriefs unless backed', () => {
@@ -105,10 +105,10 @@ describe('diagnose', () => {
         next: '',
       } as Debrief,
     ];
-    expect(diagnose(apps, vs, debriefs, none, NOW)).toEqual([
+    expect(diagnose(apps, vs, debriefs, none, NOW)).toStrictEqual([
       { kind: 'gap', n: 3, of: 2, skill: 'SQL' },
     ]);
-    expect(diagnose(apps, vs, debriefs, (s) => s === 'SQL', NOW)).toEqual([]);
-    expect(diagnose(apps, vs, [], none, NOW)).toEqual([]);
+    expect(diagnose(apps, vs, debriefs, (s) => s === 'SQL', NOW)).toStrictEqual([]);
+    expect(diagnose(apps, vs, [], none, NOW)).toStrictEqual([]);
   });
 });

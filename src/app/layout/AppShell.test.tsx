@@ -129,7 +129,7 @@ describe('demo panel', () => {
       }),
     );
     await waitFor(() => expect(window.location.hash).toBe('#/welcome'));
-    expect(storage.storedKeys()).toEqual([]);
+    expect(storage.storedKeys()).toStrictEqual([]);
   });
 
   it('returns to own data from the sample space', async () => {

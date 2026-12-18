@@ -72,7 +72,7 @@ describe('InvitedDialog', () => {
       }),
     );
     const at = new Date(stored(id).interview!.at!);
-    expect([at.getDate(), at.getHours(), at.getMinutes()]).toEqual([
+    expect([at.getDate(), at.getHours(), at.getMinutes()]).toStrictEqual([
       new Date(day).getDate(),
       15,
       0,
@@ -123,7 +123,7 @@ describe('HowItWentDialog', () => {
       how: 'good',
       asked: 'SQL\nКейс про метрики',
     });
-    await waitFor(() => expect(stored(id).next).toEqual({ kind: 'wait' }));
+    await waitFor(() => expect(stored(id).next).toStrictEqual({ kind: 'wait' }));
     expect(stored(id).notes).toMatch(/^Старое\n.* · Хорошо: SQL, Кейс про метрики$/);
     await user.click(full);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/prep/${id}`));
@@ -179,7 +179,7 @@ describe('SilenceDialog', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: 'Открыть в почте' }));
     await waitFor(() => expect(stored(id).remindedAt).toBeDefined());
-    expect(stored(id).next).toEqual({ kind: 'wait' });
+    expect(stored(id).next).toStrictEqual({ kind: 'wait' });
   });
 
   it('copies the letter and can mute reminders', async () => {
@@ -232,7 +232,7 @@ describe('TestTaskBlock', () => {
     );
     await user.click(within(card).getByRole('button', { name: 'Сдал тестовое' }));
     await screen.findByText('Отметили: тестовое сдано');
-    await waitFor(() => expect(stored(id).next).toEqual({ kind: 'wait' }));
+    await waitFor(() => expect(stored(id).next).toStrictEqual({ kind: 'wait' }));
   });
 
   it('skips the test task', async () => {

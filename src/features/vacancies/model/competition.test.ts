@@ -12,13 +12,13 @@ describe('competition', () => {
   });
 
   it('finds regions in the city list', () => {
-    expect(regionsOf('Москва, Санкт-Петербург')).toEqual(['msk', 'spb']);
-    expect(regionsOf('СПб')).toEqual(['spb']);
-    expect(regionsOf('Казань')).toEqual([]);
+    expect(regionsOf('Москва, Санкт-Петербург')).toStrictEqual(['msk', 'spb']);
+    expect(regionsOf('СПб')).toStrictEqual(['spb']);
+    expect(regionsOf('Казань')).toStrictEqual([]);
   });
 
   it('grades the index', () => {
-    expect([levelOf(2), levelOf(4), levelOf(7.9), levelOf(8), levelOf(12)]).toEqual([
+    expect([levelOf(2), levelOf(4), levelOf(7.9), levelOf(8), levelOf(12)]).toStrictEqual([
       'low',
       'normal',
       'normal',
@@ -28,7 +28,7 @@ describe('competition', () => {
   });
 
   it('builds a row per role and region plus all of Russia', () => {
-    expect(competition(['Аналитик данных', ' '], 'Москва')).toEqual([
+    expect(competition(['Аналитик данных', ' '], 'Москва')).toStrictEqual([
       {
         role: 'Аналитик данных',
         area: 'analytics',
@@ -46,9 +46,9 @@ describe('competition', () => {
         level: 'high',
       },
     ]);
-    expect(competition([], 'Москва')).toEqual([]);
-    expect(competition(['Менеджер по продажам'], '').map((r) => [r.region, r.level])).toEqual([
-      ['ru', 'low'],
-    ]);
+    expect(competition([], 'Москва')).toStrictEqual([]);
+    expect(competition(['Менеджер по продажам'], '').map((r) => [r.region, r.level])).toStrictEqual(
+      [['ru', 'low']],
+    );
   });
 });

@@ -54,7 +54,7 @@ describe('helper calls', () => {
   it('refuses without an extension that knows mail', async () => {
     markPresent('1.0.0', ['vacancy']);
     await expect(helper.ping()).rejects.toMatchObject({ code: 'noExt' });
-    expect(sent).toEqual([]);
+    expect(sent).toStrictEqual([]);
   });
 
   it('sends a request through the extension and returns its answer', async () => {
@@ -101,8 +101,8 @@ describe('helper calls', () => {
     });
     await helper.fetch('a@b.example', undefined, 90);
     await helper.fetch('a@b.example', { validity: 1, uid: 9 }, 90);
-    expect(sent[0].req).toEqual({ type: 'fetch', address: 'a@b.example', sinceDays: 90 });
-    expect(sent[1].req).toEqual({
+    expect(sent[0].req).toStrictEqual({ type: 'fetch', address: 'a@b.example', sinceDays: 90 });
+    expect(sent[1].req).toStrictEqual({
       type: 'fetch',
       address: 'a@b.example',
       after: { validity: 1, uid: 9 },
@@ -116,7 +116,10 @@ describe('helper calls', () => {
       m.type === 'mailCheck'
         ? { ok: true, letters: 3 }
         : { ok: true, letter: { id: 'x1', subject: 'Hi' } };
-    await expect(helper.get('a@b.example', 'x1')).resolves.toEqual({ id: 'x1', subject: 'Hi' });
+    await expect(helper.get('a@b.example', 'x1')).resolves.toStrictEqual({
+      id: 'x1',
+      subject: 'Hi',
+    });
     await expect(helper.check()).resolves.toBe(3);
     expect(sent[1]).toMatchObject({ type: 'mailCheck' });
   });
@@ -135,7 +138,7 @@ describe('helper calls', () => {
     helper.watch('a@b.example');
     helper.watch(null);
     await vi.waitFor(() => expect(sent).toHaveLength(3));
-    expect(sent.map((m) => m.watch)).toEqual([
+    expect(sent.map((m) => m.watch)).toStrictEqual([
       { address: 'a@b.example', cursor: { validity: 1, uid: 2 } },
       null,
       null,
@@ -154,7 +157,7 @@ describe('useHelper', () => {
 
   it('is noExt without the extension', () => {
     const { result } = renderHook(() => useHelper(), { wrapper });
-    expect(result.current).toEqual({ state: 'noExt' });
+    expect(result.current).toStrictEqual({ state: 'noExt' });
   });
 
   it('is ready with the helper version', async () => {
@@ -162,7 +165,7 @@ describe('useHelper', () => {
     reply = () => ({ ok: true, version: '0.3.1', accounts: [] });
     const { result } = renderHook(() => useHelper(), { wrapper });
     expect(result.current.state).toBe('checking');
-    await waitFor(() => expect(result.current).toEqual({ state: 'ready', version: '0.3.1' }));
+    await waitFor(() => expect(result.current).toStrictEqual({ state: 'ready', version: '0.3.1' }));
   });
 
   it('is missing when the helper is not installed', async () => {

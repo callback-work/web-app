@@ -72,7 +72,7 @@ describe('addDays and at', () => {
     const v = new Date(at(2, 9, 30));
     const want = addDays(2);
     expect(v.getDate()).toBe(want.getDate());
-    expect([v.getHours(), v.getMinutes(), v.getSeconds()]).toEqual([9, 30, 0]);
+    expect([v.getHours(), v.getMinutes(), v.getSeconds()]).toStrictEqual([9, 30, 0]);
     expect(new Date(at(0, 8)).getMinutes()).toBe(0);
   });
 });

@@ -51,9 +51,9 @@ describe('processLetters', () => {
       ],
       (s) => steps.push(s),
     );
-    expect(out).toEqual({ read: 2, apps: [], review: 1 });
-    expect(steps).toEqual([{ review: true }, {}]);
-    expect(reviewStore.get().items).toEqual([
+    expect(out).toStrictEqual({ read: 2, apps: [], review: 1 });
+    expect(steps).toStrictEqual([{ review: true }, {}]);
+    expect(reviewStore.get().items).toStrictEqual([
       expect.objectContaining({
         id: 'a',
         letterId: 'a',
@@ -72,9 +72,9 @@ describe('processLetters', () => {
     const out = await processLetters([letter('seen-1', 'Приглашаем вас на собеседование.')], (s) =>
       steps.push(s),
     );
-    expect(out).toEqual({ read: 1, apps: [], review: 0 });
-    expect(steps).toEqual([{}]);
-    expect(reviewStore.get().items).toEqual([]);
+    expect(out).toStrictEqual({ read: 1, apps: [], review: 0 });
+    expect(steps).toStrictEqual([{}]);
+    expect(reviewStore.get().items).toStrictEqual([]);
   });
 
   it('updates the tracker when the model is sure and names the main resume', async () => {
@@ -98,8 +98,8 @@ describe('processLetters', () => {
       [letter('m1', 'Альфа Лаб приглашает вас на собеседование')],
       (s) => steps.push(s),
     );
-    expect(out.apps).toEqual(['app-Альфа Лаб']);
-    expect(steps).toEqual([{ app: 'app-Альфа Лаб' }]);
+    expect(out.apps).toStrictEqual(['app-Альфа Лаб']);
+    expect(steps).toStrictEqual([{ app: 'app-Альфа Лаб' }]);
     expect(ask.mock.calls[0][0].name).toBe('Анна');
     expect(db.applications[0]).toMatchObject({ status: 'invited' });
     expect(db.applications[0].history.at(-1)).toMatchObject({
@@ -124,7 +124,7 @@ describe('processLetters', () => {
       letter('d1', 'Альфа Лаб: отклик'),
       letter('d2', 'Альфа Лаб: собеседование'),
     ]);
-    expect(out.apps).toEqual(['app-Альфа Лаб']);
+    expect(out.apps).toStrictEqual(['app-Альфа Лаб']);
   });
 
   it('sends sure readings without a company to review', async () => {
@@ -168,7 +168,7 @@ describe('processLetters', () => {
     const out = await processLetters([
       letter('c1', 'Альфа Лаб: отклик получен. Посмотрите наш кейс до пятницы!'),
     ]);
-    expect(out.apps).toEqual(['app-Альфа Лаб']);
+    expect(out.apps).toStrictEqual(['app-Альфа Лаб']);
     expect(db.applications[0].status).toBe('test_task');
   });
 
@@ -180,7 +180,7 @@ describe('processLetters', () => {
     const steps: unknown[] = [];
     await expect(
       processLetters([letter('z1', 'Ваше резюме в подборке')], (s) => steps.push(s)),
-    ).resolves.toEqual({ read: 1, apps: [], review: 0 });
-    expect(steps).toEqual([{}]);
+    ).resolves.toStrictEqual({ read: 1, apps: [], review: 0 });
+    expect(steps).toStrictEqual([{}]);
   });
 });

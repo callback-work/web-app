@@ -95,7 +95,7 @@ describe('findMadeUp', () => {
         'Писал запросы',
         V,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { kind: 'number', word: '30%' },
       { kind: 'date', word: '2023' },
       { kind: 'skill', word: 'Tableau' },
@@ -108,11 +108,11 @@ describe('findMadeUp', () => {
   it('accepts facts that are in the sources, with spaced thousands', () => {
     expect(
       findMadeUp('Считал тест на 5 000 человек в SQL', 'A/B тест на 5000 человек, SQL', V),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('flags a lead role', () => {
-    expect(findMadeUp('Senior аналитик', 'аналитик', V)).toEqual([
+    expect(findMadeUp('Senior аналитик', 'аналитик', V)).toStrictEqual([
       { kind: 'role', word: 'Senior' },
     ]);
   });
@@ -204,7 +204,7 @@ describe('settle', () => {
       R,
       S,
     );
-    expect(out.edits).toEqual([
+    expect(out.edits).toStrictEqual([
       {
         id: 'm0',
         section: 'experience',
@@ -244,7 +244,7 @@ describe('settle', () => {
         state: 'pending',
       },
     ]);
-    expect(out.dropped).toEqual([
+    expect(out.dropped).toStrictEqual([
       {
         after: 'Собирал еженедельные отчёты для закупок и ускорил их на 50%',
         issues: [
@@ -261,7 +261,7 @@ describe('settle', () => {
         ],
       },
     ]);
-    expect(out.texts).toEqual({
+    expect(out.texts).toStrictEqual({
       cover: 'Здравствуйте! Знаю SQL. Tableau пока не освоил.',
       message: 'Хочу к вам.',
       about: 'Аналитик.',
@@ -311,10 +311,10 @@ describe('settle', () => {
       R,
       S,
     );
-    expect(out.edits.map((e) => [e.id, e.before])).toEqual([
+    expect(out.edits.map((e) => [e.id, e.before])).toStrictEqual([
       ['m0', 'Собирал еженедельные отчёты для отдела закупок'],
     ]);
-    expect(out.dropped).toEqual([]);
+    expect(out.dropped).toStrictEqual([]);
   });
 
   it('keeps the trailing dot style of the resume', () => {
@@ -361,12 +361,14 @@ describe('settle', () => {
   });
 
   it('survives a malformed reply', () => {
-    expect(settle({ edits: 'x', skills: null, qa: [null] } as unknown as Raw, V, R, S)).toEqual({
+    expect(
+      settle({ edits: 'x', skills: null, qa: [null] } as unknown as Raw, V, R, S),
+    ).toStrictEqual({
       edits: [],
       dropped: [],
       texts: { cover: '', message: '', about: '', qa: [] },
     });
-    expect(settle(null as unknown as Raw, V, R, S).edits).toEqual([]);
+    expect(settle(null as unknown as Raw, V, R, S).edits).toStrictEqual([]);
   });
 });
 
@@ -413,7 +415,7 @@ describe('generatePackage', () => {
     );
     expect(a.prompt).toContain('Опыта нет: A/B тесты. Не приписывай его.');
     a.onText?.('{"edits":[{"after":"a"},{"after":"b"}],"cover":"');
-    expect(progress).toEqual([4, 2]);
+    expect(progress).toStrictEqual([4, 2]);
     expect(out.edits).toHaveLength(1);
     expect(out.texts.cover).toBe('Здравствуйте!');
   });
@@ -452,7 +454,7 @@ describe('rephrase', () => {
 
   it('returns a new pending variant', async () => {
     reply({ after: ' Составлял SQL-запросы к базе ' });
-    await expect(rephrase(e, V, R, S)).resolves.toEqual({
+    await expect(rephrase(e, V, R, S)).resolves.toStrictEqual({
       ...e,
       after: 'Составлял SQL-запросы к базе',
       state: 'pending',
@@ -524,18 +526,24 @@ describe('applyEdits', () => {
       },
     ];
     const doc = applyEdits(R, edits);
-    expect(doc.experience[0].bullets).toEqual([
+    expect(doc.experience[0].bullets).toStrictEqual([
       'Писал SQL-запросы',
       'Собирал еженедельные отчёты для отдела закупок',
     ]);
-    expect(doc.experience[1].bullets).toEqual(['Вёл таблицы в Excel', 'Делал дашборд в Tableau']);
-    expect(doc.skills).toEqual(['SQL', 'Excel', 'Python']);
+    expect(doc.experience[1].bullets).toStrictEqual([
+      'Вёл таблицы в Excel',
+      'Делал дашборд в Tableau',
+    ]);
+    expect(doc.skills).toStrictEqual(['SQL', 'Excel', 'Python']);
     expect(doc.summary).toBe('Новый абзац');
     expect(R.experience[0].bullets[0]).toBe('Писал запросы к базе');
   });
 
   it('keeps the resume as is without edits', () => {
-    expect(applyEdits({ ...R, summary: undefined }, [])).toEqual({ ...R, summary: undefined });
+    expect(applyEdits({ ...R, summary: undefined }, [])).toStrictEqual({
+      ...R,
+      summary: undefined,
+    });
   });
 });
 
@@ -547,7 +555,7 @@ describe('coverLinks', () => {
         { ...R, skills: [...R.skills, 'Go'] },
         S,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { req: 'Excel', fact: 'Сводные таблицы в Excel', source: 'resume' },
       { req: 'запросы', fact: 'Писал запросы к базе', where: 'Стажёр, Бета', source: 'resume' },
       { req: 'Tableau', fact: 'Делал дашборд в Tableau на курсе', source: 'answer' },

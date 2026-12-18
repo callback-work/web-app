@@ -49,7 +49,10 @@ describe('startReminders', () => {
     vi.advanceTimersByTime(60_000);
     expect(mocks.notify).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(600_000);
-    expect(mocks.notify.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['t-soon', 't-later']);
+    expect(mocks.notify.mock.calls.map((c) => (c as unknown[])[0])).toStrictEqual([
+      't-soon',
+      't-later',
+    ]);
     expect(mocks.calls[0]).toBeUndefined();
     expect(mocks.calls.slice(1).every((d) => d?.getTime() === START)).toBe(true);
   });

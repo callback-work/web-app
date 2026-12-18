@@ -102,7 +102,7 @@ describe('ConnectPage', () => {
   it('goes straight to the address when extension and helper are ready', async () => {
     ext = fakeExtension({ ping: () => ready });
     const { user, client } = await renderApp('/mail/connect');
-    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
+    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toStrictEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
     await heading('Адрес почты');
     expect(screen.getByText('Шаг 3 из 4')).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('ConnectPage', () => {
   it('checks the address and explains unsupported providers', async () => {
     ext = fakeExtension({ ping: () => ready });
     const { user, client } = await renderApp('/mail/connect');
-    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
+    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toStrictEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
     const field = await screen.findByLabelText('Адрес почты');
     await user.type(field, 'test.person@');
@@ -138,7 +138,7 @@ describe('ConnectPage', () => {
       login: () => ({ error: 'auth', detail: 'Invalid credentials (Failure)' }),
     });
     const { user, client, router } = await renderApp('/mail/connect');
-    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
+    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toStrictEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
     await user.type(await screen.findByLabelText('Адрес почты'), `${ADDRESS}{Enter}`);
     await heading('Пароль приложения');
@@ -185,7 +185,7 @@ describe('ConnectPage', () => {
       login: (req) => ({ ok: true, address: req.address, host: 'imap.rambler.ru' }),
     });
     const { user, client, router } = await renderApp('/mail/connect');
-    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
+    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toStrictEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
     await user.type(await screen.findByLabelText('Адрес почты'), 'test.person@rambler.ru{Enter}');
     await heading('Пароль от почты');
@@ -205,7 +205,7 @@ describe('ConnectPage', () => {
       login: (req) => ({ ok: true, address: req.address, host: req.host }),
     });
     const { user, client } = await renderApp('/mail/connect');
-    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
+    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toStrictEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
     await user.type(
       await screen.findByLabelText('Адрес почты'),
@@ -227,7 +227,7 @@ describe('ConnectPage', () => {
   it('shows the error alone when the server sent no detail', async () => {
     ext = fakeExtension({ ping: () => ready, login: () => ({ error: 'connect' }) });
     const { user, client } = await renderApp('/mail/connect');
-    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
+    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toStrictEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
     await user.type(await screen.findByLabelText('Адрес почты'), `${ADDRESS}{Enter}`);
     await user.type(await screen.findByLabelText('Пароль приложения'), PASSWORD);
@@ -255,7 +255,7 @@ describe('ConnectPage', () => {
       screen.findByText(`Почта ${ADDRESS} подключена, но письма за 3 месяца ещё не разобраны.`),
     ).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Собрать отклики' })).toBeInTheDocument();
-    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
+    await waitFor(() => expect(client.getQueryData(['mail-helper'])).toStrictEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
     await expect(screen.findByLabelText('Адрес почты')).resolves.toHaveValue(ADDRESS);
   });

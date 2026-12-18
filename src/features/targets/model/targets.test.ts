@@ -37,7 +37,7 @@ describe('targets store', () => {
     const t = addTarget('  Альфа Лаб ', 'dream');
     expect(t).toMatchObject({ company: 'Альфа Лаб', tier: 'dream', people: [] });
     expect(t.id).toMatch(/^t-/);
-    expect(all()).toEqual([t]);
+    expect(all()).toStrictEqual([t]);
   });
 
   it('updates and removes targets', () => {
@@ -46,7 +46,7 @@ describe('targets store', () => {
     updateTarget(a.id, { note: 'note', tier: 'dream' });
     expect(all().find((x) => x.id === a.id)).toMatchObject({ note: 'note', tier: 'dream' });
     removeTarget(a.id);
-    expect(all().map((x) => x.id)).toEqual([b.id]);
+    expect(all().map((x) => x.id)).toStrictEqual([b.id]);
   });
 
   it('manages people', () => {
@@ -59,7 +59,7 @@ describe('targets store', () => {
     updatePerson(t.id, p.id, { role: 'Рекрутер' });
     expect(all()[0].people[0].role).toBe('Рекрутер');
     removePerson(t.id, p.id);
-    expect(all()[0].people).toEqual([]);
+    expect(all()[0].people).toStrictEqual([]);
   });
 
   it('marks a person written and schedules a follow-up', () => {
@@ -87,16 +87,16 @@ describe('targets store', () => {
       of: useTargetOf(' альфа '),
       due: useDueTargets(),
     }));
-    expect(result.current.list).toEqual([]);
+    expect(result.current.list).toStrictEqual([]);
     let t!: Target;
     act(() => {
       t = addTarget('Альфа', 'dream');
     });
     expect(result.current.list).toHaveLength(1);
     expect(result.current.of?.id).toBe(t.id);
-    expect(result.current.due).toEqual([]);
+    expect(result.current.due).toStrictEqual([]);
     act(() => updateTarget(t.id, { nextAt: new Date(Date.now() - 1000).toISOString() }));
-    expect(result.current.due.map((x) => x.id)).toEqual([t.id]);
+    expect(result.current.due.map((x) => x.id)).toStrictEqual([t.id]);
     const one = renderHook(() => useTarget(t.id));
     expect(one.result.current?.company).toBe('Альфа');
     act(() => removeTarget(t.id));

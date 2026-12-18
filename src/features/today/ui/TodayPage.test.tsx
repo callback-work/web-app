@@ -64,7 +64,7 @@ describe('TodayPage', () => {
         .getAllByRole('heading', { level: 2 })
         .slice(1)
         .map((h) => h.textContent),
-    ).toEqual(['Подключите почту', 'Добавьте резюме', 'Первая вакансия']);
+    ).toStrictEqual(['Подключите почту', 'Добавьте резюме', 'Первая вакансия']);
     expect(within(start).getByRole('link', { name: 'Подключить почту' })).toHaveAttribute(
       'href',
       '/#/mail/connect',
@@ -86,7 +86,7 @@ describe('TodayPage', () => {
 
   it('lists the most urgent tasks from the sample', async () => {
     await openSample();
-    expect(taskTitles()).toEqual([
+    expect(taskTitles()).toStrictEqual([
       'Выбрать время собеседования',
       'Сдать тестовое',
       'Проверить письмо',
@@ -108,7 +108,7 @@ describe('TodayPage', () => {
     await user.click(menuItem('Ещё: Сдать тестовое', 'Отложить на завтра'));
     const undo = await toastAction('Отложили на завтра', 'Отменить');
     await waitFor(() =>
-      expect(taskTitles()).toEqual([
+      expect(taskTitles()).toStrictEqual([
         'Выбрать время собеседования',
         'Проверить письмо',
         'Подготовиться к собеседованию',
@@ -124,7 +124,7 @@ describe('TodayPage', () => {
     await user.click(menuItem('Ещё: Проверить письмо', 'Не подходит'));
     await screen.findByText('Убрали из дел на сегодня');
     await waitFor(() => expect(taskTitles()).not.toContain('Проверить письмо'));
-    expect(todayStore.get().hidden[MONDAY.toISOString().slice(0, 10)]).toEqual(['vostok']);
+    expect(todayStore.get().hidden[MONDAY.toISOString().slice(0, 10)]).toStrictEqual(['vostok']);
   });
 
   it('opens the reply letter for a time choice task', async () => {
@@ -149,7 +149,7 @@ describe('TodayPage', () => {
         'Поиск на паузе до 28 декабря. Собеседования, сроки и статусы работают как обычно.',
       ),
     ).resolves.toBeInTheDocument();
-    expect(taskTitles()).toEqual([
+    expect(taskTitles()).toStrictEqual([
       'Выбрать время собеседования',
       'Сдать тестовое',
       'Подготовиться к собеседованию',
@@ -203,7 +203,7 @@ describe('TodayPage', () => {
     expect(
       within(banner).getByRole('button', { name: 'Добавить в календарь' }),
     ).toBeInTheDocument();
-    expect(taskTitles()).toEqual(['Подготовиться к собеседованию']);
+    expect(taskTitles()).toStrictEqual(['Подготовиться к собеседованию']);
     expect(db.applications).toHaveLength(1);
   });
 });

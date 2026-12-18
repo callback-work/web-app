@@ -12,7 +12,7 @@ async function fresh(kv: Record<string, unknown> = {}) {
 describe('mailStore migration', () => {
   it('starts empty', async () => {
     const { mailStore } = await fresh();
-    expect(mailStore.get()).toEqual({
+    expect(mailStore.get()).toStrictEqual({
       status: 'none',
       address: '',
       lastCheck: '',
@@ -131,7 +131,7 @@ describe('connection', () => {
       historyCursor: { validity: 1, uid: 2 },
     });
     s.connected('test.person@example.com');
-    expect(s.mailStore.get()).toEqual({
+    expect(s.mailStore.get()).toStrictEqual({
       status: 'connected',
       address: 'test.person@example.com',
       connectedAt: 'c',

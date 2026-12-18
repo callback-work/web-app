@@ -50,7 +50,7 @@ describe('trackerApi.list / get', () => {
   it('returns clones of stored applications', async () => {
     db.applications = [app({ id: 'a' })];
     const list = await trackerApi.list();
-    expect(list).toEqual(db.applications);
+    expect(list).toStrictEqual(db.applications);
     expect(list[0]).not.toBe(db.applications[0]);
   });
 
@@ -65,8 +65,12 @@ describe('trackerApi.changeStatus', () => {
     db.applications = [app({ id: 'a', next: { kind: 'wait' } })];
     const r = await trackerApi.changeStatus({ id: 'a', status: 'viewed', source: 'manual' });
     expect(r.status).toBe('viewed');
-    expect(r.history.at(-1)).toEqual({ status: 'viewed', at: NOW.toISOString(), source: 'manual' });
-    expect(get('a').next).toEqual({ kind: 'wait' });
+    expect(r.history.at(-1)).toStrictEqual({
+      status: 'viewed',
+      at: NOW.toISOString(),
+      source: 'manual',
+    });
+    expect(get('a').next).toStrictEqual({ kind: 'wait' });
   });
 
   it('rejects backwards transitions', async () => {
@@ -86,7 +90,7 @@ describe('trackerApi.changeStatus', () => {
   it('sets next to offer on offer', async () => {
     db.applications = [app({ id: 'a', status: 'interview' })];
     await trackerApi.changeStatus({ id: 'a', status: 'offer', source: 'manual' });
-    expect(get('a').next).toEqual({ kind: 'offer' });
+    expect(get('a').next).toStrictEqual({ kind: 'offer' });
     expect(get('a').archived).toBe(false);
   });
 
@@ -160,7 +164,7 @@ describe('trackerApi.fromMail', () => {
       source: 'hh',
       next: { kind: 'wait' },
     });
-    expect(r.history).toEqual([
+    expect(r.history).toStrictEqual([
       {
         status: 'invited',
         at: NOW.toISOString(),
@@ -243,7 +247,7 @@ describe('trackerApi.fromMail', () => {
     ];
     await trackerApi.fromMail({ ...mail, status: 'viewed' });
     expect(get('a').history).toHaveLength(1);
-    expect(get('a').next).toEqual({ kind: 'wait' });
+    expect(get('a').next).toStrictEqual({ kind: 'wait' });
   });
 
   it('keeps next for statuses without a default next', async () => {
@@ -266,7 +270,7 @@ describe('trackerApi.fromBoard', () => {
     db.vacancies = [vacancy({ id: 'v1', url: 'http://www.hh.ru/vacancy/1/' })];
     db.applications = [app({ id: 'a', vacancyId: 'v1' })];
     const r = await trackerApi.fromBoard({ items: [item], add: false });
-    expect(r).toEqual({ changed: 1, added: 0 });
+    expect(r).toStrictEqual({ changed: 1, added: 0 });
     expect(get('a').history.at(-1)).toMatchObject({ status: 'viewed', source: 'extension' });
   });
 
@@ -278,7 +282,7 @@ describe('trackerApi.fromBoard', () => {
   });
 
   it('skips unknown items unless add or a vacancy exists', async () => {
-    await expect(trackerApi.fromBoard({ items: [item], add: false })).resolves.toEqual({
+    await expect(trackerApi.fromBoard({ items: [item], add: false })).resolves.toStrictEqual({
       changed: 0,
       added: 0,
     });
@@ -286,7 +290,7 @@ describe('trackerApi.fromBoard', () => {
     db.vacancies = [
       vacancy({ id: 'v1', url: 'hh.ru/vacancy/1', company: 'Из вакансии', city: 'Казань' }),
     ];
-    await expect(trackerApi.fromBoard({ items: [item], add: false })).resolves.toEqual({
+    await expect(trackerApi.fromBoard({ items: [item], add: false })).resolves.toStrictEqual({
       changed: 0,
       added: 1,
     });
@@ -307,10 +311,10 @@ describe('trackerApi.fromBoard', () => {
       ],
       add: true,
     });
-    expect(r).toEqual({ changed: 0, added: 3 });
+    expect(r).toStrictEqual({ changed: 0, added: 3 });
     const byTitle = (t: string) => db.applications.find((a) => a.title === t)!;
     expect(byTitle('Other')).toMatchObject({ archived: true, next: undefined });
-    expect(byTitle('Sent').next).toEqual({ kind: 'wait' });
+    expect(byTitle('Sent').next).toStrictEqual({ kind: 'wait' });
   });
 
   it('skips same or backwards statuses', async () => {
@@ -319,7 +323,7 @@ describe('trackerApi.fromBoard', () => {
       app({ id: 'b', title: 'B', status: 'viewed' }),
     ];
     const r = await trackerApi.fromBoard({ items: [item, { ...item, title: 'B' }], add: false });
-    expect(r).toEqual({ changed: 0, added: 0 });
+    expect(r).toStrictEqual({ changed: 0, added: 0 });
   });
 });
 
@@ -361,7 +365,7 @@ describe('trackerApi.undoMail / correctMail', () => {
       }),
     ];
     await trackerApi.undoMail('a');
-    expect(get('a').interview).toEqual({ at: undefined, link: 'l' });
+    expect(get('a').interview).toStrictEqual({ at: undefined, link: 'l' });
     db.applications = [
       app({
         id: 'b',
@@ -405,7 +409,7 @@ describe('trackerApi.undoMail / correctMail', () => {
     expect(r).toMatchObject({ status: 'invited', archived: false, next: { kind: 'wait' } });
     expect(r.history.at(-1)).toMatchObject({ status: 'invited', checked: true, source: 'mail' });
     const t = await trackerApi.correctMail({ id: 'a', status: 'test_task' });
-    expect(t.next).toEqual({ kind: 'test' });
+    expect(t.next).toStrictEqual({ kind: 'test' });
     const rej = await trackerApi.correctMail({ id: 'a', status: 'rejected' });
     expect(rej).toMatchObject({ archived: true, next: undefined });
   });
@@ -470,7 +474,7 @@ describe('trackerApi archive helpers', () => {
       app({ id: 'c', archived: true }),
     ];
     const ids = await trackerApi.closeSearch('Поиск завершён');
-    expect(ids).toEqual(['a', 'b']);
+    expect(ids).toStrictEqual(['a', 'b']);
     expect(get('a')).toMatchObject({ archived: true, archiveNote: 'Поиск завершён' });
     expect(get('b').archiveNote).toBe('своя');
   });
@@ -492,15 +496,15 @@ describe('trackerApi archive helpers', () => {
   it('remove and restore round-trip', async () => {
     db.applications = [app({ id: 'a' }), app({ id: 'b' })];
     const removed = await trackerApi.remove('a');
-    expect(db.applications.map((a) => a.id)).toEqual(['b']);
+    expect(db.applications.map((a) => a.id)).toStrictEqual(['b']);
     await trackerApi.restore(removed);
-    expect(db.applications.map((a) => a.id)).toEqual(['a', 'b']);
+    expect(db.applications.map((a) => a.id)).toStrictEqual(['a', 'b']);
   });
 
   it('remove refuses an unknown id and keeps the rest', async () => {
     db.applications = [app({ id: 'a' }), app({ id: 'b' })];
     await expect(trackerApi.remove('zz')).rejects.toMatchObject({ code: 'invalid' });
-    expect(db.applications.map((a) => a.id)).toEqual(['a', 'b']);
+    expect(db.applications.map((a) => a.id)).toStrictEqual(['a', 'b']);
   });
 
   it('update merges a patch', async () => {

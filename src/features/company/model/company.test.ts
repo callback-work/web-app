@@ -67,7 +67,7 @@ describe('sameCompany and companyPath', () => {
 
 describe('companyStats', () => {
   it('is empty with no applications', () => {
-    expect(companyStats([], [])).toEqual({
+    expect(companyStats([], [])).toStrictEqual({
       applied: 0,
       answered: 0,
       waitDays: undefined,
@@ -91,7 +91,7 @@ describe('companyStats', () => {
       debrief('a', 'Расскажите о себе\nПочему мы\nSQL\nPython'),
       debrief('zzz', 'Чужой вопрос'),
     ]);
-    expect(s).toEqual({
+    expect(s).toStrictEqual({
       applied: 4,
       answered: 3,
       waitDays: 5,
@@ -140,7 +140,7 @@ describe('companyMoments', () => {
       ],
     };
     const m = companyMoments(apps, [debrief('a', 'Q', { at: d(6) })], target);
-    expect(m.map((x) => [x.kind, x.title])).toEqual([
+    expect(m.map((x) => [x.kind, x.title])).toStrictEqual([
       ['debrief', 'Роль a'],
       ['status', 'Роль a'],
       ['reply', 'Анна'],
@@ -156,7 +156,7 @@ describe('companyMoments', () => {
     const apps = [
       app('a', 'sent', [{ status: 'sent', at: '', source: 'manual' }, ev('viewed', 2)]),
     ];
-    expect(companyMoments(apps, [], undefined).map((x) => x.status)).toEqual(['viewed']);
+    expect(companyMoments(apps, [], undefined).map((x) => x.status)).toStrictEqual(['viewed']);
   });
 });
 
@@ -164,12 +164,12 @@ describe('companyAsks', () => {
   it('collects requirements and marks covered ones', () => {
     expect(
       companyAsks([vac(['SQL'], ['Python', 'Tableau']), vac(['Python'], ['SQL', 'DAX'])]),
-    ).toEqual([
+    ).toStrictEqual([
       { text: 'SQL', has: true },
       { text: 'Python', has: true },
       { text: 'Tableau', has: false },
       { text: 'DAX', has: false },
     ]);
-    expect(companyAsks([])).toEqual([]);
+    expect(companyAsks([])).toStrictEqual([]);
   });
 });

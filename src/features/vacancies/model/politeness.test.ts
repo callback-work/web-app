@@ -29,11 +29,11 @@ describe('politeness', () => {
       app('Бета', ['saved'], 40),
       app('Гамма', ['sent', 'offer'], 2),
     ];
-    expect(politeness('Бета', apps, NOW)).toEqual({ answered: 2, total: 3, source: 'mine' });
+    expect(politeness('Бета', apps, NOW)).toStrictEqual({ answered: 2, total: 3, source: 'mine' });
   });
 
   it('falls back to Callback users when nothing settled yet', () => {
-    expect(politeness('Альфа Лаб', [app('Альфа Лаб', ['sent'], 2)], NOW)).toEqual({
+    expect(politeness('Альфа Лаб', [app('Альфа Лаб', ['sent'], 2)], NOW)).toStrictEqual({
       answered: 41,
       total: 52,
       source: 'users',

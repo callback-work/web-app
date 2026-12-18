@@ -44,7 +44,7 @@ describe('migrateDb', () => {
   it('treats a missing version as 0 and replaces non-arrays', async () => {
     const m = await load();
     const d = m.migrateDb({ applications: 'nope' } as never);
-    expect(d.applications).toEqual([]);
+    expect(d.applications).toStrictEqual([]);
     expect(d.version).toBe(3);
     expect(m.storage.storedKeys()).toContain('db.v0');
   });
@@ -52,7 +52,7 @@ describe('migrateDb', () => {
   it('keeps a newer version untouched', async () => {
     const m = await load();
     expect(m.migrateDb({ version: 5 } as never).version).toBe(5);
-    expect(m.storage.storedKeys()).toEqual([]);
+    expect(m.storage.storedKeys()).toStrictEqual([]);
   });
 });
 
@@ -60,7 +60,7 @@ describe('fillDb and persist', () => {
   it('fills the shared db object from loaded rows', async () => {
     const m = await load();
     m.fillDb({ ...empty(), applications: [{ id: 'a' }] });
-    expect(m.db.applications).toEqual([{ id: 'a' }]);
+    expect(m.db.applications).toStrictEqual([{ id: 'a' }]);
     expect(m.db.version).toBe(3);
   });
 
@@ -86,7 +86,7 @@ describe('fillDb and persist', () => {
     m.persist();
     m.persist();
     await tick();
-    await expect(m.idb.readRows()).resolves.toEqual({
+    await expect(m.idb.readRows()).resolves.toStrictEqual({
       applications: [{ id: 'a', n: 2 }],
       vacancies: [{ id: 'v' }],
       resumes: [],
@@ -104,7 +104,7 @@ describe('fillDb and persist', () => {
     m.fillDb(empty());
     m.replaceDb({ version: 3, ...empty(), resumes: [{ id: 'r' } as never] });
     await tick();
-    expect((await m.idb.readRows())!.resumes).toEqual([{ id: 'r' }]);
+    expect((await m.idb.readRows())!.resumes).toStrictEqual([{ id: 'r' }]);
   });
 
   it('records the new version after a migration even when rows did not change', async () => {
@@ -146,7 +146,7 @@ describe('onDbChange', () => {
     p.postMessage({ type: 'rows', space: 'own' });
     await tick();
     expect(cb).toHaveBeenCalledOnce();
-    expect(m.db.applications).toEqual([{ id: 'remote' }]);
+    expect(m.db.applications).toStrictEqual([{ id: 'remote' }]);
     off();
     p.postMessage({ type: 'rows', space: 'own' });
     await tick();

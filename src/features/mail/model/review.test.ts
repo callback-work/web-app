@@ -20,7 +20,7 @@ describe('review queue', () => {
     addReview(item('a'));
     addReview(item('b'));
     addReview(item('a', { status: 'offer' }));
-    expect(reviewStore.get().items.map((x) => [x.id, x.status])).toEqual([
+    expect(reviewStore.get().items.map((x) => [x.id, x.status])).toStrictEqual([
       ['b', 'viewed'],
       ['a', 'offer'],
     ]);
@@ -39,8 +39,8 @@ describe('review queue', () => {
     addReview(item('a'));
     addReview(item('b'));
     removeReview('a');
-    expect(reviewStore.get().items.map((x) => x.id)).toEqual(['b']);
+    expect(reviewStore.get().items.map((x) => x.id)).toStrictEqual(['b']);
     clearReview();
-    expect(reviewStore.get().items).toEqual([]);
+    expect(reviewStore.get().items).toStrictEqual([]);
   });
 });

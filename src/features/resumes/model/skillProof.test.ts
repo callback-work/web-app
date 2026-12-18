@@ -35,7 +35,7 @@ describe('proveSkills', () => {
       ['Mentoring', 'Jest', 'Docker', 'Vitest', 'Figma'],
       'Иван Петров',
     );
-    expect(proofs).toEqual({
+    expect(proofs).toStrictEqual({
       Mentoring: { status: 'shown', line: 'Наставлял двух джунов' },
       Jest: { status: 'vague', line: 'Настроил тесты' },
       Docker: { status: 'none' },
@@ -57,7 +57,7 @@ describe('proveSkills', () => {
     'returns no proofs for a broken reply %j',
     async (data) => {
       reply(data);
-      await expect(proveSkills(LINES, ['Jest'])).resolves.toEqual({});
+      await expect(proveSkills(LINES, ['Jest'])).resolves.toStrictEqual({});
     },
   );
 });
@@ -102,7 +102,9 @@ describe('useSkillProof', () => {
     reply({ skills: [{ skill: 'Jest', status: 'vague', line: 4 }] });
     const { result } = renderHook(() => useSkillProof(R, true), { wrapper: wrap() });
     await waitFor(() =>
-      expect(result.current.proofs).toEqual({ Jest: { status: 'vague', line: 'Настроил тесты' } }),
+      expect(result.current.proofs).toStrictEqual({
+        Jest: { status: 'vague', line: 'Настроил тесты' },
+      }),
     );
     expect(askMock.mock.calls[0][0].prompt).toContain('НАВЫКИ:\nJest');
     expect(askMock.mock.calls[0][0].prompt.endsWith('НАВЫКИ:\nJest')).toBe(true);
@@ -112,7 +114,7 @@ describe('useSkillProof', () => {
 
     const again = renderHook(() => useSkillProof(R, true), { wrapper: wrap() });
     await waitFor(() =>
-      expect(again.result.current.proofs).toEqual({
+      expect(again.result.current.proofs).toStrictEqual({
         Jest: { status: 'vague', line: 'Настроил тесты' },
       }),
     );

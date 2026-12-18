@@ -64,13 +64,17 @@ const debrief: Debrief = {
 
 describe('skillsIn', () => {
   it('matches whole words case-insensitively', () => {
-    expect(skillsIn('Пишу на python и sql каждый день', ['Python', 'SQL', 'Excel'])).toEqual([
+    expect(skillsIn('Пишу на python и sql каждый день', ['Python', 'SQL', 'Excel'])).toStrictEqual([
       'Python',
       'SQL',
     ]);
-    expect(skillsIn('PostgreSQL', ['SQL'])).toEqual([]);
-    expect(skillsIn('Знаю C++ и A/B тесты', ['C++', 'A/B', ' ', 'B'])).toEqual(['C++', 'A/B', 'B']);
-    expect(skillsIn('Power BI-отчёты', ['Power BI'])).toEqual(['Power BI']);
+    expect(skillsIn('PostgreSQL', ['SQL'])).toStrictEqual([]);
+    expect(skillsIn('Знаю C++ и A/B тесты', ['C++', 'A/B', ' ', 'B'])).toStrictEqual([
+      'C++',
+      'A/B',
+      'B',
+    ]);
+    expect(skillsIn('Power BI-отчёты', ['Power BI'])).toStrictEqual(['Power BI']);
   });
 });
 
@@ -114,7 +118,7 @@ describe('collectFacts', () => {
       [own],
       ['SQL', 'A/B', 'Python'],
     );
-    expect(out.map((f) => f.id)).toEqual([
+    expect(out.map((f) => f.id)).toStrictEqual([
       'own-1',
       'r-0-0',
       'r-1-0',
@@ -128,7 +132,7 @@ describe('collectFacts', () => {
       at: resume.updatedAt,
       skills: ['SQL'],
     });
-    expect(out[2].skills).toEqual(['A/B']);
+    expect(out[2].skills).toStrictEqual(['A/B']);
     expect(out[3]).toMatchObject({
       source: 'answer',
       origin: 'Альфа · A/B тесты',
@@ -148,7 +152,7 @@ describe('collectFacts', () => {
   });
 
   it('works without a resume', () => {
-    expect(collectFacts(undefined, {}, [], [], [], [])).toEqual([]);
+    expect(collectFacts(undefined, {}, [], [], [], [])).toStrictEqual([]);
   });
 });
 
@@ -167,7 +171,7 @@ describe('factsFor', () => {
       },
       { id: '4', text: 'Делал отчёты', source: 'answer', origin: '', at: '', skills: [] },
     ];
-    expect(factsFor(facts, 'SQL').map((f) => f.id)).toEqual(['1', '2']);
+    expect(factsFor(facts, 'SQL').map((f) => f.id)).toStrictEqual(['1', '2']);
   });
 });
 
@@ -186,9 +190,9 @@ describe('own facts', () => {
       skills: ['Excel'],
       voice: true,
     });
-    expect(result.current).toEqual([f]);
-    expect(readStored('memory', { own: [] })).toEqual({ own: [f] });
+    expect(result.current).toStrictEqual([f]);
+    expect(readStored('memory', { own: [] })).toStrictEqual({ own: [f] });
     act(() => removeFact(f.id));
-    expect(result.current).toEqual([]);
+    expect(result.current).toStrictEqual([]);
   });
 });

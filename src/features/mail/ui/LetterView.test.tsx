@@ -52,7 +52,7 @@ describe('LetterDialog', () => {
     await expect(screen.findByText('Открываем письмо из ящика')).resolves.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Письмо' })).toBeInTheDocument();
     await waitFor(() => expect(ext!.calls).toHaveLength(1));
-    expect(ext.calls[0]).toEqual({ type: 'get', address: ADDRESS, id: 'm1' });
+    expect(ext.calls[0]).toStrictEqual({ type: 'get', address: ADDRESS, id: 'm1' });
     send({ ok: true, letter: letter({ date: '2026-12-10T12:00:00.000Z' }) });
     await expect(screen.findByText('Ждём вас в четверг')).resolves.toBeInTheDocument();
     expect(
@@ -119,7 +119,7 @@ describe('LetterDialog', () => {
     ext = fakeExtension({ get: () => ({ ok: true, letter: letter() }) });
     wrap(<LetterDialog id="m1" open={false} onClose={() => {}} />);
     await new Promise((r) => setTimeout(r, 20));
-    expect(ext.calls).toEqual([]);
+    expect(ext.calls).toStrictEqual([]);
   });
 });
 

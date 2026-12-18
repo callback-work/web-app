@@ -37,7 +37,7 @@ describe('upcomingReminders', () => {
       time,
       NOW,
     );
-    expect(r).toEqual([
+    expect(r).toStrictEqual([
       {
         id: `a:test:${iso(20, 18)}`,
         at: iso(19, 18),
@@ -73,7 +73,7 @@ describe('upcomingReminders', () => {
         time,
         NOW,
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('reminds two hours before an interview and skips past ones', () => {
@@ -98,7 +98,7 @@ describe('upcomingReminders', () => {
       time,
       NOW,
     );
-    expect(r).toEqual([
+    expect(r).toStrictEqual([
       expect.objectContaining({
         id: `a:interview:${iso(18, 15)}`,
         at: iso(18, 13),
@@ -115,7 +115,7 @@ describe('upcomingReminders', () => {
       time,
       NOW,
     );
-    expect(r).toEqual([
+    expect(r).toStrictEqual([
       expect.objectContaining({
         id: `a:silence:${iso(12, 12)}`,
         at: iso(19, 12),
@@ -151,15 +151,15 @@ describe('upcomingReminders', () => {
       app({ id: 'n', ...base, next: { kind: 'test' } }),
       app({ id: 'x', ...base, archived: true }),
     ];
-    expect(upcomingReminders(apps, P, t, time, NOW)).toEqual([]);
+    expect(upcomingReminders(apps, P, t, time, NOW)).toStrictEqual([]);
     expect(
       upcomingReminders([app({ id: 'a', ...base })], { ...P, silence: false }, t, time, NOW),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('skips deadline reminders when turned off and far ones', () => {
     const apps = [app({ id: 'a', status: 'test_task', testTask: { due: iso(20, 18), brief: '' } })];
-    expect(upcomingReminders(apps, { ...P, deadlines: false }, t, time, NOW)).toEqual([]);
+    expect(upcomingReminders(apps, { ...P, deadlines: false }, t, time, NOW)).toStrictEqual([]);
     const far = [
       app({
         id: 'a',
@@ -167,12 +167,12 @@ describe('upcomingReminders', () => {
         testTask: { due: new Date(2027, 1, 1, 12).toISOString(), brief: '' },
       }),
     ];
-    expect(upcomingReminders(far, P, t, time, NOW)).toEqual([]);
+    expect(upcomingReminders(far, P, t, time, NOW)).toStrictEqual([]);
   });
 
   it('adds the weekly summary on the next Friday evening', () => {
     const fri = at(18, 18);
-    expect(upcomingReminders([], { ...P, week: true }, t, time, NOW)).toEqual([
+    expect(upcomingReminders([], { ...P, week: true }, t, time, NOW)).toStrictEqual([
       {
         id: `week:${fri.toISOString().slice(0, 10)}`,
         at: fri.toISOString(),
@@ -201,7 +201,7 @@ describe('upcomingReminders', () => {
       time,
       NOW,
     );
-    expect(r.map((x) => x.id.split(':')[0])).toEqual(['b', 'week', 'a']);
+    expect(r.map((x) => x.id.split(':')[0])).toStrictEqual(['b', 'week', 'a']);
   });
 });
 
@@ -217,13 +217,13 @@ describe('currentReminders', () => {
 
   it('is empty without permission', () => {
     stubNotification('default');
-    expect(currentReminders(NOW)).toEqual([]);
+    expect(currentReminders(NOW)).toStrictEqual([]);
   });
 
   it('is empty in the sample space', () => {
     stubNotification('granted');
     localStorage.setItem('callback:space', 'sample');
-    expect(currentReminders(NOW)).toEqual([]);
+    expect(currentReminders(NOW)).toStrictEqual([]);
   });
 
   it('builds translated reminders from local data', () => {

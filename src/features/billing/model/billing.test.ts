@@ -22,7 +22,7 @@ describe('invite', () => {
     expect(result.current.code).toMatch(/^[0-9A-Z]{1,6}$/);
     expect(result.current.joined).toBe(0);
     act(() => inviteStore.set({ code: 'ABC123', joined: 2 }));
-    expect(result.current).toEqual({ code: 'ABC123', joined: 2 });
+    expect(result.current).toStrictEqual({ code: 'ABC123', joined: 2 });
     expect(inviteLink('ABC123')).toBe(
       `${window.location.origin}${window.location.pathname}#/welcome?ref=ABC123`,
     );
@@ -33,6 +33,6 @@ describe('invite', () => {
     const storage = await import('@/shared/lib/storage');
     storage.fillStored(new Map([['invite', { code: 'SAVED1', joined: 3 }]]));
     const m = await import('./invite');
-    expect(m.inviteStore.get()).toEqual({ code: 'SAVED1', joined: 3 });
+    expect(m.inviteStore.get()).toStrictEqual({ code: 'SAVED1', joined: 3 });
   });
 });

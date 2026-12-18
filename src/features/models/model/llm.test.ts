@@ -75,7 +75,7 @@ describe('ask the local model', () => {
 
   it('returns raw text without a schema and adds today to the system prompt', async () => {
     const fn = fetchWith(ollama('Привет'));
-    await expect(ask(base())).resolves.toEqual({
+    await expect(ask(base())).resolves.toStrictEqual({
       data: 'Привет',
       model: 'llama3.1:8b',
       ref: 'local:llama3.1:8b',
@@ -88,19 +88,19 @@ describe('ask the local model', () => {
 
   it('parses a JSON reply', async () => {
     fetchWith(ollama('{"score": 80}'));
-    expect((await ask(base({ schema: { type: 'object' }, maxTokens: 50 }))).data).toEqual({
+    expect((await ask(base({ schema: { type: 'object' }, maxTokens: 50 }))).data).toStrictEqual({
       score: 80,
     });
   });
 
   it('parses JSON inside a code fence', async () => {
     fetchWith(ollama('```json\n{"a": [1, 2]}\n```'));
-    expect((await ask(base({ schema: {} }))).data).toEqual({ a: [1, 2] });
+    expect((await ask(base({ schema: {} }))).data).toStrictEqual({ a: [1, 2] });
   });
 
   it('parses JSON wrapped in prose', async () => {
     fetchWith(ollama('Вот ответ: {"ok": true} — готово'));
-    expect((await ask(base({ schema: {} }))).data).toEqual({ ok: true });
+    expect((await ask(base({ schema: {} }))).data).toStrictEqual({ ok: true });
   });
 
   it.each([
@@ -147,7 +147,7 @@ describe('ask through a key', () => {
         log: { kind: 'resume', vars: { company: 'Альфа' } },
       }),
     );
-    expect(a).toEqual({
+    expect(a).toStrictEqual({
       data: { title: 'Аналитик' },
       model: 'GPT-5 mini',
       ref: 'key:openai-1:gpt-5-mini',
@@ -165,7 +165,7 @@ describe('ask through a key', () => {
       sent: prompt,
       vars: { company: 'Альфа' },
     });
-    expect(outbox.get().list[0].removed.sort()).toEqual(['email', 'links', 'name', 'phone']);
+    expect(outbox.get().list[0].removed.sort()).toStrictEqual(['email', 'links', 'name', 'phone']);
     expect(modelsStore.get().keys[0].lastUsed).toBeTruthy();
   });
 

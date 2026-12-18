@@ -47,7 +47,7 @@ describe('buildDocx', () => {
     );
     const { entries, count } = unzip(await read(blob));
     expect(count).toBe(3);
-    expect(entries.map((e) => e.name)).toEqual([
+    expect(entries.map((e) => e.name)).toStrictEqual([
       '[Content_Types].xml',
       '_rels/.rels',
       'word/document.xml',

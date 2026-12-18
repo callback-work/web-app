@@ -182,14 +182,14 @@ describe('groupApplications', () => {
       app({ id: 'gone', archived: true }),
     ];
     const g = groupApplications(apps);
-    expect(g.attention.map((a) => a.id)).toEqual(['offer', 'review', 'choose']);
-    expect(g.interviews.map((a) => a.id)).toEqual(['iv2', 'iv1']);
-    expect(g.waiting.map((a) => a.id)).toEqual(['wait2', 'wait1', 'remind']);
-    expect(g.saved.map((a) => a.id)).toEqual(['saved']);
+    expect(g.attention.map((a) => a.id)).toStrictEqual(['offer', 'review', 'choose']);
+    expect(g.interviews.map((a) => a.id)).toStrictEqual(['iv2', 'iv1']);
+    expect(g.waiting.map((a) => a.id)).toStrictEqual(['wait2', 'wait1', 'remind']);
+    expect(g.saved.map((a) => a.id)).toStrictEqual(['saved']);
   });
 
   it('returns empty groups for no applications', () => {
-    expect(groupApplications([])).toEqual({
+    expect(groupApplications([])).toStrictEqual({
       attention: [],
       interviews: [],
       waiting: [],
@@ -198,9 +198,9 @@ describe('groupApplications', () => {
   });
 
   it('keeps archived saved vacancies out', () => {
-    expect(groupApplications([app({ id: 's', status: 'saved', archived: true })]).saved).toEqual(
-      [],
-    );
+    expect(
+      groupApplications([app({ id: 's', status: 'saved', archived: true })]).saved,
+    ).toStrictEqual([]);
   });
 });
 

@@ -184,7 +184,7 @@ describe('MailSettings', () => {
       screen.findByText('Почта отключена, пароль удалён с компьютера'),
     ).resolves.toBeInTheDocument();
     expect(mailStore.get()).toMatchObject({ status: 'none', history: 'none' });
-    expect(reviewStore.get().items).toEqual([]);
+    expect(reviewStore.get().items).toStrictEqual([]);
     expect(ext.calls.find((c) => c.type === 'logout')).toMatchObject({ address: ADDRESS });
   });
 
@@ -218,6 +218,6 @@ describe('MailSettings', () => {
     await user.click(within(rules).getByRole('button', { name: 'Удалить' }));
     await expect(screen.findByText('Правило удалено')).resolves.toBeInTheDocument();
     expect(within(rules).getByText(/Своих правил пока нет/)).toBeInTheDocument();
-    expect(correctionsStore.get().list.map((c) => c.company)).toEqual(['Пицца']);
+    expect(correctionsStore.get().list.map((c) => c.company)).toStrictEqual(['Пицца']);
   });
 });

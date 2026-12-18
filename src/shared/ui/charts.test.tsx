@@ -24,7 +24,7 @@ describe('SparkBars', () => {
   it('scales bars to the max with a minimum height', () => {
     const { container } = render(<SparkBars values={[0, 5, 10]} />);
     const bars = [...container.querySelectorAll('.cb-spark > span')] as HTMLElement[];
-    expect(bars.map((b) => b.style.height)).toEqual(['6%', '50%', '100%']);
+    expect(bars.map((b) => b.style.height)).toStrictEqual(['6%', '50%', '100%']);
     expect(bars[2]).toHaveAttribute('data-last', 'true');
   });
 
@@ -34,7 +34,7 @@ describe('SparkBars', () => {
       [...container.querySelectorAll('.cb-spark > span')].map(
         (b) => (b as HTMLElement).style.height,
       ),
-    ).toEqual(['6%', '6%']);
+    ).toStrictEqual(['6%', '6%']);
   });
 });
 
@@ -63,7 +63,7 @@ describe('Ring and Donut', () => {
       />,
     );
     const arcs = container.querySelectorAll('circle[stroke]');
-    expect([...arcs].map((c) => c.getAttribute('stroke'))).toEqual(['red', 'green']);
+    expect([...arcs].map((c) => c.getAttribute('stroke'))).toStrictEqual(['red', 'green']);
     expect(screen.getByText('4')).toBeInTheDocument();
   });
 });

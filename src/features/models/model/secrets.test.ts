@@ -46,7 +46,7 @@ describe('secrets', () => {
     await saveSecret('x', '1');
     const key = readStored('deviceKey', null);
     await saveSecret('y', '2');
-    expect(readStored('deviceKey', null)).toEqual(key);
-    expect(SECRET_KEYS).toEqual(['deviceKey', 'secrets']);
+    expect(readStored('deviceKey', null)).toStrictEqual(key);
+    expect(SECRET_KEYS).toStrictEqual(['deviceKey', 'secrets']);
   });
 });

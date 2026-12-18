@@ -92,7 +92,7 @@ describe('sendState', () => {
 
   it('sends the own space state with tasks, resume and saved vacancies on hello', () => {
     fromExt({ type: 'hello', v: 1, version: '2.1.0', features: ['vacancy', 'mail'] });
-    expect(presenceStore.get()).toEqual({
+    expect(presenceStore.get()).toStrictEqual({
       seen: true,
       version: '2.1.0',
       features: ['vacancy', 'mail'],
@@ -109,7 +109,7 @@ describe('sendState', () => {
     expect(s).not.toHaveProperty('ask');
     expect(s.resume).toMatchObject({ title: 'Аналитик данных' });
     expect((s.resume as { text: string }).text).toContain('Навыки: SQL');
-    expect(s.saved).toEqual([{ url: 'https://hh.ru/vacancy/1', id: 'v1', score: 80 }]);
+    expect(s.saved).toStrictEqual([{ url: 'https://hh.ru/vacancy/1', id: 'v1', score: 80 }]);
   });
 
   it('sends no tasks, resume or vacancies in the sample space', () => {
@@ -126,7 +126,7 @@ describe('sendState', () => {
 
   it('defaults features of an old extension to vacancy', () => {
     fromExt({ type: 'hello', v: 1 });
-    expect(presenceStore.get().features).toEqual(['vacancy']);
+    expect(presenceStore.get().features).toStrictEqual(['vacancy']);
   });
 
   it('ignores messages from other sources, origins or senders', () => {
@@ -149,7 +149,7 @@ describe('messages', () => {
     const p = askExtension<{ ok: true }>({ type: 'mail', req: { type: 'ping' } }, 1000);
     const { qid } = last('mail') as { qid: string };
     fromExt({ type: 'mailReply', qid, res: { ok: true, version: '1' } });
-    await expect(p).resolves.toEqual({ ok: true, version: '1' });
+    await expect(p).resolves.toStrictEqual({ ok: true, version: '1' });
   });
 
   it('takes letters, acks them and shows toasts', async () => {
@@ -207,7 +207,7 @@ describe('messages', () => {
       qid: 'r1',
       resume: { source: 'hh', url: 'https://hh.ru/resume/1', text: 'Резюме', title: 'Аналитик' },
     });
-    expect(incomingResume.get()).toEqual({
+    expect(incomingResume.get()).toStrictEqual({
       source: 'hh',
       url: 'https://hh.ru/resume/1',
       text: 'Резюме',

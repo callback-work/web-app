@@ -67,7 +67,7 @@ describe('skillDemand', () => {
         requirements: ['Senior level'],
       }),
     ];
-    expect(skillDemand(list, R)).toEqual([
+    expect(skillDemand(list, R)).toStrictEqual([
       { skill: 'SQL', n: 2, has: 'skills' },
       { skill: 'Power BI', n: 2, has: 'fact', fact: 'Делал дашборды в Power BI' },
       { skill: 'Tableau', n: 2, has: 'none' },
@@ -76,10 +76,10 @@ describe('skillDemand', () => {
   });
 
   it('respects the minimum count', () => {
-    expect(skillDemand([vac('1', { matched: ['Git'] })], R, 1)).toEqual([
+    expect(skillDemand([vac('1', { matched: ['Git'] })], R, 1)).toStrictEqual([
       { skill: 'Git', n: 1, has: 'none' },
     ]);
-    expect(skillDemand([vac('1', { matched: ['Git'] })], R)).toEqual([]);
+    expect(skillDemand([vac('1', { matched: ['Git'] })], R)).toStrictEqual([]);
   });
 });
 
@@ -91,7 +91,7 @@ describe('smartTips', () => {
       vac('3', { title: 'Data Analyst', gaps: [{ text: 'Power BI' }] }),
       vac('4', { title: 'Аналитик данных', hidden: true, gaps: [{ text: 'Excel' }] }),
     ];
-    expect(smartTips(list, R, P)).toEqual({
+    expect(smartTips(list, R, P)).toStrictEqual({
       targets: 3,
       title: { now: 'Аналитик', top: 'Аналитик данных', n: 2 },
       add: [{ skill: 'Power BI', n: 3, fact: 'Делал дашборды в Power BI' }],
@@ -113,7 +113,7 @@ describe('smartTips', () => {
   });
 
   it('works with no vacancies', () => {
-    expect(smartTips([], R, P)).toEqual({
+    expect(smartTips([], R, P)).toStrictEqual({
       targets: 0,
       title: undefined,
       add: [],

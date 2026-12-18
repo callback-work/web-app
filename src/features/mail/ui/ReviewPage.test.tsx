@@ -76,8 +76,8 @@ describe('ReviewPage', () => {
     const app = db.applications.find((a) => a.company === 'Альфа Лаб');
     expect(app).toMatchObject({ status: 'viewed', title: 'Аналитик данных' });
     expect(app!.history.at(-1)).toMatchObject({ source: 'mail', checked: true, letterId: 'r1' });
-    expect(correctionsStore.get().list).toEqual([]);
-    expect(reviewStore.get().items.map((x) => x.id)).toEqual(['r2']);
+    expect(correctionsStore.get().list).toStrictEqual([]);
+    expect(reviewStore.get().items.map((x) => x.id)).toStrictEqual(['r2']);
   });
 
   it('sets another status and remembers the correction', async () => {
@@ -91,7 +91,7 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('combobox', { name: 'Статус' })).toHaveTextContent('Пригласили');
     await user.click(screen.getByRole('button', { name: 'Сохранить статус' }));
     await expect(screen.findByText('Все письма разобраны')).resolves.toBeInTheDocument();
-    expect(correctionsStore.get().list).toEqual([
+    expect(correctionsStore.get().list).toStrictEqual([
       expect.objectContaining({
         company: 'Город Сервис',
         was: 'viewed',

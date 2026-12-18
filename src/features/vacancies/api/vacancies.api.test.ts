@@ -95,7 +95,7 @@ describe('vacanciesApi.add', () => {
       requirements: ['SQL', 'Python', 'Опыт A/B тестов'],
       score: 33,
     });
-    expect(v.gaps).toEqual([
+    expect(v.gaps).toStrictEqual([
       { text: 'Python', critical: true },
       { text: 'Опыт A/B тестов', critical: true },
     ]);
@@ -110,7 +110,7 @@ describe('vacanciesApi.add', () => {
   it('adds without a resume and without scoredWith', async () => {
     const v = await vacanciesApi.add(TEXT);
     expect(v.scoredWith).toBeUndefined();
-    expect(v.matched).toEqual([]);
+    expect(v.matched).toStrictEqual([]);
   });
 
   it('refuses links, non-vacancies and duplicates', async () => {
@@ -243,7 +243,7 @@ describe('rescore on read', () => {
   it('hides hidden vacancies from the list', async () => {
     const v = await vacanciesApi.add(TEXT);
     await vacanciesApi.setHidden(v.id, true);
-    await expect(vacanciesApi.list()).resolves.toEqual([]);
+    await expect(vacanciesApi.list()).resolves.toStrictEqual([]);
     await vacanciesApi.setSaved(v.id, false);
     await vacanciesApi.link(v.id, 'app-1');
     expect(db.vacancies[0]).toMatchObject({ hidden: true, saved: false, applicationId: 'app-1' });

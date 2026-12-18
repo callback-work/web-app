@@ -54,7 +54,7 @@ describe('useDictation', () => {
         results: [result(' Hello ', true), result('wor', false), result('ld', false)],
       }),
     );
-    expect(got).toEqual(['Hello']);
+    expect(got).toStrictEqual(['Hello']);
     expect(r.current.live).toBe('world');
     act(() => r.current.stop());
     expect(r.current.on).toBe(false);

@@ -85,7 +85,7 @@ describe('privacy settings', () => {
     await expect(
       screen.findByText(`Копия сохранена: callback-${new Date().toISOString().slice(0, 10)}.json`),
     ).resolves.toBeInTheDocument();
-    expect(downloads).toEqual([`callback-${new Date().toISOString().slice(0, 10)}.json`]);
+    expect(downloads).toStrictEqual([`callback-${new Date().toISOString().slice(0, 10)}.json`]);
     const backup = JSON.parse(await lastBlob().text());
     expect(backup).toMatchObject({ app: 'callback', version: 1 });
     expect(backup.db.applications.length).toBeGreaterThan(5);
@@ -110,7 +110,7 @@ describe('privacy settings', () => {
     await expect(screen.findByText(/Данные восстановлены/)).resolves.toBeInTheDocument();
     expect(downloads[downloads.length - 1]).toMatch(/^before-restore-callback-/);
     const before = JSON.parse(await lastBlob().text());
-    expect(before.db.applications).toEqual([]);
+    expect(before.db.applications).toStrictEqual([]);
     await settle();
     await expect(idbCount('callback', 'applications')).resolves.toBe(count);
     app.unmount();
@@ -166,7 +166,7 @@ describe('privacy settings', () => {
     ).resolves.toBeInTheDocument();
     expect(within(dialog).getByText('Выбрать другую копию')).toBeInTheDocument();
     const { db } = await import('@/shared/api/db');
-    expect(db.applications).toEqual([]);
+    expect(db.applications).toStrictEqual([]);
   });
 
   it('closes the backup dialog and clears the search param', async () => {
@@ -174,7 +174,7 @@ describe('privacy settings', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('backup'));
-    expect(downloads).toEqual([]);
+    expect(downloads).toStrictEqual([]);
   });
 
   it('remembers the stats decision', async () => {
@@ -240,12 +240,14 @@ describe('privacy settings', () => {
       screen.findByRole('alertdialog', { name: 'Удаляем данные' }),
     ).resolves.toBeInTheDocument();
     await waitFor(() => expect(window.location.hash).toBe('#/no-data'), { timeout: 5000 });
-    expect(downloads).toEqual([]);
+    expect(downloads).toStrictEqual([]);
     await expect(idbCount('callback', 'applications')).resolves.toBe(0);
     await expect(idbCount('callback', 'kv')).resolves.toBe(0);
-    expect(Object.keys(window.localStorage).filter((k) => k.startsWith('callback:'))).toEqual([]);
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith('callback:'))).toStrictEqual(
+      [],
+    );
     const { storedKeys } = await import('@/shared/lib/storage');
-    expect(storedKeys()).toEqual([]);
+    expect(storedKeys()).toStrictEqual([]);
   }, 10_000);
 
   it('signs out of mail before wiping so the password leaves the keychain', async () => {

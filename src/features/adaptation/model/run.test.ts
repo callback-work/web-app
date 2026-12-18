@@ -36,11 +36,11 @@ describe('startGenerate', () => {
     });
     const { result } = renderHook(() => useRun('v1'));
     act(() => startGenerate(V, R, 'local'));
-    expect(result.current).toEqual({ step: 0, edits: 0 });
-    expect(gen.mock.calls[0][2].answers).toEqual({ SQL: { kind: 'no' } });
+    expect(result.current).toStrictEqual({ step: 0, edits: 0 });
+    expect(gen.mock.calls[0][2].answers).toStrictEqual({ SQL: { kind: 'no' } });
     expect(gen.mock.calls[0][3]).toMatchObject({ via: 'local', signal: expect.any(AbortSignal) });
     act(() => progress({ step: 2, edits: 3 }));
-    await waitFor(() => expect(result.current).toEqual({ step: 2, edits: 3 }));
+    await waitFor(() => expect(result.current).toStrictEqual({ step: 2, edits: 3 }));
     finish(MADE);
     await waitFor(() => expect(result.current).toBeUndefined());
     expect(adaptationStore.get().sessions.v1).toMatchObject({
@@ -79,10 +79,14 @@ describe('startGenerate', () => {
     });
     const { result } = renderHook(() => useRun('v1'));
     act(() => startGenerate(V, R));
-    await waitFor(() => expect(result.current).toEqual({ step: 1, edits: 0, error: 'timeout' }));
+    await waitFor(() =>
+      expect(result.current).toStrictEqual({ step: 1, edits: 0, error: 'timeout' }),
+    );
     gen.mockRejectedValueOnce(new Error('boom'));
     act(() => startGenerate(V, R));
-    await waitFor(() => expect(result.current).toEqual({ step: 0, edits: 0, error: 'server' }));
+    await waitFor(() =>
+      expect(result.current).toStrictEqual({ step: 0, edits: 0, error: 'server' }),
+    );
     expect(adaptationStore.get().sessions.v1).toBeUndefined();
   });
 

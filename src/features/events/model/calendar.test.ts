@@ -63,7 +63,9 @@ describe('downloadIcs', () => {
     const lines = (await blobs[0].text()).split('\r\n');
     expect(lines).toContain('DTEND:20261220T130000Z');
     expect(lines.some((l) => l.startsWith('URL:'))).toBe(false);
-    expect(lines.filter((l) => l.startsWith('DESCRIPTION:'))).toEqual(['DESCRIPTION:Встреча']);
+    expect(lines.filter((l) => l.startsWith('DESCRIPTION:'))).toStrictEqual([
+      'DESCRIPTION:Встреча',
+    ]);
   });
 
   it('returns false when the date is invalid', () => {

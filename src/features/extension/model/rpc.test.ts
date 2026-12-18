@@ -20,7 +20,7 @@ describe('rpc', () => {
     expect(sent).toMatchObject({ from: 'callback-app', type: 'mail', req: { type: 'ping' } });
     expect(sent.qid).toBeTypeOf('string');
     settleExtension(sent.qid, { ok: true });
-    await expect(p).resolves.toEqual({ ok: true });
+    await expect(p).resolves.toStrictEqual({ ok: true });
   });
 
   it('gives each request its own qid', () => {

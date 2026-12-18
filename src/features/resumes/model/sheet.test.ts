@@ -63,7 +63,7 @@ const R: Resume = {
 
 describe('sheetOf', () => {
   it('lays out a full resume', () => {
-    expect(sheetOf(R, L)).toEqual([
+    expect(sheetOf(R, L)).toStrictEqual([
       { kind: 'name', text: 'Иван Петров' },
       { kind: 'headline', text: 'Аналитик данных' },
       { kind: 'contacts', text: 'Москва | +7 999 123-45-67 | ivan@mail.ru | GitHub' },
@@ -104,7 +104,7 @@ describe('sheetOf', () => {
       educations: undefined,
       extra: [],
     };
-    expect(sheetOf(bare, L)).toEqual([
+    expect(sheetOf(bare, L)).toStrictEqual([
       { kind: 'name', text: 'Иван Петров' },
       { kind: 'section', text: 'Образование' },
       { kind: 'text', text: 'НИУ ВШЭ, прикладная математика, 2026' },
@@ -133,7 +133,7 @@ describe('toDocBlocks and sheetText', () => {
 
   it('maps sheet blocks to docx blocks', () => {
     const doc = toDocBlocks(blocks);
-    expect(doc.slice(0, 7)).toEqual([
+    expect(doc.slice(0, 7)).toStrictEqual([
       { kind: 'title', text: 'Иван Петров' },
       { kind: 'text', text: 'Аналитик данных' },
       { kind: 'muted', text: 'Москва | +7 999 123-45-67 | ivan@mail.ru | GitHub' },
@@ -145,7 +145,7 @@ describe('toDocBlocks and sheetText', () => {
     expect(doc).toContainEqual({ kind: 'muted', text: 'Альфа Лаб | Москва' });
     expect(doc).toContainEqual({ kind: 'muted', text: 'Финтех' });
     expect(doc).toContainEqual({ kind: 'bullet', text: 'Собирал отчёты' });
-    expect(doc.at(-1)).toEqual({ kind: 'bullet', text: 'Языки: B2' });
+    expect(doc.at(-1)).toStrictEqual({ kind: 'bullet', text: 'Языки: B2' });
   });
 
   it('renders plain text for copying', () => {
@@ -175,11 +175,11 @@ describe('education', () => {
         education: 'НИУ ВШЭ, прикладная математика, 2026; Курсы Яндекса',
         educations: undefined,
       }),
-    ).toEqual([
+    ).toStrictEqual([
       { place: 'НИУ ВШЭ', field: 'Прикладная математика', year: 2026 },
       { place: 'Курсы Яндекса', field: '', year: undefined },
     ]);
-    expect(educationsOf({ education: '', educations: undefined })).toEqual([]);
+    expect(educationsOf({ education: '', educations: undefined })).toStrictEqual([]);
   });
 
   it('prefers structured entries', () => {

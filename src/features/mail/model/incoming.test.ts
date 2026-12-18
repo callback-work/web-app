@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe('takeLetters', () => {
   it('processes letters for the connected address in any case', async () => {
-    await expect(takeLetters('Test.Person@Example.com', letters)).resolves.toEqual(out);
+    await expect(takeLetters('Test.Person@Example.com', letters)).resolves.toStrictEqual(out);
     expect(processLetters).toHaveBeenCalledWith(letters);
     expect(mailStore.get().lastCheck).not.toBe('');
   });
@@ -68,7 +68,7 @@ describe('takeLetters', () => {
     release();
     await a;
     await expect(b).rejects.toThrow('db');
-    await expect(c).resolves.toEqual(out);
-    expect(order).toEqual(['first', 'second', 'third']);
+    await expect(c).resolves.toStrictEqual(out);
+    expect(order).toStrictEqual(['first', 'second', 'third']);
   });
 });

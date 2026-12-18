@@ -52,7 +52,7 @@ describe('device keys', () => {
     window.dispatchEvent(
       new StorageEvent('storage', { key: 'callback:sidebarOpen', newValue: '{bad' }),
     );
-    expect(cb.mock.calls).toEqual([[false], [undefined]]);
+    expect(cb.mock.calls).toStrictEqual([[false], [undefined]]);
   });
 });
 
@@ -62,9 +62,9 @@ describe('kv keys', () => {
     s.fillStored(new Map<string, unknown>([['profile', { roles: ['a'] }]]));
     const a = s.readStored<{ roles: string[] }>('profile', { roles: [] });
     a.roles.push('b');
-    expect(s.readStored('profile', { roles: [] })).toEqual({ roles: ['a'] });
+    expect(s.readStored('profile', { roles: [] })).toStrictEqual({ roles: ['a'] });
     expect(s.readStored('missing', 7)).toBe(7);
-    expect(s.storedKeys()).toEqual(['profile']);
+    expect(s.storedKeys()).toStrictEqual(['profile']);
   });
 
   it('write a clone to cache and IndexedDB, not to localStorage', async () => {
@@ -73,10 +73,10 @@ describe('kv keys', () => {
     const value = { list: [1] };
     s.writeStored('targets', value);
     value.list.push(2);
-    expect(s.readStored('targets', null)).toEqual({ list: [1] });
+    expect(s.readStored('targets', null)).toStrictEqual({ list: [1] });
     expect(localStorage.getItem('callback:targets')).toBeNull();
     await tick();
-    expect((await s.idb.loadSpace('own')).kv.get('targets')).toEqual({ list: [1] });
+    expect((await s.idb.loadSpace('own')).kv.get('targets')).toStrictEqual({ list: [1] });
   });
 
   it('delete the key when written as undefined', async () => {
@@ -84,7 +84,7 @@ describe('kv keys', () => {
     await s.idb.loadSpace('own');
     s.writeStored('x', 1);
     s.writeStored('x', undefined);
-    expect(s.storedKeys()).toEqual([]);
+    expect(s.storedKeys()).toStrictEqual([]);
     await tick();
     expect((await s.idb.loadSpace('own')).kv.has('x')).toBe(false);
   });
@@ -114,8 +114,8 @@ describe('kv keys', () => {
     p.postMessage({ type: 'rows', space: 'own' });
     p.postMessage({ type: 'kv', space: 'own', key: 'targets', value: { list: ['a'] } });
     await tick();
-    expect(cb.mock.calls).toEqual([[{ list: ['a'] }]]);
-    expect(s.readStored('targets', null)).toEqual({ list: ['a'] });
+    expect(cb.mock.calls).toStrictEqual([[{ list: ['a'] }]]);
+    expect(s.readStored('targets', null)).toStrictEqual({ list: ['a'] });
     p.postMessage({ type: 'kv', space: 'own', key: 'targets', value: undefined });
     await tick();
     expect(cb).toHaveBeenLastCalledWith(undefined);
@@ -143,7 +143,7 @@ describe('clearStored', () => {
     localStorage.setItem('other', 'keep');
     await tick();
     await s.clearStored();
-    expect(s.storedKeys()).toEqual([]);
+    expect(s.storedKeys()).toStrictEqual([]);
     expect(localStorage.getItem('callback:theme')).toBeNull();
     expect(localStorage.getItem('other')).toBe('keep');
     expect((await s.idb.loadSpace('own')).fresh).toBe(true);
@@ -166,7 +166,7 @@ describe('legacyStored', () => {
     localStorage.setItem('callback:locale', '"en"');
     localStorage.setItem('callback:broken', '{x');
     localStorage.setItem('unrelated', '1');
-    expect(s.legacyStored()).toEqual({
+    expect(s.legacyStored()).toStrictEqual({
       kv: [['profile', { roles: ['a'] }]],
       db: { version: 2, applications: [] },
     });
@@ -175,6 +175,6 @@ describe('legacyStored', () => {
   it('returns only db when there are no kv keys', async () => {
     const s = await load();
     localStorage.setItem('callback:db', '{"resumes":[]}');
-    expect(s.legacyStored()).toEqual({ kv: [], db: { resumes: [] } });
+    expect(s.legacyStored()).toStrictEqual({ kv: [], db: { resumes: [] } });
   });
 });

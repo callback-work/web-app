@@ -33,7 +33,7 @@ const P: Profile = {
 
 describe('profileFit', () => {
   it('rewards the role through Russian-English twins and the city', () => {
-    expect(profileFit(vac(), P)).toEqual({ delta: 8, reasons: ['role', 'city'] });
+    expect(profileFit(vac(), P)).toStrictEqual({ delta: 8, reasons: ['role', 'city'] });
   });
 
   it('matches the role by stem in the title', () => {
@@ -42,18 +42,18 @@ describe('profileFit', () => {
   });
 
   it('treats remote as fitting any city and penalises another city', () => {
-    expect(profileFit(vac({ title: 'x', format: 'remote', city: 'Сочи' }), P)).toEqual({
+    expect(profileFit(vac({ title: 'x', format: 'remote', city: 'Сочи' }), P)).toStrictEqual({
       delta: 3,
       reasons: ['remote'],
     });
-    expect(profileFit(vac({ title: 'x', city: 'Сочи' }), P)).toEqual({
+    expect(profileFit(vac({ title: 'x', city: 'Сочи' }), P)).toStrictEqual({
       delta: -12,
       reasons: ['otherCity'],
     });
-    expect(profileFit(vac({ title: 'x', city: '' }), P)).toEqual({ delta: 0, reasons: [] });
-    expect(profileFit(vac({ title: 'x', city: 'Сочи' }), { ...P, cities: '' }).reasons).toEqual([
-      'city',
-    ]);
+    expect(profileFit(vac({ title: 'x', city: '' }), P)).toStrictEqual({ delta: 0, reasons: [] });
+    expect(
+      profileFit(vac({ title: 'x', city: 'Сочи' }), { ...P, cities: '' }).reasons,
+    ).toStrictEqual(['city']);
   });
 
   it('penalises a format mismatch, but hybrid accepts office and quick scores skip it', () => {
@@ -90,12 +90,12 @@ describe('profileFit', () => {
   it('looks at salary', () => {
     expect(
       profileFit(vac({ title: 'x', city: '', salaryFrom: 60_000, salaryTo: 80_000 }), P),
-    ).toEqual({ delta: -10, reasons: ['salaryLow'] });
-    expect(profileFit(vac({ title: 'x', city: '', salaryFrom: 120_000 }), P)).toEqual({
+    ).toStrictEqual({ delta: -10, reasons: ['salaryLow'] });
+    expect(profileFit(vac({ title: 'x', city: '', salaryFrom: 120_000 }), P)).toStrictEqual({
       delta: 2,
       reasons: ['salary'],
     });
-    expect(profileFit(vac({ title: 'x', city: '', salaryTo: 90_000 }), P)).toEqual({
+    expect(profileFit(vac({ title: 'x', city: '', salaryTo: 90_000 }), P)).toStrictEqual({
       delta: 0,
       reasons: [],
     });

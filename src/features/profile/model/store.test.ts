@@ -34,8 +34,8 @@ describe('employersOf', () => {
           'Альфа',
         ]),
       ),
-    ).toEqual(['Ритейл Медиа', 'Альфа']);
-    expect(employersOf(undefined)).toEqual([]);
+    ).toStrictEqual(['Ритейл Медиа', 'Альфа']);
+    expect(employersOf(undefined)).toStrictEqual([]);
   });
 });
 
@@ -54,7 +54,7 @@ describe('profile store', () => {
 
   it('falls back to the first resume', async () => {
     const { profileStore } = await load([], [resume(false, ['Бета'])]);
-    expect(profileStore.get().employers).toEqual(['Бета']);
+    expect(profileStore.get().employers).toStrictEqual(['Бета']);
   });
 
   it('moves pace from the legacy today store', async () => {
@@ -63,7 +63,7 @@ describe('profile store', () => {
       ['profile', { roles: ['Аналитик'] }],
     ]);
     expect(profileStore.get()).toMatchObject({ pace: 'hard', roles: ['Аналитик'] });
-    expect(storage.readStored('today', null)).toEqual({ other: 1 });
+    expect(storage.readStored('today', null)).toStrictEqual({ other: 1 });
     expect(storage.readStored<{ pace: string }>('profile', { pace: '' }).pace).toBe('hard');
   });
 

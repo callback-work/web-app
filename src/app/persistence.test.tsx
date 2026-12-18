@@ -50,7 +50,7 @@ describe('local-first persistence', () => {
     expect(screen.getByText('Хорошо бы')).toBeInTheDocument();
     const fresh = await import('@/shared/api/db');
     expect(fresh.db).not.toBe(db);
-    expect(fresh.db.applications.map((a) => a.id)).toEqual(['a1']);
+    expect(fresh.db.applications.map((a) => a.id)).toStrictEqual(['a1']);
     expect(window.localStorage.getItem('callback:theme')).toBe('"dark"');
     view.unmount();
 

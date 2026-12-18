@@ -123,7 +123,7 @@ describe('sample space', () => {
       screen.findByRole('heading', { name: 'С чего начнём?' }),
     ).resolves.toBeInTheDocument();
     ({ db } = await import('@/shared/api/db'));
-    expect(db.applications).toEqual([]);
+    expect(db.applications).toStrictEqual([]);
     expect(screen.queryByText('Это пример. Данные вымышленные')).not.toBeInTheDocument();
     await waitFor(async () =>
       expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('callback-sample'),

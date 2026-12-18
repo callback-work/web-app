@@ -15,7 +15,7 @@ describe('CompetitionCard', () => {
       .getAllByRole('table')
       .find((t) => within(t).queryByRole('columnheader', { name: 'Резюме на вакансию' }))!;
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.map((r) => within(r).getByRole('rowheader').textContent)).toEqual([
+    expect(rows.map((r) => within(r).getByRole('rowheader').textContent)).toStrictEqual([
       'Аналитик данных',
       'Аналитик данных',
       'Продуктовый аналитик',

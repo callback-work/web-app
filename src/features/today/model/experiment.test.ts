@@ -64,7 +64,7 @@ describe('experiment store', () => {
   it('starts, extends and ends an experiment', () => {
     const { result } = renderHook(() => ({ cur: useExperiment(), past: usePastExperiments() }));
     act(() => startExperiment('gap', 'SQL'));
-    expect(result.current.cur).toEqual({
+    expect(result.current.cur).toStrictEqual({
       kind: 'closeGap',
       diag: 'gap',
       skill: 'SQL',
@@ -139,10 +139,10 @@ describe('rate', () => {
   ];
 
   it('measures the share for each diagnosis', () => {
-    expect(rate('unseen', apps)).toEqual({ n: 4, of: 5 });
-    expect(rate('noInvite', apps)).toEqual({ n: 3, of: 4 });
-    expect(rate('afterInterview', apps)).toEqual({ n: 1, of: 2 });
-    expect(rate('gap', apps)).toEqual({ n: 0, of: 0 });
+    expect(rate('unseen', apps)).toStrictEqual({ n: 4, of: 5 });
+    expect(rate('noInvite', apps)).toStrictEqual({ n: 3, of: 4 });
+    expect(rate('afterInterview', apps)).toStrictEqual({ n: 1, of: 2 });
+    expect(rate('gap', apps)).toStrictEqual({ n: 0, of: 0 });
   });
 });
 
@@ -161,13 +161,16 @@ describe('adherence', () => {
       app('before', -1, [], { vacancyId: 'v1' }),
       app('after', 8, [], { vacancyId: 'v1' }),
     ];
-    expect(adherence(exp(), apps, { sessions, vacancies, debriefs: [] })).toEqual({ n: 1, of: 3 });
-    expect(adherence(exp({ kind: 'topFit' }), apps, { sessions, vacancies, debriefs: [] })).toEqual(
-      { n: 1, of: 3 },
-    );
+    expect(adherence(exp(), apps, { sessions, vacancies, debriefs: [] })).toStrictEqual({
+      n: 1,
+      of: 3,
+    });
+    expect(
+      adherence(exp({ kind: 'topFit' }), apps, { sessions, vacancies, debriefs: [] }),
+    ).toStrictEqual({ n: 1, of: 3 });
     expect(
       adherence(exp({ kind: 'closeGap' }), apps, { sessions, vacancies, debriefs: [] }),
-    ).toEqual({ n: 0, of: 0 });
+    ).toStrictEqual({ n: 0, of: 0 });
   });
 
   it('counts past interviews with a debrief', () => {
@@ -179,7 +182,9 @@ describe('adherence', () => {
       app('d', -9, [], { interview: { at: at(-1) } }),
     ];
     const debriefs = [{ appId: 'a' } as Debrief];
-    expect(adherence(exp({ kind: 'prepEach' }), apps, { sessions, vacancies, debriefs })).toEqual({
+    expect(
+      adherence(exp({ kind: 'prepEach' }), apps, { sessions, vacancies, debriefs }),
+    ).toStrictEqual({
       n: 1,
       of: 2,
     });
@@ -202,7 +207,7 @@ describe('outcome', () => {
 
   it('needs at least four applications during the experiment', () => {
     const o = outcome(exp(), [...before, app('d1', 1, ['viewed'])], false, end);
-    expect(o).toEqual({ before: { n: 1, of: 4 }, during: { n: 1, of: 1 }, verdict: 'few' });
+    expect(o).toStrictEqual({ before: { n: 1, of: 4 }, during: { n: 1, of: 1 }, verdict: 'few' });
   });
 
   it('compares shares before and during', () => {

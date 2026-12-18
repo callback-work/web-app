@@ -72,10 +72,10 @@ describe('SourcesSettings', () => {
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Подключено' })).not.toBeInTheDocument(),
     );
-    expect((await stored()).on).toEqual([]);
+    expect((await stored()).on).toStrictEqual([]);
     await user.click(screen.getByRole('button', { name: 'Отменить', hidden: true }));
     await expect(screen.findByRole('region', { name: 'Подключено' })).resolves.toBeInTheDocument();
-    expect((await stored()).on).toEqual(['telegram']);
+    expect((await stored()).on).toStrictEqual(['telegram']);
   });
 
   it('requires a visible login on hh.ru before choosing imports', async () => {
@@ -123,6 +123,6 @@ describe('SourcesSettings', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Дальше' }));
     await user.click(within(dialog).getByRole('button', { name: 'Подключить' }));
     await expect(screen.findByText('hh.ru подключён')).resolves.toBeInTheDocument();
-    expect((await stored()).setup.hh.imports).toEqual(['resume', 'applications']);
+    expect((await stored()).setup.hh.imports).toStrictEqual(['resume', 'applications']);
   });
 });

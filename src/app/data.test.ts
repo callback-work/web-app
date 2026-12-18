@@ -38,11 +38,11 @@ describe('openData', () => {
 
   it('opens an empty own space with no rows', async () => {
     const { db, storage } = await fresh();
-    expect(db.applications).toEqual([]);
-    expect(db.vacancies).toEqual([]);
-    expect(db.resumes).toEqual([]);
-    expect(storage.storedKeys()).toEqual([]);
-    await expect(dbNames()).resolves.toEqual(['callback']);
+    expect(db.applications).toStrictEqual([]);
+    expect(db.vacancies).toStrictEqual([]);
+    expect(db.resumes).toStrictEqual([]);
+    expect(storage.storedKeys()).toStrictEqual([]);
+    await expect(dbNames()).resolves.toStrictEqual(['callback']);
   });
 
   it('seeds the sample space into its own database', async () => {
@@ -55,11 +55,11 @@ describe('openData', () => {
     expect(storage.readStored<{ status: string }>('mail', { status: 'none' }).status).toBe(
       'connected',
     );
-    await expect(dbNames()).resolves.toEqual(['callback-sample']);
+    await expect(dbNames()).resolves.toStrictEqual(['callback-sample']);
     const saved = await readIdb('callback-sample', 'applications');
     expect(saved.rows).toHaveLength(db.applications.length);
     const kv = await readIdb('callback-sample', 'kv');
-    expect(kv.keys).toEqual(expect.arrayContaining(['profile', 'mail', 'outbox']));
+    expect(kv.keys).toStrictEqual(expect.arrayContaining(['profile', 'mail', 'outbox']));
   });
 
   it('makes seeded settings visible to stores loaded while seeding', async () => {
@@ -88,7 +88,7 @@ describe('openData', () => {
     await expect(dbNames()).resolves.toContain('callback-sample');
     window.localStorage.removeItem('callback:space');
     await fresh();
-    await expect(dbNames()).resolves.toEqual(['callback']);
+    await expect(dbNames()).resolves.toStrictEqual(['callback']);
   });
 
   it('keeps own data apart from the sample space', async () => {
@@ -111,7 +111,7 @@ describe('openData', () => {
     expect(sample.db.applications.some((a) => a.id === 'mine')).toBe(false);
     window.localStorage.removeItem('callback:space');
     const back = await fresh();
-    expect(back.db.applications.map((a) => a.id)).toEqual(['mine']);
+    expect(back.db.applications.map((a) => a.id)).toStrictEqual(['mine']);
   });
 
   it('migrates legacy localStorage data into IndexedDB', async () => {
@@ -137,9 +137,9 @@ describe('openData', () => {
     window.localStorage.setItem('callback:db.v1', JSON.stringify({ old: true }));
     window.localStorage.setItem('callback:broken', '{nope');
     const { db, storage } = await fresh();
-    expect(db.applications).toEqual([app]);
-    expect(db.vacancies).toEqual([]);
-    expect(storage.readStored('targets', null)).toEqual({
+    expect(db.applications).toStrictEqual([app]);
+    expect(db.vacancies).toStrictEqual([]);
+    expect(storage.readStored('targets', null)).toStrictEqual({
       list: [{ id: 't1', company: 'Яндекс' }],
     });
     expect(storage.readStored('dbVersion', 0)).toBe(3);
@@ -147,9 +147,9 @@ describe('openData', () => {
     expect(storage.storedKeys()).not.toContain('db.v1');
     expect(storage.storedKeys()).not.toContain('broken');
     const kv = await readIdb('callback', 'kv');
-    expect(kv.keys).toEqual(expect.arrayContaining(['targets', 'dbVersion']));
+    expect(kv.keys).toStrictEqual(expect.arrayContaining(['targets', 'dbVersion']));
     const apps = await readIdb('callback', 'applications');
-    expect(apps.rows).toEqual([app]);
+    expect(apps.rows).toStrictEqual([app]);
   });
 
   it('ignores legacy data once the own database has content', async () => {
@@ -159,7 +159,7 @@ describe('openData', () => {
     await new Promise((r) => setTimeout(r, 20));
     window.localStorage.setItem('callback:targets', JSON.stringify({ list: [{ id: 'old' }] }));
     const again = await fresh();
-    expect(again.storage.readStored('targets', null)).toEqual({ list: [] });
+    expect(again.storage.readStored('targets', null)).toStrictEqual({ list: [] });
   });
 
   it('falls back to an empty space when IndexedDB cannot open', async () => {
@@ -170,6 +170,6 @@ describe('openData', () => {
     const { openData } = await import('./data');
     await expect(openData()).resolves.toBeUndefined();
     const { db } = await import('@/shared/api/db');
-    expect(db.applications).toEqual([]);
+    expect(db.applications).toStrictEqual([]);
   });
 });

@@ -61,7 +61,7 @@ describe('resumesApi.parse', () => {
       skills: ['SQL'],
     });
     expect(r.id).toMatch(/^r-/);
-    expect(steps).toEqual(['read', 'contacts']);
+    expect(steps).toStrictEqual(['read', 'contacts']);
     expect(db.resumes).toHaveLength(1);
     expect(r).not.toBe(db.resumes[0]);
   });
@@ -126,9 +126,9 @@ describe('resumesApi edits', () => {
     expect(copy.id).not.toBe(r.id);
     const gone = await resumesApi.remove(r.id);
     expect(gone.id).toBe(r.id);
-    expect(db.resumes.map((x) => x.id)).toEqual([copy.id]);
+    expect(db.resumes.map((x) => x.id)).toStrictEqual([copy.id]);
     await resumesApi.restore(gone);
-    expect(db.resumes.map((x) => x.id)).toEqual([copy.id, r.id]);
+    expect(db.resumes.map((x) => x.id)).toStrictEqual([copy.id, r.id]);
   });
 
   it('fails on an unknown id and leaves other resumes alone', async () => {
@@ -136,6 +136,6 @@ describe('resumesApi edits', () => {
     await expect(codeOf(resumesApi.get('nope'))).resolves.toBe('not found');
     await expect(codeOf(resumesApi.update('nope', {}))).resolves.toBe('not found');
     await expect(codeOf(resumesApi.remove('nope'))).resolves.toBe('not found');
-    expect(db.resumes.map((x) => x.id)).toEqual([r.id]);
+    expect(db.resumes.map((x) => x.id)).toStrictEqual([r.id]);
   });
 });

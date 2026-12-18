@@ -51,7 +51,9 @@ describe('ExtensionPage', () => {
     const { user, router } = await open();
     await user.click(screen.getByRole('combobox', { name: 'Что показать' }));
     await user.click(screen.getByRole('option', { hidden: true, name: 'Это не вакансия' }));
-    await waitFor(() => expect(router.state.location.search).toEqual({ sc: 'notVacancy' }));
+    await waitFor(() =>
+      expect({ ...router.state.location.search }).toStrictEqual({ sc: 'notVacancy' }),
+    );
     await expect(within(browser()).findByText('Здесь нет вакансии')).resolves.toBeInTheDocument();
     expect(within(browser()).getByText('hh.ru/search/vacancy?text=аналитик')).toBeInTheDocument();
   });
@@ -96,7 +98,7 @@ describe('ExtensionPage', () => {
     expect(within(browser()).getByText('Резюме «Junior аналитик данных»')).toBeInTheDocument();
     await user.click(within(browser()).getByRole('button', { name: 'Отправить в Callback' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/resumes/r-main'));
-    expect(router.state.location.search).toEqual({ parsed: true });
+    expect({ ...router.state.location.search }).toStrictEqual({ parsed: true });
     await expect(screen.findByText('Резюме передано')).resolves.toBeInTheDocument();
   });
 
@@ -243,7 +245,7 @@ describe('ExtensionPage', () => {
       within(browser()).getByRole('button', { name: 'Прислать настоящее уведомление' }),
     );
     await waitFor(() =>
-      expect(sent).toEqual([
+      expect(sent).toStrictEqual([
         [
           'Приглашение на собеседование',
           { body: 'Студия Пиксель, среда в 15:00', tag: 'callback' },

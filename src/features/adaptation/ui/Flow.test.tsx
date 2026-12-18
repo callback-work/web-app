@@ -123,7 +123,7 @@ describe('adaptation flow', () => {
     await expect(screen.findByText('Правка 2 из 3')).resolves.toBeInTheDocument();
     expect(screen.getByText('Новая строка')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Вернуть как было' }));
-    expect(adaptationStore.get().sessions['v-alfa'].edits.map((e) => e.state)).toEqual([
+    expect(adaptationStore.get().sessions['v-alfa'].edits.map((e) => e.state)).toStrictEqual([
       'kept',
       'reverted',
       'pending',

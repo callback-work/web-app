@@ -113,7 +113,7 @@ describe('readByRules', () => {
   });
 
   it('returns none without a rule match', () => {
-    expect(readByRules(letter({ text: 'Просто привет' }), [])).toEqual({
+    expect(readByRules(letter({ text: 'Просто привет' }), [])).toStrictEqual({
       company: 'Ирина',
       role: '',
       status: 'none',
@@ -175,7 +175,7 @@ describe('readByModel', () => {
       [app('Альфа Лаб'), app('Старая', true)],
       'Анна',
     );
-    expect(r).toEqual({
+    expect(r).toStrictEqual({
       company: 'Альфа Лаб',
       role: 'Аналитик',
       status: 'invited',

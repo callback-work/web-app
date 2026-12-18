@@ -49,7 +49,7 @@ describe('isFresh and verdict', () => {
   });
 
   it('turns a score into a verdict', () => {
-    expect([verdict(90), verdict(75), verdict(74), verdict(60), verdict(59)]).toEqual([
+    expect([verdict(90), verdict(75), verdict(74), verdict(60), verdict(59)]).toStrictEqual([
       'high',
       'high',
       'mid',
@@ -71,7 +71,7 @@ describe('filterVacancies', () => {
   ];
 
   it('sorts open ones by rank and closed last, hiding applied', () => {
-    expect(filterVacancies(list, 'fresh', []).map((v) => v.id)).toEqual([
+    expect(filterVacancies(list, 'fresh', []).map((v) => v.id)).toStrictEqual([
       'stop',
       'top',
       'saved',
@@ -81,17 +81,22 @@ describe('filterVacancies', () => {
   });
 
   it('hides stop-listed vacancies for a profile, unless already applied', () => {
-    expect(filterVacancies(list, 'fresh', [], P).map((v) => v.id)).toEqual([
+    expect(filterVacancies(list, 'fresh', [], P).map((v) => v.id)).toStrictEqual([
       'top',
       'saved',
       'low',
       'closed',
     ]);
-    expect(filterVacancies(list, 'saved', [], P).map((v) => v.id)).toEqual(['applied', 'saved']);
+    expect(filterVacancies(list, 'saved', [], P).map((v) => v.id)).toStrictEqual([
+      'applied',
+      'saved',
+    ]);
   });
 
   it('shows vacancies with a session in preparation', () => {
-    expect(filterVacancies(list, 'prep', ['low', 'applied']).map((v) => v.id)).toEqual(['low']);
+    expect(filterVacancies(list, 'prep', ['low', 'applied']).map((v) => v.id)).toStrictEqual([
+      'low',
+    ]);
   });
 });
 
@@ -107,8 +112,8 @@ describe('freshPicks', () => {
       vac('stop', { score: 99, title: 'Казино аналитик' }),
       vac('c', { score: 60 }),
     ];
-    expect(freshPicks(list, P).map((v) => v.id)).toEqual(['b', 'a', 'c']);
-    expect(freshPicks(list, P, 1).map((v) => v.id)).toEqual(['b']);
+    expect(freshPicks(list, P).map((v) => v.id)).toStrictEqual(['b', 'a', 'c']);
+    expect(freshPicks(list, P, 1).map((v) => v.id)).toStrictEqual(['b']);
   });
 });
 

@@ -26,26 +26,26 @@ describe('createStore', () => {
     const off = s.subscribe(l);
     s.set({ n: 2 });
     s.set((p) => ({ n: p.n + 1 }));
-    expect(s.get()).toEqual({ n: 3 });
+    expect(s.get()).toStrictEqual({ n: 3 });
     expect(l).toHaveBeenCalledTimes(2);
     off();
     s.set({ n: 4 });
     expect(l).toHaveBeenCalledTimes(2);
-    expect(m.storedKeys()).toEqual([]);
+    expect(m.storedKeys()).toStrictEqual([]);
   });
 
   it('merges saved state over the initial value', async () => {
     const m = await load();
     m.fillStored(new Map([['prefs', { b: 5 }]]));
     const s = m.createStore({ a: 1, b: 2 }, 'prefs');
-    expect(s.get()).toEqual({ a: 1, b: 5 });
+    expect(s.get()).toStrictEqual({ a: 1, b: 5 });
   });
 
   it('persists every set', async () => {
     const m = await load();
     const s = m.createStore({ a: 1 }, 'prefs');
     s.set({ a: 9 });
-    expect(m.readStored('prefs', null)).toEqual({ a: 9 });
+    expect(m.readStored('prefs', null)).toStrictEqual({ a: 9 });
   });
 
   it('picks up changes made in another tab', async () => {
@@ -57,11 +57,11 @@ describe('createStore', () => {
     others.push(p);
     p.postMessage({ type: 'kv', space: 'own', key: 'prefs', value: { b: 7 } });
     await tick();
-    expect(s.get()).toEqual({ a: 1, b: 7 });
+    expect(s.get()).toStrictEqual({ a: 1, b: 7 });
     expect(l).toHaveBeenCalledOnce();
     p.postMessage({ type: 'kv', space: 'own', key: 'prefs', value: undefined });
     await tick();
-    expect(s.get()).toEqual({ a: 1, b: 1 });
+    expect(s.get()).toStrictEqual({ a: 1, b: 1 });
   });
 });
 

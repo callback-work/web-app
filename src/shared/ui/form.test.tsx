@@ -310,9 +310,9 @@ describe('RadioRows and CheckRows', () => {
     );
     expect(screen.getByRole('group', { name: 'Что импортировать' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: /Отклики/ }));
-    expect(value()).toEqual(['a', 'b']);
+    expect(value()).toStrictEqual(['a', 'b']);
     await userEvent.click(screen.getByRole('checkbox', { name: /Резюме/ }));
-    expect(value()).toEqual(['b']);
+    expect(value()).toStrictEqual(['b']);
   });
 });
 
@@ -324,9 +324,9 @@ describe('Chips', () => {
       </Controlled>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'А' }));
-    expect(value()).toEqual(['А', 'В']);
+    expect(value()).toStrictEqual(['А', 'В']);
     await userEvent.click(screen.getByRole('button', { name: 'В' }));
-    expect(value()).toEqual(['А']);
+    expect(value()).toStrictEqual(['А']);
   });
 });
 

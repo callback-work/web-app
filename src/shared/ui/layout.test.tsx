@@ -225,10 +225,10 @@ describe('progress', () => {
       <ProgressSteps steps={['Один', 'Два', 'Три']} current={1} />,
     );
     const states = () => [...container.querySelectorAll('li')].map((li) => li.dataset.state);
-    expect(states()).toEqual(['done', 'now', 'later']);
+    expect(states()).toStrictEqual(['done', 'now', 'later']);
     expect(screen.getByText('Два').closest('li')).toHaveAttribute('aria-current', 'step');
     rerender(<ProgressSteps steps={['Один', 'Два', 'Три']} current={1} failed />);
-    expect(states()).toEqual(['done', 'failed', 'later']);
+    expect(states()).toStrictEqual(['done', 'failed', 'later']);
   });
 
   it('stepper is a labelled navigation', () => {

@@ -14,7 +14,7 @@ beforeEach(() => {
 describe('onboarding store', () => {
   it('starts without consent and with the extension tip shown', async () => {
     const { onboardingStore } = await load();
-    expect(onboardingStore.get()).toEqual({ consent: false, extTip: 'show' });
+    expect(onboardingStore.get()).toStrictEqual({ consent: false, extTip: 'show' });
   });
 
   it('gives consent and asks for persistent storage', async () => {

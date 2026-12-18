@@ -10,7 +10,7 @@ describe('checkHonesty rules', () => {
       'Писал запросы к базе',
       '  ',
     ]);
-    expect(found).toEqual([
+    expect(found).toStrictEqual([
       {
         line: 'Увеличил конверсию на 15% за 3 месяца',
         hits: [
@@ -34,12 +34,14 @@ describe('checkHonesty rules', () => {
       checkHonesty(['Сэкономил 2 млн', 'Ускорил отчёт в 3 раза', 'Выручка 500 тыс. руб']).flatMap(
         (f) => f.hits.filter((h) => h.kind === 'number').map((h) => h.word),
       ),
-    ).toEqual(['2 млн', '3 раза', '500 тыс']);
+    ).toStrictEqual(['2 млн', '3 раза', '500 тыс']);
   });
 
   it('marks skills that no line names as unchecked without a model', () => {
     const found = checkHonesty(['Собирал отчёты в Power BI'], ['Power BI', 'Tableau']);
-    expect(found).toEqual([{ line: 'Tableau', hits: [{ word: 'Tableau', kind: 'unchecked' }] }]);
+    expect(found).toStrictEqual([
+      { line: 'Tableau', hits: [{ word: 'Tableau', kind: 'unchecked' }] },
+    ]);
   });
 
   it('uses context lines and aliases to find skills', () => {
@@ -49,11 +51,11 @@ describe('checkHonesty rules', () => {
         ['JavaScript', 'PostgreSQL', 'Kubernetes'],
         ['Деплой в k8s, база postgres'],
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it('skips skills while proofs are pending', () => {
-    expect(checkHonesty(['Работал'], ['Tableau'], [], 'pending')).toEqual([]);
+    expect(checkHonesty(['Работал'], ['Tableau'], [], 'pending')).toStrictEqual([]);
   });
 
   it('turns model proofs into findings', () => {
@@ -62,7 +64,7 @@ describe('checkHonesty rules', () => {
       Vitest: { status: 'none' },
       Docker: { status: 'shown', line: 'Собрал образ' },
     });
-    expect(found).toEqual([
+    expect(found).toStrictEqual([
       { line: 'Jest', hits: [{ word: 'Jest', kind: 'vague', where: 'Настроил тесты' }] },
       { line: 'Vitest', hits: [{ word: 'Vitest', kind: 'skill' }] },
     ]);
@@ -87,17 +89,17 @@ describe('unnamed', () => {
         'Go',
         ' ',
       ]),
-    ).toEqual(['Go']);
+    ).toStrictEqual(['Go']);
   });
 
   it('accepts implied skills', () => {
-    expect(unnamed(['Верстал лендинги'], ['HTML', 'CSS'])).toEqual([]);
-    expect(unnamed(['Разрабатывал интерфейсы на React'], ['JavaScript', 'Git'])).toEqual([]);
-    expect(unnamed(['Продавал'], ['HTML', 'Git'])).toEqual(['HTML', 'Git']);
+    expect(unnamed(['Верстал лендинги'], ['HTML', 'CSS'])).toStrictEqual([]);
+    expect(unnamed(['Разрабатывал интерфейсы на React'], ['JavaScript', 'Git'])).toStrictEqual([]);
+    expect(unnamed(['Продавал'], ['HTML', 'Git'])).toStrictEqual(['HTML', 'Git']);
   });
 
   it('does not match inside other words', () => {
-    expect(unnamed(['Golang-like код'], ['R'])).toEqual(['R']);
+    expect(unnamed(['Golang-like код'], ['R'])).toStrictEqual(['R']);
   });
 });
 
@@ -120,7 +122,7 @@ describe('proofLines', () => {
           { title: 'Дашборд', role: 'Автор', text: 'Power BI', bullets: ['Собрал модель'] },
         ],
       }),
-    ).toEqual([
+    ).toStrictEqual([
       'Аналитик',
       'Стажёр, Альфа',
       'Банк',
@@ -134,7 +136,7 @@ describe('proofLines', () => {
 describe('checkText', () => {
   it('reads skills from a skills line and checks the rest', () => {
     const found = checkText('Руководил отделом\nСчитал отчёты в Excel\nНавыки: Excel; SQL, Python');
-    expect(found.map((f) => [f.line, f.hits[0].kind])).toEqual([
+    expect(found.map((f) => [f.line, f.hits[0].kind])).toStrictEqual([
       ['Руководил отделом', 'verb'],
       ['SQL', 'unchecked'],
       ['Python', 'unchecked'],
@@ -142,6 +144,6 @@ describe('checkText', () => {
   });
 
   it('returns nothing for clean text', () => {
-    expect(checkText('Писал запросы\nSkills: ')).toEqual([]);
+    expect(checkText('Писал запросы\nSkills: ')).toStrictEqual([]);
   });
 });

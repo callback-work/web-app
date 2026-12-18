@@ -115,13 +115,13 @@ describe('toast', () => {
   it('picks timeouts by tone and action', () => {
     const add = vi.spyOn(toastQueue, 'add');
     toast('Ошибка', { tone: 'error' });
-    expect(add.mock.lastCall![1]).toEqual({ timeout: undefined });
+    expect(add.mock.lastCall![1]).toStrictEqual({ timeout: undefined });
     toast('Ждём', { tone: 'loading' });
-    expect(add.mock.lastCall![1]).toEqual({ timeout: undefined });
+    expect(add.mock.lastCall![1]).toStrictEqual({ timeout: undefined });
     toast('С кнопкой', { action: { label: 'Отменить', onClick: () => {} } });
-    expect(add.mock.lastCall![1]).toEqual({ timeout: 8000 });
+    expect(add.mock.lastCall![1]).toStrictEqual({ timeout: 8000 });
     toast('Своё время', { timeout: 100 });
-    expect(add.mock.lastCall![1]).toEqual({ timeout: 100 });
+    expect(add.mock.lastCall![1]).toStrictEqual({ timeout: 100 });
   });
 
   it('shows toasts in the region and runs actions', async () => {

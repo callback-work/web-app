@@ -21,7 +21,7 @@ describe('initI18n', () => {
     expect(document.documentElement.lang).toBe('ru');
     expect(i.t('hi')).toBe('Привет');
     expect(i.t('demo:title')).toBe('Демо');
-    expect(m.LOCALES).toEqual(['ru', 'en']);
+    expect(m.LOCALES).toStrictEqual(['ru', 'en']);
   });
 
   it('uses the saved locale and falls back to russian for missing keys', async () => {

@@ -35,7 +35,7 @@ describe('logSend', () => {
         vars: { company: 'Альфа' },
       }),
     );
-    expect(result.current.map((e) => e.id).slice(1)).toEqual(['fresh']);
+    expect(result.current.map((e) => e.id).slice(1)).toStrictEqual(['fresh']);
     expect(result.current[0]).toMatchObject({
       kind: 'analyze',
       at: NOW.toISOString(),
@@ -54,7 +54,7 @@ describe('anonymize', () => {
       'Иван Петров',
     );
     expect(r.text).toBe('Пишите на [почта] или [телефон], [ссылка]. [имя]');
-    expect(r.removed).toEqual(['email', 'phone', 'links', 'name']);
+    expect(r.removed).toStrictEqual(['email', 'phone', 'links', 'name']);
   });
 
   it('handles other phone and link formats', () => {
@@ -65,7 +65,7 @@ describe('anonymize', () => {
   });
 
   it('keeps text without personal data and ignores short name parts', () => {
-    expect(anonymize('Опыт SQL три года', 'Ли Ян')).toEqual({
+    expect(anonymize('Опыт SQL три года', 'Ли Ян')).toStrictEqual({
       text: 'Опыт SQL три года',
       removed: [],
     });
@@ -98,12 +98,16 @@ describe('modelTarget', () => {
         },
       ],
     });
-    expect(modelTarget('analyze')).toEqual({
+    expect(modelTarget('analyze')).toStrictEqual({
       name: 'Anthropic',
       model: 'Claude Haiku',
       via: 'key',
     });
-    expect(modelTarget('adapt')).toEqual({ name: 'Anthropic', model: 'Claude Sonnet', via: 'key' });
+    expect(modelTarget('adapt')).toStrictEqual({
+      name: 'Anthropic',
+      model: 'Claude Sonnet',
+      via: 'key',
+    });
   });
 
   it('falls back to the raw model id', () => {
@@ -111,6 +115,10 @@ describe('modelTarget', () => {
       keys: [{ id: 'k1', provider: 'openai', masked: '', status: 'ok', models: [] }],
       tasks: { mail: 'key:k1:gpt-x:latest' },
     });
-    expect(modelTarget('mail')).toEqual({ name: 'OpenAI', model: 'gpt-x:latest', via: 'key' });
+    expect(modelTarget('mail')).toStrictEqual({
+      name: 'OpenAI',
+      model: 'gpt-x:latest',
+      via: 'key',
+    });
   });
 });

@@ -36,7 +36,7 @@ const sentOn = (id: string, d: number, vacancyId?: string) =>
 
 describe('advise', () => {
   it('returns nothing for a fresh account early in the week', () => {
-    expect(advise([], [], 'normal', MON)).toEqual([]);
+    expect(advise([], [], 'normal', MON)).toStrictEqual([]);
   });
 
   it('warns about overload alone when three interviews are near', () => {
@@ -50,7 +50,7 @@ describe('advise', () => {
       iv('far', 30),
       app({ id: 'gone', archived: true, interview: { at: at(19) } }),
     ];
-    expect(advise(apps, [], 'normal', FRI)).toEqual([{ kind: 'overload', interviews: 3 }]);
+    expect(advise(apps, [], 'normal', FRI)).toStrictEqual([{ kind: 'overload', interviews: 3 }]);
   });
 
   it('notices a stall after a quiet week', () => {

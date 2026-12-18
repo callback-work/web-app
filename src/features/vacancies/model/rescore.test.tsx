@@ -108,7 +108,7 @@ describe('useRescoreAll', () => {
         .filter((v) => !v.quick)
         .map((v) => v.id)
         .sort(),
-    ).toEqual(['done', 'v1', 'v2']);
+    ).toStrictEqual(['done', 'v1', 'v2']);
     expect(db.vacancies.find((v) => v.id === 'v1')?.score).toBe(100);
   }, 10_000);
 

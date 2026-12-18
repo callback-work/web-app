@@ -50,7 +50,7 @@ describe('close and reopen search', () => {
     });
     act(() => result.current.close.mutate({ note: 'Завершён', company: 'Acme' }));
     await waitFor(() => expect(result.current.done).toBeDefined());
-    expect(result.current.done).toEqual({
+    expect(result.current.done).toStrictEqual({
       at: NOW.toISOString(),
       company: 'Acme',
       archived: ['a', 'b'],
@@ -68,7 +68,7 @@ describe('close and reopen search', () => {
     });
     act(() => result.current.reopen.mutate({ restore: true }));
     await waitFor(() => expect(result.current.done).toBeUndefined());
-    expect(db.applications.map((a) => a.archived)).toEqual([false, true]);
+    expect(db.applications.map((a) => a.archived)).toStrictEqual([false, true]);
   });
 
   it('reopens without restoring', async () => {

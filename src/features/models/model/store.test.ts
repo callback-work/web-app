@@ -58,7 +58,7 @@ describe('checkKey', () => {
       'fetch',
       vi.fn(async () => json({ data: [{ id: 'gpt-5' }] })),
     );
-    await expect(checkKey('openai', '  sk-test-0000  ')).resolves.toEqual({
+    await expect(checkKey('openai', '  sk-test-0000  ')).resolves.toStrictEqual({
       masked: 'sk-test-…0000',
       models: [{ id: 'gpt-5', name: 'gpt-5' }],
     });
@@ -145,7 +145,7 @@ describe('saveKey and removeKey', () => {
     expect(k).toMatchObject({ provider: 'openai', masked: 'sk-…0000', status: 'ok' });
     expect(k.id).toMatch(/^openai-/);
     await expect(readSecret(k.id)).resolves.toBe('sk-test-0000');
-    expect(s.fallback).toEqual([`key:${k.id}`]);
+    expect(s.fallback).toStrictEqual([`key:${k.id}`]);
     expect(s.tasks.adapt).toBe(`key:${k.id}:gpt-5`);
     expect(s.mode).toBe('keys');
   });
@@ -159,8 +159,8 @@ describe('saveKey and removeKey', () => {
     expect(s.keys).toHaveLength(1);
     expect(s.keys[0].id).not.toBe(old);
     expect(hasSecret(old)).toBe(false);
-    expect(s.tasks).toEqual({});
-    expect(s.fallback).toEqual([`key:${s.keys[0].id}`]);
+    expect(s.tasks).toStrictEqual({});
+    expect(s.fallback).toStrictEqual([`key:${s.keys[0].id}`]);
   });
 
   it('adds a spare key to the end without switching mode', async () => {
@@ -168,7 +168,7 @@ describe('saveKey and removeKey', () => {
     await saveKey('google', 'AIza-test-0000', 'AIza…0000', [], 'limit', false);
     const s = modelsStore.get();
     expect(s.mode).toBe('local');
-    expect(s.fallback).toEqual(['local', `key:${s.keys[0].id}`]);
+    expect(s.fallback).toStrictEqual(['local', `key:${s.keys[0].id}`]);
   });
 
   it('removes a key, its secret, fallback and tasks', async () => {
@@ -233,10 +233,10 @@ describe('local model', () => {
   it('lists Ollama models from /api/tags', async () => {
     const fetch = vi.fn(async () => json({ models: [{ name: 'llama3.1:8b', size: 4.9e9 }] }));
     vi.stubGlobal('fetch', fetch);
-    await expect(findLocalModels('http://localhost:11434/')).resolves.toEqual([
+    await expect(findLocalModels('http://localhost:11434/')).resolves.toStrictEqual([
       { name: 'llama3.1:8b', size: 4.9e9 },
     ]);
-    expect(fetch.mock.calls[0]).toEqual([
+    expect(fetch.mock.calls[0]).toStrictEqual([
       'http://localhost:11434/api/tags',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     ]);
@@ -250,7 +250,7 @@ describe('local model', () => {
         .mockResolvedValueOnce(json({}))
         .mockResolvedValueOnce(new Response('', { status: 500 })),
     );
-    await expect(findLocalModels('http://localhost:11434')).resolves.toEqual([]);
+    await expect(findLocalModels('http://localhost:11434')).resolves.toStrictEqual([]);
     await expect(findLocalModels('http://localhost:11434')).rejects.toThrow('bad status');
   });
 
@@ -312,7 +312,7 @@ describe('small setters', () => {
     modelsStore.set({ ...EMPTY, fallback: ['a', 'b', 'c'] });
     moveUp('c');
     moveUp('a');
-    expect(modelsStore.get().fallback).toEqual(['a', 'c', 'b']);
+    expect(modelsStore.get().fallback).toStrictEqual(['a', 'c', 'b']);
     setAutoSwitch(true);
     expect(modelsStore.get().autoSwitch).toBe(true);
   });
@@ -326,7 +326,7 @@ describe('small setters', () => {
       statusOf('limit'),
       statusOf('server'),
       statusOf('timeout'),
-    ]).toEqual(['invalid', 'limit', null, null]);
+    ]).toStrictEqual(['invalid', 'limit', null, null]);
   });
 });
 

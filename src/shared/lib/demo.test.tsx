@@ -11,8 +11,8 @@ const load = async () => {
 describe('demo store', () => {
   it('starts with defaults', async () => {
     const m = await load();
-    expect(m.demoStore.get()).toEqual(m.DEMO_DEFAULTS);
-    expect(m.DEMO_DEFAULTS).toEqual({
+    expect(m.demoStore.get()).toStrictEqual(m.DEMO_DEFAULTS);
+    expect(m.DEMO_DEFAULTS).toStrictEqual({
       screen: 'normal',
       plan: 'pro',
       extension: false,
@@ -24,7 +24,7 @@ describe('demo store', () => {
     const m = await load();
     m.setDemo({ screen: 'empty' });
     m.setDemo({ plan: 'free' });
-    expect(m.demoStore.get()).toEqual({ ...m.DEMO_DEFAULTS, screen: 'empty', plan: 'free' });
+    expect(m.demoStore.get()).toStrictEqual({ ...m.DEMO_DEFAULTS, screen: 'empty', plan: 'free' });
     expect(m.readStored('demo', null)).toMatchObject({ screen: 'empty', plan: 'free' });
   });
 
@@ -33,7 +33,7 @@ describe('demo store', () => {
     const storage = await import('./storage');
     storage.fillStored(new Map([['demo', { plan: 'free' }]]));
     const demo = await import('./demo');
-    expect(demo.demoStore.get()).toEqual({ ...demo.DEMO_DEFAULTS, plan: 'free' });
+    expect(demo.demoStore.get()).toStrictEqual({ ...demo.DEMO_DEFAULTS, plan: 'free' });
   });
 
   it('useDemo selects and rerenders', async () => {

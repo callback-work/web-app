@@ -53,7 +53,7 @@ describe('listModels', () => {
     const fn = mockFetch(
       json({ data: [{ id: 'claude-x', display_name: 'Claude X' }, { id: 'claude-y' }] }),
     );
-    await expect(listModels('anthropic', 'sk-ant-test-0000')).resolves.toEqual([
+    await expect(listModels('anthropic', 'sk-ant-test-0000')).resolves.toStrictEqual([
       { id: 'claude-x', name: 'Claude X' },
       { id: 'claude-y', name: 'claude-y' },
     ]);
@@ -80,7 +80,7 @@ describe('listModels', () => {
         ],
       }),
     );
-    await expect(listModels('google', 'AIza-test')).resolves.toEqual([
+    await expect(listModels('google', 'AIza-test')).resolves.toStrictEqual([
       { id: 'gemini-2.5-flash', name: 'Gemini Flash' },
     ]);
     expect(fn.mock.calls[0][0]).toBe(
@@ -91,7 +91,7 @@ describe('listModels', () => {
 
   it('handles an empty Google list', async () => {
     mockFetch(json({}));
-    await expect(listModels('google', 'AIza-test')).resolves.toEqual([]);
+    await expect(listModels('google', 'AIza-test')).resolves.toStrictEqual([]);
   });
 
   it('filters and sorts OpenAI chat models', async () => {
@@ -107,7 +107,7 @@ describe('listModels', () => {
         ],
       }),
     );
-    expect((await listModels('openai', 'sk-test-0000')).map((m) => m.id)).toEqual([
+    expect((await listModels('openai', 'sk-test-0000')).map((m) => m.id)).toStrictEqual([
       'o3',
       'gpt-5',
       'gpt-4o',
@@ -120,7 +120,7 @@ describe('listModels', () => {
     const fn = mockFetch(
       json({ data: [{ id: 'grok-4' }, { id: 'grok-2-image' }, { id: 'other' }] }),
     );
-    await expect(listModels('xai', 'xai-test')).resolves.toEqual([
+    await expect(listModels('xai', 'xai-test')).resolves.toStrictEqual([
       { id: 'grok-4', name: 'grok-4' },
     ]);
     expect(fn.mock.calls[0][0]).toBe('https://api.x.ai/v1/models');
@@ -167,7 +167,9 @@ describe('complete', () => {
   it('returns the tool input from Anthropic when a schema is given', async () => {
     const fn = mockFetch(json({ content: [{ type: 'tool_use', input: { ok: true } }] }));
     const schema = { type: 'object' };
-    await expect(complete('anthropic', 'sk-ant', call({ schema }))).resolves.toEqual({ ok: true });
+    await expect(complete('anthropic', 'sk-ant', call({ schema }))).resolves.toStrictEqual({
+      ok: true,
+    });
     expect(fn.mock.calls[0][0]).toBe('https://api.anthropic.com/v1/messages');
     expect(body(fn)).toMatchObject({
       model: 'm1',
@@ -205,7 +207,7 @@ describe('complete', () => {
     await expect(complete('anthropic', 'k', call({ onText: (s) => seen.push(s) }))).resolves.toBe(
       'Hi there',
     );
-    expect(seen).toEqual(['Hi', 'Hi there']);
+    expect(seen).toStrictEqual(['Hi', 'Hi there']);
   });
 
   it('fails the stream on an error event', async () => {
@@ -229,7 +231,7 @@ describe('complete', () => {
     );
     const b = body(fn);
     expect(b.systemInstruction.parts[0].text).toContain('Ответь только JSON');
-    expect(b.generationConfig).toEqual({
+    expect(b.generationConfig).toStrictEqual({
       maxOutputTokens: 100,
       responseMimeType: 'application/json',
     });
@@ -330,6 +332,6 @@ describe('completeLocal', () => {
     await expect(
       completeLocal('http://localhost:11434', call({ onText: (s) => seen.push(s) })),
     ).resolves.toBe('ab');
-    expect(seen).toEqual(['a', 'ab']);
+    expect(seen).toStrictEqual(['a', 'ab']);
   });
 });

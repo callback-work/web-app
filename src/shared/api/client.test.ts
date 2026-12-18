@@ -20,7 +20,7 @@ describe('query', () => {
   it('returns a deep copy of the loaded data', async () => {
     const src = { list: [{ id: 1 }] };
     const got = await query(() => src);
-    expect(got).toEqual(src);
+    expect(got).toStrictEqual(src);
     got.list.push({ id: 2 });
     expect(src.list).toHaveLength(1);
   });
@@ -32,8 +32,8 @@ describe('query', () => {
 
   it('returns the empty variant on the empty screen', async () => {
     setDemo({ screen: 'empty' });
-    await expect(query(() => [1, 2], { empty: () => [] })).resolves.toEqual([]);
-    await expect(query(() => [1, 2])).resolves.toEqual([1, 2]);
+    await expect(query(() => [1, 2], { empty: () => [] })).resolves.toStrictEqual([]);
+    await expect(query(() => [1, 2])).resolves.toStrictEqual([1, 2]);
   });
 
   it('never settles on the loading screen', async () => {
@@ -57,7 +57,7 @@ describe('mutate', () => {
     const src = { a: [1] };
     const got = await mutate(() => src);
     got.a.push(2);
-    expect(src.a).toEqual([1]);
+    expect(src.a).toStrictEqual([1]);
   });
 
   it('fails offline unless allowed', async () => {

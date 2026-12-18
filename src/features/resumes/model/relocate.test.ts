@@ -85,7 +85,7 @@ describe('period and pages', () => {
   });
 
   it('counts pages and knows the country formats', () => {
-    expect([pagesOf(0), pagesOf(46), pagesOf(47), pagesOf(93)]).toEqual([1, 1, 2, 3]);
+    expect([pagesOf(0), pagesOf(46), pagesOf(47), pagesOf(93)]).toStrictEqual([1, 1, 2, 3]);
     expect(FORMAT.us).toMatchObject({ pages: 1, paper: 'Letter', langs: ['en'] });
     expect(FORMAT.de).toMatchObject({ signature: true, dates: 'numeric', langs: ['de', 'en'] });
   });
@@ -110,8 +110,11 @@ describe('relocate settings', () => {
     const { result } = renderHook(() => useRelocate('c'));
     act(() => editLine('c', 'en', 'role', 'Data Analyst'));
     act(() => editLine('c', 'de', 'role', 'Datenanalyst'));
-    expect(result.current.edits).toEqual({ 'en:role': 'Data Analyst', 'de:role': 'Datenanalyst' });
+    expect(result.current.edits).toStrictEqual({
+      'en:role': 'Data Analyst',
+      'de:role': 'Datenanalyst',
+    });
     act(() => editLine('c', 'en', 'role', undefined));
-    expect(result.current.edits).toEqual({ 'de:role': 'Datenanalyst' });
+    expect(result.current.edits).toStrictEqual({ 'de:role': 'Datenanalyst' });
   });
 });

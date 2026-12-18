@@ -79,7 +79,7 @@ describe('StatsPage', () => {
           .filter(Boolean)
           .join(':'),
       );
-    expect(funnel).toEqual([
+    expect(funnel).toStrictEqual([
       'Отправлен:4',
       'Просмотрен:2:50%',
       'Тестовое:1:50%',
@@ -106,7 +106,7 @@ describe('StatsPage', () => {
       within(table)
         .getAllByRole('columnheader', { hidden: true })
         .map((c) => c.textContent),
-    ).toEqual(['Неделя с', 'Отклики', 'Ответы', 'Приглашения']);
+    ).toStrictEqual(['Неделя с', 'Отклики', 'Ответы', 'Приглашения']);
     await user.click(within(card).getByRole('radio', { name: 'Ответы' }));
     expect(within(card).getByRole('radio', { name: 'Ответы' })).toBeChecked();
   });
