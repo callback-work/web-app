@@ -4,15 +4,19 @@ import { BareLayout } from './layout/BareLayout';
 import { NotFound } from './layout/NotFound';
 import { RouteAnnouncer } from './layout/RouteAnnouncer';
 import { ROUTES } from './routes';
+import { currentSpace } from '@/shared/lib/idb';
+import { db } from '@/shared/api/db';
+import { onboardingStore } from '@/features/onboarding/model/store';
 
 const anySearch = (s: Record<string, unknown>) => s;
+const firstRun = () => currentSpace() === 'own' && !onboardingStore.get().consent && !db.applications.length && !db.vacancies.length && !db.resumes.length;
 
 const root = createRootRoute({ component: () => <><Outlet /><RouteAnnouncer /></>, notFoundComponent: NotFound });
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: AppShell });
 const bare = createRoute({ getParentRoute: () => root, id: 'bare', component: BareLayout });
 const index = createRoute({
   getParentRoute: () => root, path: '/',
-  beforeLoad: () => { throw redirect({ to: '/today' }); },
+  beforeLoad: () => { throw redirect({ to: firstRun() ? '/start' : '/today' }); },
 });
 
 const children = ROUTES.map((r) => {
