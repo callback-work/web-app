@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { companyPath } from '@/features/company/model/company';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Button, Laurels, TileIcon, Card, Empty, ErrorLine, Icon, PageHeader, Skeleton, StatusLine, toast, type IconName } from '@/shared/ui';
+import { Avatar, Button, Laurels, TileIcon, Card, DotsMenu, Empty, ErrorLine, Icon, PageHeader, Skeleton, StatusLine, toast, type IconName, type MenuAction } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { query } from '@/shared/api/client';
@@ -45,14 +45,22 @@ export function VacancyPage() {
   const main = resumes.data?.find((r) => r.main) ?? resumes.data?.[0];
   // Scored against an older version of the resume: the user may want the new one counted.
   const stale = !!v && !v.quick && !!textOf(v) && !!v.scoredWith && !!main && v.scoredWith !== scoredKey(main) && !analyzing;
+  // The model may read it again on its own say-so: the rules it judges by change, a small model is wrong now and then.
+  const recheck = !!v && !v.quick && !!textOf(v) && !noResume && ready && !analyzing && !stale;
+  const skip = (x: Vacancy) => hide.mutate({ id: x.id, hidden: true }, { onSuccess: () => { toast(t('hidden', { title: x.title }), { icon: 'eyeOff' }); void navigate({ to: '/vacancies' }); } });
+  // Skipping and checking again are rarer than saving and preparing: they wait under ⋯, so the actions fit a phone's width.
+  const items: MenuAction[] = v ? [
+    ...(recheck ? [{ label: t('detail.recheck'), icon: 'refresh' as const, onSelect: () => analyze.mutate(v.id) }] : []),
+    ...(v.applicationId ? [] : [{ label: t('detail.skip'), icon: 'eyeOff' as const, onSelect: () => skip(v) }]),
+  ] : [];
 
   return (
     <div className="stack-24">
       <PageHeader back="/vacancies" title={v?.title ?? <Skeleton w={280} h={32} />} sub={v ? `${v.company} · ${placeLine(v, t, f)}` : undefined}
-        actions={v && !v.applicationId && <>
-          <Button size="md" kind="transparent" onClick={() => hide.mutate({ id: v.id, hidden: true }, { onSuccess: () => { toast(t('hidden', { title: v.title }), { icon: 'eyeOff' }); void navigate({ to: '/vacancies' }); } })}>{t('detail.skip')}</Button>
-          <Button size="md" kind="ghost" icon={v.saved ? 'check' : undefined} onClick={() => save.mutate({ id: v.id, saved: !v.saved })}>{v.saved ? t('detail.savedBtn') : t('detail.save')}</Button>
-          {!v.closed && <Button size="md" to={`/adapt/${v.id}`}>{t('prepare')}</Button>}
+        actions={v && <>
+          {!v.applicationId && <Button size="md" kind="ghost" icon={v.saved ? 'check' : undefined} onClick={() => save.mutate({ id: v.id, saved: !v.saved })}>{v.saved ? t('detail.savedBtn') : t('detail.save')}</Button>}
+          {!v.applicationId && !v.closed && <Button size="md" to={`/adapt/${v.id}`}>{t('prepare')}</Button>}
+          {items.length > 0 && <DotsMenu size="md" kind="ghost" label={t('detail.menu', { title: v.title })} items={items} />}
         </>} />
       {v?.applicationId && <StatusLine tone="info" icon="check" action={{ label: t('detail.openApp'), to: `/tracker/${v.applicationId}` }}>{t('detail.applied', { date: f.day(v.savedAt) })}</StatusLine>}
       {v?.closed && <StatusLine tone="warning" action={{ label: t('similar'), to: '/vacancies' }}>{t('tags.closed')}</StatusLine>}
