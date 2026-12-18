@@ -8,6 +8,7 @@ import type { Vacancy } from '@/shared/model/types';
 import type { TFunction } from 'i18next';
 import { useAdaptation } from '@/features/adaptation/model/store';
 import { excluded } from '../model/rank';
+import { retryRescore, stopRescore, useRescore } from '../model/rescore';
 import { filterVacancies, isFresh, useHideVacancy, useSaveVacancy, useVacancies, type VacancyFilter } from '../model/useVacancies';
 import { AddVacancyDialog } from './AddVacancyDialog';
 import { Score } from './Score';
@@ -29,6 +30,7 @@ export function VacanciesPage() {
   const sessions = useAdaptation((s) => s.sessions);
   const preparing = useMemo(() => Object.keys(sessions), [sessions]);
   const screen = useDemo((s) => s.screen);
+  const rescore = useRescore();
   const profile = useProfile((p) => p);
   const setSearch = (patch: Record<string, unknown>) => void navigate({ to: '/vacancies', search: { ...search, ...patch } as never, replace: true, resetScroll: false });
 
@@ -49,6 +51,8 @@ export function VacanciesPage() {
         </div>
       )}
       {screen === 'offline' && <StatusLine tone="warning" icon="wifi">{t('offline')}</StatusLine>}
+      {rescore?.running && <StatusLine tone="neutral" busy action={{ label: t('rescore.stop'), onClick: stopRescore }}>{t('rescore.line', { title: rescore.title, done: rescore.done, total: rescore.total })}</StatusLine>}
+      {rescore?.failed && <StatusLine tone="warning" action={{ label: t('common:retry'), onClick: retryRescore }}>{t('rescore.failed', { done: rescore.done, total: rescore.total })}</StatusLine>}
       {q.isSuccess && freshToday > 0 && filter === 'fresh' && <StatusLine tone="info" icon="mail">{t('autosearch', { n: freshToday })}</StatusLine>}
       <QueryView q={q} skeleton={<Card gap={0}><SkeletonRows n={6} /></Card>}
         empty={<Card><Empty icon="bag" title={t('empty.title')} text={t('empty.text')} actions={<>

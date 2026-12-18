@@ -64,7 +64,7 @@ export const resumesI18n: Messages = {
     base: 'Основа', baseSub: 'Основа для всех версий · обновлено {{date}}', versionFor: 'Для {{company}}', versionSub: '{{title}} · {{date}}', draft: 'черновик', applied: 'отклик отправлен',
     outdated: 'Обновить версию?', outdatedText: 'Базовое резюме изменилось после этой версии',
     open: 'Открыть', menu: { label: 'Ещё: {{title}}', copy: 'Сделать копию', pdf: 'Скачать DOCX', main: 'Сделать основой', remove: 'Удалить' },
-    copied: 'Копия создана', removed: '{{title}}: удалено', madeMain: '{{title}} теперь основа', madeMainRescore: '{{title}} теперь основное. Вакансии пересчитаны по нему',
+    copied: 'Копия создана', removed: '{{title}}: удалено', madeMain: '{{title}} теперь основа', madeMainRescore: '{{title}} теперь основное. Оценки вакансий обновляются по нему', toVacancies: 'К вакансиям',
     empty: { title: 'Здесь будут ваши резюме', text: 'Добавьте файл, текст или резюме с hh. Если резюме ещё нет, расскажите о себе своими словами.', story: 'Рассказать о себе текстом' },
     honesty: {
       title: 'О чём спросят на собеседовании', text: 'Строки, которые захотят подтвердить. Это не ошибки: просто подготовьте пример к каждой.',
@@ -199,7 +199,7 @@ export const resumesI18n: Messages = {
     base: 'Base', baseSub: 'Base for all versions · updated {{date}}', versionFor: 'For {{company}}', versionSub: '{{title}} · {{date}}', draft: 'draft', applied: 'applied',
     outdated: 'Update version?', outdatedText: 'The base resume changed after this version',
     open: 'Open', menu: { label: 'More: {{title}}', copy: 'Make a copy', pdf: 'Download DOCX', main: 'Make it the base', remove: 'Delete' },
-    copied: 'Copy created', removed: '{{title}}: deleted', madeMain: '{{title}} is now the base', madeMainRescore: '{{title}} is now the main one. Jobs are rescored against it',
+    copied: 'Copy created', removed: '{{title}}: deleted', madeMain: '{{title}} is now the base', madeMainRescore: '{{title}} is now the main one. Job scores are being updated', toVacancies: 'To jobs',
     empty: { title: 'Your resumes will appear here', text: 'Add a file, text or your hh resume. No resume yet? Tell us about yourself in your own words.', story: 'Tell about yourself' },
     honesty: {
       title: 'What the interview will ask about', text: 'Lines an interviewer will want backed up. Not mistakes: just have an example for each.',

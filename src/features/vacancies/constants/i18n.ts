@@ -37,6 +37,11 @@ export const vacanciesI18n: Messages = {
     empty: { title: 'Здесь будут вакансии', text: 'Вставьте ссылку на вакансию или настройте автопоиск hh, и свежие вакансии будут приходить сами.', paste: 'Вставить ссылку', autosearch: 'Настроить автопоиск hh' },
     filterEmpty: { title: 'В «{{name}}» пусто', text: 'Здесь появятся вакансии, когда вы их сохраните или начнёте готовить отклик.', reset: 'Показать свежие' },
     offline: 'Нет сети. Список доступен, новые вакансии придут, когда сеть вернётся.',
+    rescore: {
+      line: 'Модель пересчитывает оценки по резюме «{{title}}»: {{done}} из {{total}}. Пока — оценки по словам, со знаком ≈',
+      stop: 'Остановить', done: 'Оценки вакансий пересчитаны по резюме «{{title}}»',
+      failed: 'Модель пересчитала {{done}} из {{total}} и остановилась. У остальных — оценки по словам, со знаком ≈',
+    },
     addPop: {
       title: 'Добавить вакансию', label: 'Текст вакансии', hint: 'Скопируйте со страницы всё: название, требования, условия. Ссылки Callback научится читать вместе с расширением',
       paste: 'Вставить из буфера', parse: 'Разобрать', pasteFailed: 'Браузер не дал прочитать буфер. Вставьте сочетанием Ctrl+V.',
@@ -110,6 +115,11 @@ export const vacanciesI18n: Messages = {
     empty: { title: 'Jobs will appear here', text: 'Paste a job link or set up hh autosearch, and fresh jobs will arrive by themselves.', paste: 'Paste a link', autosearch: 'Set up hh autosearch' },
     filterEmpty: { title: '“{{name}}” is empty', text: 'Jobs appear here when you save them or start preparing an application.', reset: 'Show fresh' },
     offline: 'You’re offline. The list is available, new jobs arrive when you’re back online.',
+    rescore: {
+      line: 'The model is rescoring jobs against «{{title}}»: {{done}} of {{total}}. Meanwhile, scores by words, marked ≈',
+      stop: 'Stop', done: 'Job scores are updated for «{{title}}»',
+      failed: 'The model rescored {{done}} of {{total}} and stopped. The rest have scores by words, marked ≈',
+    },
     addPop: {
       title: 'Add a job', label: 'Job text', hint: 'Copy everything from the page: title, requirements, terms. Callback will read links with the extension',
       paste: 'Paste from clipboard', parse: 'Analyse', pasteFailed: 'The browser didn’t allow reading the clipboard. Paste with Ctrl+V.',

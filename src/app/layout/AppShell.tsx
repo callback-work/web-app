@@ -9,6 +9,7 @@ import { CommandPalette } from '@/features/search';
 import { useTabBadge } from '@/features/notifications';
 import { SampleBar } from '@/features/onboarding';
 import { useMail } from '@/features/mail';
+import { useRescoreAll } from '@/features/vacancies/model/rescore';
 import { DemoPanel } from '../demo/DemoPanel';
 import { Sidebar } from './Sidebar';
 import { BottomDock } from './BottomDock';
@@ -58,6 +59,7 @@ function GlobalLines() {
   const online = useOnline();
   const demo = useDemo();
   const mail = useMail((s) => s.status);
+  useRescoreAll();
   const offline = !online || demo.screen === 'offline';
   return (
     <>

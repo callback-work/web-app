@@ -47,7 +47,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   const mainTitle = all.find((x) => x.main && x.id !== r.id)?.title;
   const makeMain = () => {
     all.forEach((x) => x.main && x.id !== r.id && update.mutate({ id: x.id, patch: { main: false } }));
-    update.mutate({ id: r.id, patch: { main: true } }, { onSuccess: () => toast(t('madeMainRescore', { title: d.title })) });
+    update.mutate({ id: r.id, patch: { main: true } }, { onSuccess: () => toast(t('madeMainRescore', { title: d.title }), { action: { label: t('toVacancies'), onClick: () => void navigate({ to: '/vacancies' }) } }) });
   };
   const model = useModelReady();
   // Read from the saved resume, and not while a block is open: each keystroke would be a new question to the model.
