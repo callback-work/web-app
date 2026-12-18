@@ -1,6 +1,6 @@
 import { db, nowIso, persist, uid } from '@/shared/api/db';
 import { ApiError, mutate, query } from '@/shared/api/client';
-import type { Application, Resume, Vacancy } from '@/shared/model/types';
+import type { Application, Resume, Source, Vacancy } from '@/shared/model/types';
 import { analyzeText, coverage, quickAnalyze, resumeText } from '../model/analyze';
 
 const mainOf = () => db.resumes.find((r) => r.main) ?? db.resumes[0];
@@ -57,6 +57,17 @@ function track(v: Vacancy) {
 
 export type AddError = 'noText' | 'notVacancy' | 'duplicate';
 
+const looksLikeJob = (text: string) => text.length > 80 && /(требован|обязанност|опыт|ищем|вакансия|задачи|requirement|responsib|experience)/i.test(text);
+
+/** A job as the extension read it from its page (extension/lib/types.ts there). */
+export interface Captured {
+  source: Source; url: string; title: string; company: string; city?: string; format?: Vacancy['format'];
+  salaryFrom?: number; salaryTo?: number; postedAt?: string; text: string; bySelection?: boolean;
+}
+const SOURCES: Source[] = ['hh', 'linkedin', 'indeed', 'habr', 'superjob', 'telegram', 'site', 'manual'];
+/** The same job, whatever the protocol, «www.» or trailing slash. */
+const sameUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '').toLowerCase();
+
 export const vacanciesApi = {
   list: () => query(() => { rescore(); return db.vacancies.filter((v) => !v.hidden); }, { empty: () => [] }),
   get: (id: string) => query(() => { rescore(); return find(id); }),
@@ -65,6 +76,38 @@ export const vacanciesApi = {
    * V-02: a job from its text. It is saved at once with the quick look, and the model's analysis follows (see analyze).
    * A link can't be read from the browser: job boards don't allow it, so the user is asked for the text or the extension.
    */
+  /**
+   * F-42: a job sent from the extension, with the fields its page had. Saved like a pasted one: the quick look now,
+   * the model when it's opened. The same link again gives the job already saved.
+   */
+  capture: (input: Captured) =>
+    mutate(() => {
+      const str = (x: unknown, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
+      const money = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.round(x) : undefined);
+      const url = str(input?.url, 2000);
+      const text = str(input?.text, 30_000);
+      const source = SOURCES.includes(input?.source) ? input.source : 'site';
+      if (!/^https?:\/\//.test(url) || !text) throw new ApiError('invalid', 'noText');
+      // A selection or a channel post may be anything: it has to read like a job. A job page says so itself.
+      if ((input.bySelection || source === 'telegram') && !looksLikeJob(text)) throw new ApiError('invalid', 'notVacancy');
+      const dup = input.bySelection ? db.vacancies.find((v) => v.text?.trim() === text) : db.vacancies.find((v) => v.url && sameUrl(v.url) === sameUrl(url));
+      if (dup) return { v: dup, existed: true };
+      const posted = typeof input.postedAt === 'string' && !Number.isNaN(Date.parse(input.postedAt)) ? new Date(input.postedAt).toISOString() : nowIso();
+      const main = mainOf();
+      const v: Vacancy = {
+        id: uid('v'), source, url, title: str(input.title, 140) || (text.split('\n')[0] ?? '').slice(0, 80), company: str(input.company, 120),
+        city: str(input.city, 80), format: input.format && ['office', 'hybrid', 'remote'].includes(input.format) ? input.format : 'office',
+        salaryFrom: money(input.salaryFrom), salaryTo: money(input.salaryTo),
+        quick: true, duties: [], savedAt: nowIso(), postedAt: posted, saved: true, text,
+        ...(main ? { scoredWith: scoredKey(main) } : {}),
+        ...coverage(quickAnalyze(text, main)),
+      };
+      db.vacancies.unshift(v);
+      track(v);
+      persist();
+      return { v, existed: false };
+    }),
+
   add: (input: string) =>
     mutate(() => {
       const raw = input.trim();
@@ -74,8 +117,7 @@ export const vacanciesApi = {
         if (dup) throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
         throw new ApiError('invalid', 'noText');
       }
-      const looksLikeJob = raw.length > 80 && /(требован|обязанност|опыт|ищем|вакансия|задачи|requirement|responsib|experience)/i.test(raw);
-      if (!looksLikeJob) throw new ApiError('invalid', 'notVacancy');
+      if (!looksLikeJob(raw)) throw new ApiError('invalid', 'notVacancy');
       const dup = db.vacancies.find((v) => v.text?.trim() === raw);
       if (dup) throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
       const firstLine = raw.split('\n').map((l) => l.trim()).find(Boolean) ?? '';
@@ -112,8 +154,9 @@ export const vacanciesApi = {
       company: p.company || v.company,
       city: p.city || v.city,
       format: p.format === 'unknown' ? v.format : p.format,
-      salaryFrom: p.salaryFrom ?? undefined,
-      salaryTo: p.salaryTo ?? undefined,
+      // The extension may have brought the pay from the page itself: the model's reading of the text doesn't erase it.
+      salaryFrom: p.salaryFrom ?? v.salaryFrom,
+      salaryTo: p.salaryTo ?? v.salaryTo,
       duties: p.duties,
       quick: false,
       scoredWith: resume ? scoredKey(resume) : undefined,

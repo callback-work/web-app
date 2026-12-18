@@ -1,0 +1,61 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { db } from '@/shared/api/db';
+import { ApiError } from '@/shared/api/client';
+import { currentSpace } from '@/shared/lib/idb';
+import { i18next } from '@/shared/i18n';
+import { toast } from '@/shared/ui';
+import { resumeText } from '@/features/vacancies/model/analyze';
+import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.api';
+
+/**
+ * F-42: the extension's way in. Callback has no server: the extension's content script on this page passes
+ * the jobs sent from other sites, and gets back what the popup needs, the main resume (for the quick score)
+ * and the links of the jobs saved (for «already in Callback»). Same protocol as extension/lib/bridge.ts.
+ * Only this page talks to it: messages from frames or other origins are ignored.
+ */
+const PROTOCOL = 1;
+const FROM_APP = 'callback-app';
+const FROM_EXT = 'callback-ext';
+
+type FromExt = { from: typeof FROM_EXT; type: 'hello'; v: number } | { from: typeof FROM_EXT; type: 'vacancy'; qid: string; vacancy: Captured };
+
+const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
+
+/** The example tells it nothing real: the extension keeps scoring against the user's own resume. */
+function sendState() {
+  const space = currentSpace();
+  const main = db.resumes.find((r) => r.main) ?? db.resumes[0];
+  post({
+    type: 'state', v: PROTOCOL, space,
+    resume: space === 'own' && main ? { title: main.title, text: resumeText(main) } : null,
+    saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => ({ url: v.url, id: v.id, score: v.score, ...(v.quick ? { quick: true } : {}) })) : [],
+  });
+}
+
+export function startBridge(qc: QueryClient) {
+  window.addEventListener('message', (e: MessageEvent<FromExt>) => {
+    if (e.source !== window || e.origin !== location.origin || e.data?.from !== FROM_EXT) return;
+    const m = e.data;
+    if (m.type === 'hello') return sendState();
+    if (m.type !== 'vacancy') return;
+    // A job sent into the example would vanish with it: it waits in the extension for the user's own data.
+    if (currentSpace() === 'sample') return post({ type: 'refuse', qid: m.qid, reason: 'demo' });
+    vacanciesApi.capture(m.vacancy).then(({ v, existed }) => {
+      post({ type: 'ack', qid: m.qid, id: v.id, score: v.score, existed });
+      void qc.invalidateQueries();
+      if (!existed) toast(i18next.t('extension:got', { title: v.title }), { action: { label: i18next.t('extension:open'), onClick: () => { location.hash = `#/vacancies/${v.id}`; } } });
+    }).catch((err: unknown) => {
+      // Offline in the dev demo panel or another failure: the job stays in the extension and comes again later.
+      if (err instanceof ApiError && err.code === 'invalid') post({ type: 'refuse', qid: m.qid, reason: 'invalid' });
+    });
+  });
+  // The resume or the jobs changed, here or in another tab: the extension hears it at once, not on its next hello.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  qc.getQueryCache().subscribe((ev) => {
+    const key = ev.query.queryKey[0];
+    if (ev.type !== 'updated' || (key !== 'resumes' && key !== 'vacancies')) return;
+    clearTimeout(timer);
+    timer = setTimeout(sendState, 300);
+  });
+  sendState();
+}
