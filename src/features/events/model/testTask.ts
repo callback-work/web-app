@@ -96,7 +96,7 @@ export function planDays(
       out.push({ date, items: [] });
       used = 0;
     }
-    out[out.length - 1].items.push(s.text);
+    out.at(-1)?.items.push(s.text);
     used += s.hours;
   }
   return out;

@@ -4,8 +4,8 @@ import { useRef } from 'react';
 import { useSlidingHighlight } from './slide';
 
 const box = { left: 0, top: 0, width: 100, height: 30 };
-let frames: FrameRequestCallback[] = [];
-let now = 0;
+let frames: FrameRequestCallback[];
+let now: number;
 let resize: (() => void) | null = null;
 
 function place(el: HTMLElement, b: typeof box) {
@@ -17,7 +17,9 @@ function place(el: HTMLElement, b: typeof box) {
   });
 }
 
-function Nav({ current, items = ['a', 'b'] }: { current: string; items?: string[] }) {
+const ITEMS = ['a', 'b'];
+
+function Nav({ current, items = ITEMS }: { current: string; items?: string[] }) {
   const nav = useRef<HTMLElement>(null);
   const hl = useRef<HTMLSpanElement>(null);
   useSlidingHighlight(nav, hl, '[aria-current="page"]', current);
@@ -47,10 +49,12 @@ const run = (ms = 16) => {
   const list = frames;
   frames = [];
   now += ms;
-  list.forEach((f) => f(now));
+  for (const f of list) {
+    f(now);
+  }
 };
 const settle = () => {
-  for (let i = 0; i < 500 && frames.length > 0; i++) {
+  for (let i = 0; i < 500 && frames.length > 0; i += 1) {
     run();
   }
 };

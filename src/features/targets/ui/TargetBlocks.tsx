@@ -117,7 +117,7 @@ function PersonDialog({ x, onClose }: { x: Target; onClose: () => void }) {
   const [role, setRole] = useState('');
   const [channel, setChannel] = useState<Channel>('telegram');
   const [kind, setKind] = useState<Kind>('hiring');
-  const save = () => {
+  const onSave = () => {
     addPerson(x.id, { name: name.trim(), role: role.trim(), channel, kind });
     onClose();
   };
@@ -132,7 +132,7 @@ function PersonDialog({ x, onClose }: { x: Target; onClose: () => void }) {
           <Button kind="ghost" size="md" onClick={onClose}>
             {t('common:cancel')}
           </Button>
-          <Button size="md" disabled={!name.trim()} onClick={save}>
+          <Button size="md" disabled={!name.trim()} onClick={onSave}>
             {t('people.add')}
           </Button>
         </>
@@ -148,19 +148,19 @@ function PersonDialog({ x, onClose }: { x: Target; onClose: () => void }) {
         label={t('people.role')}
         placeholder={t('people.rolePh')}
         value={role}
-        onChange={setRole}
+        onChange={(v) => setRole(v)}
         options={t('people.roles', { returnObjects: true }) as string[]}
       />
       <SelectField<Channel>
         label={t('people.channel')}
         value={channel}
-        onChange={setChannel}
+        onChange={(v) => setChannel(v)}
         options={CHANNELS.map((c) => ({ value: c, label: t(`channel.${c}`) }))}
       />
       <RadioRows<Kind>
         label={t('people.kind')}
         value={kind}
-        onChange={setKind}
+        onChange={(v) => setKind(v)}
         items={(['hiring', 'friend'] as const).map((k) => ({
           value: k,
           title: t(`kind.${k}`),
@@ -234,7 +234,7 @@ function DraftDialog({ x, p, onClose }: { x: Target; p: Person; onClose: () => v
         </>
       }
     >
-      <TextAreaField label={t('draft.label')} value={text} onChange={setText} rows={8} />
+      <TextAreaField label={t('draft.label')} value={text} onChange={(v) => setText(v)} rows={8} />
       {fact && !p.writtenAt && (
         <p data-text-style="body-sm" className="muted">
           {t('draft.factNote')}
@@ -262,7 +262,7 @@ export function NextMove({ x }: { x: Target }) {
         <DateInput
           label={t('next.date')}
           value={date}
-          onChange={setDate}
+          onChange={(v) => setDate(v)}
           min={new Date().toISOString().slice(0, 10)}
         />
         <Button

@@ -61,7 +61,7 @@ export function LetterDialog({
   const q = useQuery({
     queryKey: ['mail-letter', address, id],
     queryFn: async () => helper.get(address, id),
-    enabled: open && !!address,
+    enabled: open && Boolean(address),
     retry: false,
     gcTime: 0,
     staleTime: 0,
@@ -96,7 +96,9 @@ export function LetterDialog({
       {q.error && (
         <ErrorLine
           text={t(`errors.${mailErrorCode(q.error)}`)}
-          onRetry={() => void q.refetch()}
+          onRetry={() => {
+            void q.refetch();
+          }}
           retryLabel={t('letter.retry')}
         />
       )}

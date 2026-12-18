@@ -72,7 +72,7 @@ export function MemoryPage() {
           <Segmented<Filter>
             label={t('list.filter')}
             value={filter}
-            onChange={setFilter}
+            onChange={(v) => setFilter(v)}
             items={(['all', 'resume', 'answer', 'interview', 'own'] as const).map((k) => ({
               value: k,
               label: t(`source.${k}`),
@@ -154,7 +154,7 @@ function AddFact({ known }: { known: string[] }) {
     setVoiced(true);
   });
   const found = skillsIn(text, known);
-  const save = () => {
+  const onSave = () => {
     voice.stop();
     addFact(text, known, voiced);
     setText('');
@@ -167,7 +167,7 @@ function AddFact({ known }: { known: string[] }) {
         label={t('add.label')}
         hint={voice.on ? voice.live || t('add.listening') : t('add.hint')}
         value={text}
-        onChange={setText}
+        onChange={(v) => setText(v)}
         rows={4}
         placeholder={t('add.ph')}
       />
@@ -189,16 +189,16 @@ function AddFact({ known }: { known: string[] }) {
         </div>
       )}
       <div className="row-wrap">
-        <Button size="md" disabled={text.trim().length < 10} onClick={save}>
+        <Button size="md" disabled={text.trim().length < 10} onClick={onSave}>
           {t('add.save')}
         </Button>
         {voiceSupported() &&
           (voice.on ? (
-            <Button size="md" kind="ghost" icon="stop" onClick={voice.stop}>
+            <Button size="md" kind="ghost" icon="stop" onClick={() => voice.stop()}>
               {t('add.stop')}
             </Button>
           ) : (
-            <Button size="md" kind="ghost" icon="mic" onClick={voice.start}>
+            <Button size="md" kind="ghost" icon="mic" onClick={() => voice.start()}>
               {t('add.voice')}
             </Button>
           ))}

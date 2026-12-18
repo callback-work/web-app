@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { renderApp } from '@/test/app';
+import type { Application } from '@/shared/model/types';
 
 const blobs: Blob[] = [];
 const downloads: string[] = [];
@@ -14,8 +15,11 @@ async function boot(path: string) {
   return app;
 }
 
-const settle = async () => new Promise((r) => setTimeout(r, 50));
-const lastBlob = () => blobs[blobs.length - 1];
+const settle = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
+const lastBlob = () => blobs.at(-1)!;
 const asFile = async (b: Blob, name = 'callback-backup.json') =>
   new File([await b.text()], name, { type: 'application/json' });
 
@@ -30,14 +34,14 @@ async function upload(
 }
 
 async function idbCount(name: string, store: string) {
-  const conn = await new Promise<IDBDatabase>((ok, fail) => {
+  const conn = await new Promise<IDBDatabase>((resolve, reject) => {
     const r = indexedDB.open(name);
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => fail(r.error);
+    r.addEventListener('success', () => resolve(r.result));
+    r.addEventListener('error', () => reject(r.error ?? new Error('open')));
   });
-  const n = await new Promise<number>((ok) => {
+  const n = await new Promise<number>((resolve) => {
     const r = conn.transaction(store).objectStore(store).count();
-    r.onsuccess = () => ok(r.result);
+    r.addEventListener('success', () => resolve(r.result));
   });
   conn.close();
   return n;
@@ -93,7 +97,7 @@ describe('privacy settings', () => {
     expect(backup.stores).not.toHaveProperty('demo');
     expect(backup.stores).not.toHaveProperty('dbVersion');
     const { lastBackup } = await import('../model/backup');
-    expect(lastBackup()).toBeTruthy();
+    expect(lastBackup()?.length).toBeGreaterThan(0);
     const file = await asFile(lastBlob());
     const count = backup.db.applications.length;
     app.unmount();
@@ -108,7 +112,7 @@ describe('privacy settings', () => {
     );
     await upload(dialog, file, app.user);
     await expect(screen.findByText(/Данные восстановлены/)).resolves.toBeInTheDocument();
-    expect(downloads[downloads.length - 1]).toMatch(/^before-restore-callback-/);
+    expect(downloads.at(-1)).toMatch(/^before-restore-callback-/);
     const before = JSON.parse(await lastBlob().text());
     expect(before.db.applications).toStrictEqual([]);
     await settle();
@@ -191,12 +195,12 @@ describe('privacy settings', () => {
   });
 
   it('shows storage usage and asks for persistent storage', async () => {
-    const persist = vi.fn().mockResolvedValue(true);
+    const persist = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
     Object.defineProperty(navigator, 'storage', {
       configurable: true,
       value: {
-        estimate: async () => Promise.resolve({ usage: 2_500_000 }),
-        persisted: async () => Promise.resolve(false),
+        estimate: async () => ({ usage: 2_500_000 }),
+        persisted: async () => false,
         persist,
       },
     });
@@ -219,7 +223,7 @@ describe('privacy settings', () => {
     const app = await boot('/settings/privacy');
     await app.user.click(await screen.findByRole('button', { name: 'Отправлять' }));
     const { db, persist } = await import('@/shared/api/db');
-    db.applications.push({
+    const extra: Application = {
       id: 'a1',
       company: 'Компания',
       title: 'Аналитик',
@@ -228,7 +232,8 @@ describe('privacy settings', () => {
       source: 'manual',
       archived: false,
       history: [],
-    } as never);
+    };
+    db.applications.push(extra);
     persist();
     await settle();
     await expect(idbCount('callback', 'applications')).resolves.toBe(1);

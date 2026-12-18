@@ -28,8 +28,8 @@ export function TestTaskBlock({ app }: { app: Application }) {
   const f = useFormat();
   const update = useUpdateApplication();
   const [due, setDue] = useState('');
-  const letterId = [...app.history]
-    .reverse()
+  const letterId = app.history
+    .toReversed()
     .find((e) => e.source === 'mail' && e.status === 'test_task')?.letterId;
   const task = app.testTask;
   if (!task?.due) {
@@ -42,7 +42,7 @@ export function TestTaskBlock({ app }: { app: Application }) {
           <DateInput
             label={t('test.setDue')}
             value={due}
-            onChange={setDue}
+            onChange={(v) => setDue(v)}
             min={new Date().toISOString().slice(0, 10)}
           />
           <Button
@@ -112,14 +112,14 @@ export function RejectionBlock({ app }: { app: Application }) {
   const update = useUpdateApplication();
   const [reason, setReason] = useState(app.notes ?? '');
   const [letter, setLetter] = useState(false);
-  const ev = app.history[app.history.length - 1];
+  const ev = app.history.at(-1);
   const afterInterview = app.history.some((h) => h.status === 'interview');
   return (
     <Card title={t('reject.title')} gap={14}>
       <div className="row-wrap">
         <StageBadge status="rejected" />
         <span data-text-style="body">
-          {f.day(ev.at)}
+          {f.day(ev?.at ?? '')}
           {app.archiveNote ? ` · ${app.archiveNote}` : ''}
         </span>
       </div>
@@ -131,7 +131,7 @@ export function RejectionBlock({ app }: { app: Application }) {
           label={t('reject.reason')}
           placeholder={t('reject.reasonPh')}
           value={reason}
-          onChange={setReason}
+          onChange={(v) => setReason(v)}
           options={t('reject.reasons', { returnObjects: true }) as string[]}
           onBlur={() => update.mutate({ id: app.id, patch: { notes: reason } })}
         />
@@ -162,7 +162,7 @@ export function RejectionBlock({ app }: { app: Application }) {
 export function ReviewBlock({ app }: { app: Application }) {
   const { t } = useT('tracker');
   const resolve = useResolveReview();
-  const last = app.history[app.history.length - 1];
+  const last = app.history.at(-1);
   const quote = last?.quote;
   return (
     <Card title={t('card.review.title')} tint="amber" gap={14}>
@@ -277,7 +277,7 @@ export function OfferBlock({ app }: { app: Application }) {
               {
                 onSuccess: () => {
                   toast(t('offer.accepted'), { tone: 'success' });
-                  void navigate({ to: '/finish', search: { company: app.company } as never });
+                  void navigate({ to: '/finish', search: { company: app.company } });
                 },
               },
             );

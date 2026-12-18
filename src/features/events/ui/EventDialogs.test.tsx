@@ -148,7 +148,7 @@ describe('ChooseTimeDialog', () => {
     expect(within(dialog).getByRole('radio', { checked: true }).closest('label')!.textContent).toBe(
       within(card).getAllByRole('button')[1].textContent,
     );
-    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toMatch(
+    expect(within(dialog).getByLabelText<HTMLTextAreaElement>('Письмо').value).toMatch(
       /^Здравствуйте, Анна!/,
     );
     await user.click(within(dialog).getByRole('button', { name: 'Открыть в почте' }));
@@ -174,7 +174,7 @@ describe('SilenceDialog', () => {
       within(dialog).getByText('Пиксель · UX-исследователь · 9 дней без ответа'),
     ).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Кому')).toHaveValue('hr@pixel.ru');
-    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toContain(
+    expect(within(dialog).getByLabelText<HTMLTextAreaElement>('Письмо').value).toContain(
       'я откликнулся на вакансию UX-исследователь',
     );
     await user.click(within(dialog).getByRole('button', { name: 'Открыть в почте' }));
@@ -183,7 +183,7 @@ describe('SilenceDialog', () => {
   });
 
   it('copies the letter and can mute reminders', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     const { user, id } = await openApp();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     await user.click(

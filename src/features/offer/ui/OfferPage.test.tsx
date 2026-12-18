@@ -8,7 +8,8 @@ async function open(path: string, sample = true) {
   if (sample) {
     window.localStorage.setItem('callback:space', 'sample');
   }
-  await (await import('@/app/data')).openData();
+  const { openData } = await import('@/app/data');
+  await openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
 }
@@ -19,7 +20,9 @@ const OFFER =
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Promise.reject(new Error('offline'))),
+    vi.fn(async () => {
+      throw new Error('offline');
+    }),
   );
 });
 

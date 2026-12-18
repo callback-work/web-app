@@ -9,7 +9,7 @@ import { ask } from '@/features/models/model/llm';
 import { connectLocal } from '@/features/models/model/store';
 import { proveSkills, useSkillProof } from './skillProof';
 
-vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
+vi.mock(import('@/features/models/model/llm'), () => ({ ask: vi.fn<typeof ask>() as typeof ask }));
 const askMock = vi.mocked(ask);
 const reply = (data: unknown) =>
   askMock.mockResolvedValueOnce({ data, model: 'm', ref: 'local:m', local: true });
@@ -87,8 +87,10 @@ describe('useSkillProof', () => {
   };
   const wrap = () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    return ({ children }: { children: ReactNode }) =>
-      createElement(QueryClientProvider, { client }, children);
+    function Wrapper({ children }: { children: ReactNode }) {
+      return createElement(QueryClientProvider, { client }, children);
+    }
+    return Wrapper;
   };
 
   it('does not ask without a model', () => {

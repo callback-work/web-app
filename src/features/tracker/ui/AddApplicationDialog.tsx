@@ -51,7 +51,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
     setDate(today());
     setTried(false);
   };
-  const submit = () => {
+  const onSubmit = () => {
     setTried(true);
     if (!company.trim() || !title.trim()) {
       return;
@@ -80,7 +80,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
           <Button kind="ghost" size="md" onClick={onClose}>
             {t('common:cancel')}
           </Button>
-          <Button size="md" icon="plus" onClick={submit} loading={add.isPending}>
+          <Button size="md" icon="plus" onClick={onSubmit} loading={add.isPending}>
             {t('addSheet.submit')}
           </Button>
         </>
@@ -90,7 +90,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
         className="cb-form"
         onSubmit={(e) => {
           e.preventDefault();
-          submit();
+          onSubmit();
         }}
         noValidate
       >
@@ -107,7 +107,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
           <ComboField
             label={t('addSheet.company')}
             value={company}
-            onChange={setCompany}
+            onChange={(next) => setCompany(next)}
             options={suggest.companies}
             autoComplete="off"
             error={tried && !company.trim() ? t('addSheet.required') : undefined}
@@ -115,7 +115,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
           <ComboField
             label={t('addSheet.position')}
             value={title}
-            onChange={setTitle}
+            onChange={(next) => setTitle(next)}
             options={suggest.titlesAt(company)}
             error={tried && !title.trim() ? t('addSheet.required') : undefined}
           />
@@ -124,7 +124,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
           <SelectField<Source>
             label={t('addSheet.source')}
             value={source}
-            onChange={setSource}
+            onChange={(next) => setSource(next)}
             options={[...new Set([...sources, source])].map((s) => ({
               value: s,
               label: t(`common:source.${s}`),
@@ -133,7 +133,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
           <SelectField<AppStatus>
             label={t('addSheet.status')}
             value={status}
-            onChange={setStatus}
+            onChange={(next) => setStatus(next)}
             options={(['sent', 'viewed', 'test_task', 'invited'] as const).map((s) => ({
               value: s,
               label: t(`common:stage.${s}`),
@@ -143,7 +143,7 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
         <DateInput
           label={t('addSheet.date')}
           value={date}
-          onChange={setDate}
+          onChange={(next) => setDate(next)}
           max={today()}
           hint={t('addSheet.dateHint')}
         />

@@ -30,7 +30,7 @@ function crc32(b: Uint8Array) {
   let c = 0xff_ff_ff_ff;
   for (const x of b) {
     c ^= x;
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < 8; k += 1) {
       c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
     }
   }
@@ -52,7 +52,9 @@ describe('buildDocx', () => {
       '_rels/.rels',
       'word/document.xml',
     ]);
-    entries.forEach((e) => expect(e.crc).toBe(crc32(e.data)));
+    for (const e of entries) {
+      expect(e.crc).toBe(crc32(e.data));
+    }
   });
 
   it('renders each block kind and escapes xml', async () => {
@@ -83,8 +85,8 @@ describe('buildDocx', () => {
 describe('downloadBlob', () => {
   it('clicks a download link and revokes the url later', () => {
     vi.useFakeTimers();
-    const create = vi.fn(() => 'blob:x');
-    const revoke = vi.fn();
+    const create = vi.fn<(b: Blob) => string>(() => 'blob:x');
+    const revoke = vi.fn<(url: string) => void>();
     vi.stubGlobal(
       'URL',
       class extends URL {

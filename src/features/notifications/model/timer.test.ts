@@ -3,16 +3,16 @@ import type { Reminder } from './reminders';
 
 const mocks = vi.hoisted(() => ({
   list: [] as Reminder[],
-  notify: vi.fn(() => true),
+  notify: vi.fn<(title: string, body: string, path?: string) => boolean>(() => true),
   calls: [] as Array<Date | undefined>,
 }));
-vi.mock('./reminders', () => ({
+vi.mock(import('./reminders'), () => ({
   currentReminders: (now?: Date) => {
     mocks.calls.push(now);
     return mocks.list;
   },
 }));
-vi.mock('./notify', () => ({ notify: mocks.notify }));
+vi.mock(import('./notify'), () => ({ notify: mocks.notify }));
 
 const START = new Date('2026-12-18T12:00:00.000Z').getTime();
 const r = (id: string, inSec: number, forSec = 3600): Reminder => ({

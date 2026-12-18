@@ -46,7 +46,9 @@ describe('dictionaries', () => {
     for (const list of [CITIES, ROLES, UNIVERSITIES, FIELDS]) {
       expect(list.length).toBeGreaterThan(5);
       expect(new Set(list).size).toBe(list.length);
-      list.forEach((x) => expect(x.trim()).toBe(x));
+      for (const x of list) {
+        expect(x.trim()).toBe(x);
+      }
     }
   });
 });

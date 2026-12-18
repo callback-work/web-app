@@ -3,7 +3,7 @@ import { ApiError } from '@/shared/api/client';
 import { ask } from '@/features/models/model/llm';
 import { absoluteDates, parseResume, progressOf, pullContacts } from './parse';
 
-vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
+vi.mock(import('@/features/models/model/llm'), () => ({ ask: vi.fn<typeof ask>() as typeof ask }));
 const askMock = vi.mocked(ask);
 const reply = (data: unknown) =>
   askMock.mockResolvedValueOnce({ data, model: 'm', ref: 'local:m', local: true });

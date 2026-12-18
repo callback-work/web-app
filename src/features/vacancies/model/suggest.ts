@@ -4,7 +4,7 @@ import { CITIES, ROLES } from '@/shared/model/dictionaries';
 import { useVacancies } from './useVacancies';
 
 const uniq = (xs: Array<string | undefined>) => [
-  ...new Set(xs.map((x) => x?.trim()).filter((x): x is string => !!x)),
+  ...new Set(xs.map((x) => x?.trim()).filter((x): x is string => x !== undefined && x !== '')),
 ];
 
 export function useSuggest() {

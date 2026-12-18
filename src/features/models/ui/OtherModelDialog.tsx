@@ -59,7 +59,7 @@ export function OtherModelDialog({
       <RadioRows
         label={t('other.label')}
         value={value || first}
-        onChange={setValue}
+        onChange={(v) => setValue(v)}
         items={items}
       />
       <p data-text-style="body-sm" className="muted">

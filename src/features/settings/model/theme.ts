@@ -33,7 +33,9 @@ function apply() {
 
 function emit() {
   apply();
-  listeners.forEach((l) => l());
+  for (const l of listeners) {
+    l();
+  }
 }
 
 export function setTheme(next: ThemeChoice) {

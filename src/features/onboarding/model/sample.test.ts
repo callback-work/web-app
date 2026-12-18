@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { canTransition } from '@/shared/model/types';
-import type { AppStatus } from '@/shared/model/types';
 import { seedApplications, seedResumes, seedStored, seedVacancies } from './sample';
 
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
@@ -36,8 +35,8 @@ describe('sample data', () => {
       for (const h of a.history) {
         expect(Number.isNaN(new Date(h.at).getTime())).toBe(false);
       }
-      const order = a.history.map((h) => h.status as AppStatus);
-      for (let i = 1; i < order.length; i++) {
+      const order = a.history.map((h) => h.status);
+      for (let i = 1; i < order.length; i += 1) {
         expect(canTransition(order[i - 1], order[i])).toBe(true);
       }
     }

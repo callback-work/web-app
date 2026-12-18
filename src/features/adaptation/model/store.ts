@@ -74,8 +74,7 @@ export function saveSession(s: Session) {
 
 export function dropSession(vacancyId: string) {
   adaptationStore.set((st) => {
-    const sessions = { ...st.sessions };
-    delete sessions[vacancyId];
+    const { [vacancyId]: _gone, ...sessions } = st.sessions;
     return { ...st, sessions };
   });
 }

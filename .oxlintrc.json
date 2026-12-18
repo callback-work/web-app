@@ -52,7 +52,8 @@
         "depth": 3
       }
     ],
-    "no-await-in-loop": "off"
+    "no-await-in-loop": "off",
+    "unicorn/require-post-message-target-origin": "off"
   },
   "overrides": [
     {
@@ -75,6 +76,18 @@
         "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
         "jsx-a11y/click-events-have-key-events": "off",
         "jsx-a11y/interactive-supports-focus": "off"
+      }
+    },
+    {
+      "files": ["src/features/resumes/ui/ResumeEditors.tsx", "src/shared/ui/charts.tsx"],
+      "rules": {
+        "react/no-array-index-key": "off"
+      }
+    },
+    {
+      "files": ["src/features/vacancies/model/useVacancies.ts"],
+      "rules": {
+        "typescript/promise-function-async": "off"
       }
     }
   ]

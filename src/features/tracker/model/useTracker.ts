@@ -22,19 +22,19 @@ const ATTENTION = new Set(['choose_time', 'test', 'confirm_reject', 'offer']);
 export function groupApplications(apps: Application[]): TrackerGroups {
   const all = apps.filter((a) => !a.archived);
   const active = all.filter((a) => a.status !== 'saved');
-  const lastAt = (a: Application) => a.history[a.history.length - 1]?.at ?? '';
+  const lastAt = (a: Application) => a.history.at(-1)?.at ?? '';
   const byRecent = (x: Application, y: Application) => lastAt(y).localeCompare(lastAt(x));
   return {
-    attention: active.filter((a) => ATTENTION.has(nextKind(a) ?? '')).sort(byRecent),
-    interviews: active.filter((a) => a.status === 'interview' && !a.needsReview).sort(byRecent),
+    attention: active.filter((a) => ATTENTION.has(nextKind(a) ?? '')).toSorted(byRecent),
+    interviews: active.filter((a) => a.status === 'interview' && !a.needsReview).toSorted(byRecent),
     waiting: active
       .filter((a) => !ATTENTION.has(nextKind(a) ?? '') && a.status !== 'interview')
-      .sort(byRecent),
-    saved: all.filter((a) => a.status === 'saved').sort(byRecent),
+      .toSorted(byRecent),
+    saved: all.filter((a) => a.status === 'saved').toSorted(byRecent),
   };
 }
 
-export const lastEvent = (a: Application) => a.history[a.history.length - 1];
+export const lastEvent = (a: Application) => a.history.at(-1);
 export const firstSent = (a: Application): string | undefined =>
   a.history.find((h) => h.status !== 'saved')?.at;
 export const wasSent = (a: Application) => firstSent(a) != null;
@@ -53,8 +53,11 @@ export function needsReminder(
   if (a.next && !['wait', 'remind'].includes(a.next.kind)) {
     return false;
   }
-  const since = [lastEvent(a)?.at, a.remindedAt].filter(Boolean).sort().at(-1);
-  return !!since && now.getTime() - new Date(since).getTime() >= days * 86_400_000;
+  const since = [lastEvent(a)?.at, a.remindedAt]
+    .filter((x): x is string => Boolean(x))
+    .toSorted((x, y) => (x < y ? -1 : x > y ? 1 : 0))
+    .at(-1);
+  return since !== undefined && now.getTime() - new Date(since).getTime() >= days * 86_400_000;
 }
 
 export function nextKind(a: Application, days?: number): NextKind | undefined {
@@ -163,10 +166,16 @@ export function useArchive() {
       trackerApi.archive(id, archived),
     onSuccess: (a, v) => {
       invalidate(a.id);
+      const undo = async () => {
+        await trackerApi.archive(a.id, !v.archived);
+        invalidate(a.id);
+      };
       toast(t(v.archived ? 'toast.archived' : 'toast.restored', { company: a.company }), {
         action: {
           label: t('common:undo'),
-          onClick: () => void trackerApi.archive(a.id, !v.archived).then(() => invalidate(a.id)),
+          onClick: () => {
+            void undo();
+          },
         },
       });
     },
@@ -180,10 +189,16 @@ export function useRemove() {
     mutationFn: async (id: string) => trackerApi.remove(id),
     onSuccess: (a) => {
       invalidate();
+      const undo = async () => {
+        await trackerApi.restore(a);
+        invalidate();
+      };
       toast(t('toast.removed', { company: a.company }), {
         action: {
           label: t('common:undo'),
-          onClick: () => void trackerApi.restore(a).then(() => invalidate()),
+          onClick: () => {
+            void undo();
+          },
         },
       });
     },

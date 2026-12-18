@@ -18,7 +18,7 @@ export function ExtensionTip() {
         <span data-text-style="label-lg" style={{ flex: 1 }}>
           {ok ? t('ext.title') : t('ext.noTitle')}
         </span>
-        <CloseButton onClick={dismissExtTip} />
+        <CloseButton onClick={() => dismissExtTip()} />
       </div>
       <p data-text-style="body-sm" className="muted">
         {ok ? t('ext.text') : t('ext.noText')}
@@ -27,12 +27,12 @@ export function ExtensionTip() {
         {ok ? (
           <>
             <Button to="/extension">{t('ext.add')}</Button>
-            <Button kind="transparent" onClick={dismissExtTip}>
+            <Button kind="transparent" onClick={() => dismissExtTip()}>
               {t('ext.later')}
             </Button>
           </>
         ) : (
-          <Button kind="ghost" onClick={dismissExtTip}>
+          <Button kind="ghost" onClick={() => dismissExtTip()}>
             {t('ext.ok')}
           </Button>
         )}

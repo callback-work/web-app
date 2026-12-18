@@ -13,7 +13,7 @@ import {
 import type { Raw } from './generate';
 import type { Edit, Session } from './store';
 
-vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
+vi.mock(import('@/features/models/model/llm'), () => ({ ask: vi.fn<typeof ask<any>>() }));
 const askMock = vi.mocked(ask);
 const reply = (data: unknown) =>
   askMock.mockResolvedValueOnce({ data, model: 'm', ref: 'local:m', local: true });

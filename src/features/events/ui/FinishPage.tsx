@@ -43,8 +43,8 @@ export function FinishPage() {
   );
   const start = apps
     .map((a) => firstSent(a))
-    .filter(Boolean)
-    .sort()[0];
+    .filter((x): x is string => Boolean(x))
+    .toSorted((x, y) => Number(x > y) - Number(x < y))[0];
   const weeks = start
     ? Math.max(
         1,
@@ -73,9 +73,10 @@ export function FinishPage() {
           [
             company && t('finish.sub', { company }),
             weeks > 0 &&
+              start &&
               t('finish.took', {
                 weeks: t('today:weekPage.weeks', { count: weeks }),
-                date: f.day(start!),
+                date: f.day(start),
               }),
           ]
             .filter(Boolean)
@@ -249,7 +250,7 @@ function useLessons(apps: Application[]): string[] {
     .map((src): [string, Application[]] => [src, apps.filter((a) => a.source === src)])
     .filter(([, xs]) => xs.length >= 3);
   if (bySource.length >= 2) {
-    const [best, xs] = bySource.sort((a, b) => rate(b[1]) - rate(a[1]))[0];
+    const [best, xs] = bySource.toSorted((a, b) => rate(b[1]) - rate(a[1]))[0];
     out.push(
       t('finish.lesson.source', { source: t(`common:source.${best}`), pct: f.percent(rate(xs)) }),
     );
@@ -261,14 +262,15 @@ function useLessons(apps: Application[]): string[] {
       t('finish.lesson.adapted', { a: f.percent(rate(adapted)), b: f.percent(rate(plain)) }),
     );
   }
-  const scored = apps
-    .map((a) => ({ a, v: vacancies.find((v) => v.id === a.vacancyId) }))
-    .filter((x) => x.v);
+  const scored = apps.flatMap((a) => {
+    const v = vacancies.find((x) => x.id === a.vacancyId);
+    return v ? [{ a, v }] : [];
+  });
   const invited = scored.filter((x) =>
     x.a.history.some((h) => ['invited', 'interview', 'offer'].includes(h.status)),
   );
   const rest = scored.filter((x) => !invited.includes(x));
-  const avg = (xs: typeof scored) => Math.round(xs.reduce((s, x) => s + x.v!.score, 0) / xs.length);
+  const avg = (xs: typeof scored) => Math.round(xs.reduce((s, x) => s + x.v.score, 0) / xs.length);
   if (invited.length >= 3 && rest.length >= 3) {
     out.push(t('finish.lesson.score', { a: avg(invited), b: avg(rest) }));
   }

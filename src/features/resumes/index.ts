@@ -6,5 +6,6 @@ export { CheckPage } from './ui/CheckPage';
 export { RelocatePage } from './ui/RelocatePage';
 export { useResumes, useResume, mainResume } from './model/useResumes';
 export { skillDemand, type Demand } from './model/smartSearch';
-export { ResumeSheet, useSheetLabels } from './ui/ResumeSheet';
+export { ResumeSheet } from './ui/ResumeSheet';
+export { useSheetLabels } from './model/sheetLabels';
 export { sheetOf, sheetText, toDocBlocks, type SheetBlock } from './model/sheet';

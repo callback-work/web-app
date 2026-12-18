@@ -58,20 +58,17 @@ describe('ResumeReviewPage', () => {
 
   it('asks the model which skills the experience shows', async () => {
     connectLocal('http://localhost:11434', 'llama3.1:8b');
-    const fetch = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            message: {
-              content: JSON.stringify({
-                skills: [
-                  { skill: 'Amplitude', status: 'vague', line: 3 },
-                  { skill: 'Excel', status: 'none', line: -1 },
-                ],
-              }),
-            },
+    const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
+      Response.json({
+        message: {
+          content: JSON.stringify({
+            skills: [
+              { skill: 'Amplitude', status: 'vague', line: 3 },
+              { skill: 'Excel', status: 'none', line: -1 },
+            ],
           }),
-        ),
+        },
+      }),
     );
     vi.stubGlobal('fetch', fetch);
     await renderApp('/resumes/r-product');
@@ -81,9 +78,7 @@ describe('ResumeReviewPage', () => {
     expect(
       screen.getByText(/Ни одна строка опыта и проектов не показывает Excel/),
     ).toBeInTheDocument();
-    const sent = JSON.parse(
-      String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
-    );
+    const sent = JSON.parse(fetch.mock.calls[0][1]?.body as string);
     expect(sent.messages[1].content).toContain('НАВЫКИ:\nSQL\nAmplitude\nExcel');
   });
 

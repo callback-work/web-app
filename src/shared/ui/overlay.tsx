@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,27 +21,14 @@ import {
   Toast,
   ToastClose,
   ToastRegion,
-  createToastQueue,
   useToastContext,
 } from './vega';
 import { Button, CloseButton, Hint, Icon, Spinner } from './primitives';
 import { usePhone } from '@/shared/lib/media';
 import type { IconName } from './icons';
-
-export function useReleaseScroll(open: boolean) {
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    return () => {
-      setTimeout(() => {
-        if (!document.querySelector(':modal')) {
-          delete document.documentElement.dataset.modalOpen;
-        }
-      }, 0);
-    };
-  }, [open]);
-}
+import { useReleaseScroll } from './scroll';
+import { toastQueue } from './toast';
+import type { ToastContent } from './toast';
 
 export function Modal({
   open,
@@ -102,7 +89,7 @@ export function Modal({
           closedBy={alert ? 'none' : 'any'}
         >
           <SheetHandle aria-label={title as string} />
-          {head(SheetClose as unknown as typeof DialogClose)}
+          {head(SheetClose)}
           {body}
         </SheetContent>
       </Sheet>
@@ -191,33 +178,6 @@ export function DotsMenu({
       </MenuContent>
     </Menu>
   );
-}
-
-export interface ToastContent {
-  text: string;
-  tone?: 'neutral' | 'success' | 'error' | 'loading';
-  detail?: ReactNode;
-  action?: { label: string; onClick: () => void };
-  icon?: IconName;
-  badge?: ReactNode;
-}
-export const toastQueue = createToastQueue<ToastContent>();
-
-function split(text: string): { text: string; detail?: string } {
-  const m = /^(.{3,48}?)[.!]\s+(\S.*)$/s.exec(text);
-  return m ? { text: m[1], detail: m[2] } : { text };
-}
-
-export function toast(text: string, opts: Omit<ToastContent, 'text'> & { timeout?: number } = {}) {
-  const {
-    timeout = opts.tone === 'error' || opts.tone === 'loading'
-      ? undefined
-      : opts.action
-        ? 8000
-        : 5000,
-    ...rest
-  } = opts;
-  return toastQueue.add({ ...(rest.detail ? { text } : split(text)), ...rest }, { timeout });
 }
 
 const TOAST_ICON = { success: 'checkCircle', error: 'alertCircle' } as const;

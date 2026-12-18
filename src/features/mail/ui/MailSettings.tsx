@@ -79,7 +79,12 @@ export function MailSettings() {
               date: f.day(mail.connectedAt ?? new Date()),
             })}
             right={
-              <Button kind="transparent" onClick={() => void off()}>
+              <Button
+                kind="transparent"
+                onClick={() => {
+                  void off();
+                }}
+              >
                 {t('settings.disconnect')}
               </Button>
             }
@@ -97,7 +102,13 @@ export function MailSettings() {
             last
             right={
               ext ? (
-                <Button kind="ghost" loading={checking} onClick={() => void check()}>
+                <Button
+                  kind="ghost"
+                  loading={checking}
+                  onClick={() => {
+                    void check();
+                  }}
+                >
                   {checking ? t('settings.checking') : t('settings.checkNow')}
                 </Button>
               ) : undefined
@@ -148,7 +159,7 @@ function RulesCard() {
             <InfoRow
               key={r.at}
               icon="flag"
-              title={`«${sentenceOf(r.quote!)}»`}
+              title={`«${sentenceOf(r.quote ?? '')}»`}
               text={
                 t('settings.rules.from', { company: r.company, date: f.day(r.at) }) +
                 (r.shared ? ` · ${t('settings.rules.shared')}` : '')

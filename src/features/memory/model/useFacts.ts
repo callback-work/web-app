@@ -26,7 +26,14 @@ export function useFacts() {
     [r, vacancies],
   );
   const facts = useMemo(
-    () => collectFacts(r, sessions, vacancies ?? [], debriefs, own, known),
+    () =>
+      collectFacts(r, {
+        sessions,
+        vacancies: vacancies ?? [],
+        debriefs,
+        own,
+        known,
+      }),
     [r, sessions, vacancies, debriefs, own, known],
   );
   return { facts, known, loading: !r && !vacancies };

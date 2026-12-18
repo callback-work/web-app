@@ -25,7 +25,7 @@ export function NotificationsSettings() {
   const [perm, setPerm] = useState<NotifyPermission>(permission());
   const [ask, setAsk] = useState(false);
   const set = setNotifyPrefs;
-  const enable = async () => {
+  const onEnable = async () => {
     const r = await requestPermission();
     setPerm(r);
     setAsk(false);
@@ -148,7 +148,7 @@ export function NotificationsSettings() {
             <Button kind="ghost" size="md" onClick={() => setAsk(false)}>
               {t('ask.later')}
             </Button>
-            <Button size="md" onClick={enable}>
+            <Button size="md" onClick={onEnable}>
               {t('ask.submit')}
             </Button>
           </>

@@ -13,9 +13,10 @@ export function useTabBadge(count: number) {
       return;
     }
     const img = new Image();
-    img.onload = () => {
+    img.addEventListener('load', () => {
       const c = document.createElement('canvas');
-      c.width = c.height = 64;
+      c.width = 64;
+      c.height = 64;
       const ctx = c.getContext('2d');
       if (!ctx) {
         return;
@@ -26,7 +27,7 @@ export function useTabBadge(count: number) {
       ctx.arc(50, 14, 13, 0, Math.PI * 2);
       ctx.fill();
       link.href = c.toDataURL('image/png');
-    };
+    });
     img.src = base;
   }, [count]);
 }

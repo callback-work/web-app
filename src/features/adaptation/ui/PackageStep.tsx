@@ -36,17 +36,17 @@ export function PackageStep() {
   return (
     <Flow
       step={2}
-      actions={({ v }) => (
+      renderActions={({ v }) => (
         <Button
           size="md"
           icon="download"
-          onClick={() =>
+          onClick={() => {
             void navigate({
               to: `/adapt/${v.id}/package`,
-              search: { export: true } as never,
+              search: { export: true },
               resetScroll: false,
-            })
-          }
+            });
+          }}
         >
           {t('pkg.take')}
         </Button>
@@ -55,20 +55,20 @@ export function PackageStep() {
       {(d) =>
         d.s.generatedAt ? (
           <>
-            <Package {...d} closed={search.state === 'closed' || !!d.v.closed} />
+            <Package {...d} closed={search.state === 'closed' || Boolean(d.v.closed)} />
             <ExportDialog
-              open={!!search.export}
+              open={Boolean(search.export)}
               v={d.v}
               r={d.r}
               s={d.s}
-              onClose={() =>
+              onClose={() => {
                 void navigate({
                   to: `/adapt/${d.v.id}/package`,
-                  search: {} as never,
+                  search: {},
                   replace: true,
                   resetScroll: false,
-                })
-              }
+                });
+              }}
             />
           </>
         ) : (
@@ -88,9 +88,9 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
   const [rewording, setRewording] = useState(false);
   const edits = s.edits;
   const e = edits[i];
-  const texts = useMemo(() => packageTexts(v, r, s, t, f.list), [v, r, s, t, f.list]);
+  const texts = useMemo(() => packageTexts(v, r, s, { t, list: f.list }), [v, r, s, t, f.list]);
   const [droppedOpen, setDroppedOpen] = useState(false);
-  const insert = useExtension().has('insert') && !!v.url;
+  const insert = useExtension().has('insert') && Boolean(v.url);
   const dropped = s.dropped ?? [];
 
   const setEdit = (next: Edit) =>
@@ -132,7 +132,7 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
           {t('pkg.closed', { company: v.company })}
         </StatusLine>
       )}
-      <Tabs<Tab> value={tab} onChange={setTab}>
+      <Tabs<Tab> value={tab} onChange={(next) => setTab(next)}>
         <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
           <TabList<Tab>
             label={t('pkg.tabs.label')}
@@ -160,7 +160,12 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
           {e && (
             <Card gap={16}>
               {anotherFailed && (
-                <ErrorLine text={t('pkg.anotherFail')} onRetry={() => void another()} />
+                <ErrorLine
+                  text={t('pkg.anotherFail')}
+                  onRetry={() => {
+                    void another();
+                  }}
+                />
               )}
               <div className="row">
                 <span data-text-style="label" style={{ flex: 1 }} aria-live="polite">
@@ -243,7 +248,9 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
                   icon="refresh"
                   loading={rewording}
                   disabled={e.section === 'skills'}
-                  onClick={() => void another()}
+                  onClick={() => {
+                    void another();
+                  }}
                 >
                   {t('pkg.another')}
                 </Button>

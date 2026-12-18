@@ -36,3 +36,22 @@ export const lines = (text: string) =>
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
+
+export interface DebriefDraft {
+  how?: How;
+  asked: string[];
+  stuck: string[];
+  next: string;
+}
+
+export const draftOf = (d?: {
+  how: How;
+  asked: string;
+  stuck: string;
+  next: string;
+}): DebriefDraft => ({
+  how: d?.how,
+  asked: lines(d?.asked ?? ''),
+  stuck: lines(d?.stuck ?? ''),
+  next: d?.next ?? '',
+});

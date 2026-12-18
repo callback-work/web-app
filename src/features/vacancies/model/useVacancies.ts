@@ -17,7 +17,9 @@ export const useVacancy = (id: string) =>
 
 function useInvalidate() {
   const qc = useQueryClient();
-  return () => void qc.invalidateQueries({ queryKey: vacancyKeys.all });
+  return () => {
+    void qc.invalidateQueries({ queryKey: vacancyKeys.all });
+  };
 }
 
 export const useAddVacancy = () => {
@@ -33,14 +35,21 @@ export const useAddVacancy = () => {
 };
 
 const running = new Map<string, Promise<Vacancy>>();
-export function analyzeOnce(id: string) {
-  if (!running.has(id)) {
-    running.set(
-      id,
-      vacanciesApi.analyze(id).finally(() => running.delete(id)),
-    );
+async function analyzeTracked(id: string) {
+  try {
+    return await vacanciesApi.analyze(id);
+  } finally {
+    running.delete(id);
   }
-  return running.get(id)!;
+}
+export function analyzeOnce(id: string) {
+  const current = running.get(id);
+  if (current) {
+    return current;
+  }
+  const next = analyzeTracked(id);
+  running.set(id, next);
+  return next;
 }
 export const isAnalyzing = (id: string) => running.has(id);
 
@@ -91,9 +100,13 @@ export function filterVacancies(
   preparing: string[],
   profile?: Profile,
 ) {
-  const sorted = [...list]
+  const sorted = list
     .filter((v) => v.applicationId || !excluded(v, profile))
-    .sort((a, b) => Number(!!a.closed) - Number(!!b.closed) || rank(b, profile) - rank(a, profile));
+    .toSorted(
+      (a, b) =>
+        Number(Boolean(a.closed)) - Number(Boolean(b.closed)) ||
+        rank(b, profile) - rank(a, profile),
+    );
   if (f === 'saved') {
     return sorted.filter((v) => v.saved);
   }
@@ -113,7 +126,7 @@ export function freshPicks(list: Vacancy[], profile: Profile, n = 3) {
         !excluded(v, profile) &&
         rank(v, profile) >= 60,
     )
-    .sort((a, b) => rank(b, profile) - rank(a, profile))
+    .toSorted((a, b) => rank(b, profile) - rank(a, profile))
     .slice(0, n);
 }
 

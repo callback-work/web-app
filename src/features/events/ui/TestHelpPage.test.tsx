@@ -79,7 +79,7 @@ describe('TestHelpPage', () => {
     await user.click(within(ask).getByRole('checkbox', { name: /Что важнее при оценке/ }));
     await user.click(within(ask).getByRole('button', { name: 'Написать письмо' }));
     const dialog = await screen.findByRole('dialog', { name: 'Вопросы по тестовому' });
-    const body = (within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value;
+    const body = within(dialog).getByLabelText<HTMLTextAreaElement>('Письмо').value;
     expect(body).toContain('«Стажёр-аналитик»');
     expect(body).toContain('— В каком виде прислать результат: файл, ссылка или репозиторий?');
     expect(body).not.toContain('Что важнее при оценке');
@@ -120,7 +120,7 @@ describe('TestHelpPage', () => {
     setTestChecks(id, []);
     await user.click(within(check).getByRole('button', { name: 'Отправить тестовое' }));
     const dialog = await screen.findByRole('dialog', { name: 'Отправить решение' });
-    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toContain(
+    expect(within(dialog).getByLabelText<HTMLTextAreaElement>('Письмо').value).toContain(
       'на позицию Стажёр-аналитик',
     );
   });

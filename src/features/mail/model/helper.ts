@@ -70,6 +70,7 @@ export class MailError extends Error {
   readonly detail?: string;
   constructor(code: string, detail?: string) {
     super(code);
+    this.name = 'MailError';
     this.code = KNOWN.includes(code as MailErrorCode) ? (code as MailErrorCode) : 'internal';
     this.detail = detail;
   }
@@ -114,9 +115,14 @@ export const helper = {
   logout: async (address: string) => request<{ ok: true }>({ type: 'logout', address }, 15_000),
   fetch: async (address: string, after: Cursor | undefined, sinceDays: number) =>
     request<Page>({ type: 'fetch', address, ...(after ? { after } : {}), sinceDays }),
-  get: async (address: string, id: string) =>
-    (await request<{ letter: Letter }>({ type: 'get', address, id })).letter,
-  check: async () => (await call<{ letters: number }>({ type: 'mailCheck' }, 300_000)).letters,
+  get: async (address: string, id: string) => {
+    const { letter } = await request<{ letter: Letter }>({ type: 'get', address, id });
+    return letter;
+  },
+  check: async () => {
+    const { letters } = await call<{ letters: number }>({ type: 'mailCheck' }, 300_000);
+    return letters;
+  },
   watch: (address: string | null, cursor?: Cursor) =>
     postToExtension({ type: 'mailWatch', watch: address && cursor ? { address, cursor } : null }),
 };

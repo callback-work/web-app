@@ -75,7 +75,7 @@ describe('StatsPage', () => {
       .getAllByRole('listitem')
       .map((li) =>
         [...li.querySelectorAll('span')]
-          .map((s) => s.textContent!.replaceAll(/\s/g, ''))
+          .map((s) => s.textContent.replaceAll(/\s/g, ''))
           .filter(Boolean)
           .join(':'),
       );

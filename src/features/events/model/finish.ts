@@ -14,7 +14,7 @@ const HALF_YEAR = 182 * 86_400_000;
 export const finishStore = createStore<{ done?: Finished }>({}, 'finish');
 export const useFinished = () => useStore(finishStore, (s) => s.done);
 export const remindDue = (d?: Finished, now = Date.now()) =>
-  !!d && now >= new Date(d.remindAt).getTime();
+  d !== undefined && now >= new Date(d.remindAt).getTime();
 
 export function useCloseSearch() {
   const qc = useQueryClient();

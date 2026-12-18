@@ -12,7 +12,9 @@ export async function renderApp(path: string) {
   const { router } = await import('@/app/router');
   const { onDbChange } = await import('@/shared/api/db');
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  onDbChange(() => void client.invalidateQueries());
+  onDbChange(() => {
+    void client.invalidateQueries();
+  });
   const user = userEvent.setup();
   const view = render(
     <QueryClientProvider client={client}>

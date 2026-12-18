@@ -30,14 +30,14 @@ export function useSlidingHighlight(
     if (!e || !el) {
       return;
     }
-    el.style.transform = `translate(${e.x.x.toFixed(2)}px, ${e.y.x.toFixed(2)}px)`;
-    el.style.width = `${e.w.x.toFixed(2)}px`;
-    el.style.height = `${e.h.x.toFixed(2)}px`;
+    el.style.setProperty('transform', `translate(${e.x.x.toFixed(2)}px, ${e.y.x.toFixed(2)}px)`);
+    el.style.setProperty('width', `${e.w.x.toFixed(2)}px`);
+    el.style.setProperty('height', `${e.h.x.toFixed(2)}px`);
   };
   const place = useEffectEvent((jump: boolean) => {
     const item = nav.current?.querySelector<HTMLElement>(selector);
     if (hl.current) {
-      hl.current.style.opacity = item ? '1' : '0';
+      hl.current.style.setProperty('opacity', item ? '1' : '0');
     }
     if (!item) {
       return;
@@ -63,15 +63,17 @@ export function useSlidingHighlight(
       const dt = Math.min((now - last) / 1000, 1 / 30);
       last = now;
       const all = [e.x, e.y, e.w, e.h];
-      for (let k = 0; k < 4; k++) {
-        all.forEach((sp) => step(sp, dt / 4, C));
+      for (let k = 0; k < 4; k += 1) {
+        for (const sp of all) {
+          step(sp, dt / 4, C);
+        }
       }
       paint();
       if (all.every(settled)) {
-        all.forEach((sp) => {
+        for (const sp of all) {
           sp.x = sp.t;
           sp.v = 0;
-        });
+        }
         paint();
         e.raf = 0;
         return;
@@ -84,7 +86,7 @@ export function useSlidingHighlight(
   useEffect(() => {
     const el = nav.current;
     if (!el || typeof ResizeObserver === 'undefined') {
-      return;
+      return () => {};
     }
     const ro = new ResizeObserver(() => place(true));
     ro.observe(el);

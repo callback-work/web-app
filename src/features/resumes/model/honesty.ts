@@ -47,7 +47,9 @@ function spellings(skill: string): string[] {
   const out = new Set([s, bare, one]);
   for (const group of ALIASES) {
     if (group.includes(s) || group.includes(bare)) {
-      group.forEach((g) => out.add(g));
+      for (const g of group) {
+        out.add(g);
+      }
     }
   }
   return [...out].filter((x) => x.length > 0);

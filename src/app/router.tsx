@@ -38,7 +38,7 @@ const index = createRoute({
   getParentRoute: () => root,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: firstRun() ? '/start' : '/today' });
+    redirect({ to: firstRun() ? '/start' : '/today', throw: true });
   },
 });
 

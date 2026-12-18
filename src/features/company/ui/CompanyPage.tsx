@@ -209,7 +209,7 @@ function History({ apps, target }: { apps: Application[]; target?: Target }) {
         <div>
           {shown.map((m, i) => (
             <InfoRow
-              key={`${m.kind}${m.at}${i}`}
+              key={`${m.kind}${m.at}${m.title}`}
               icon={MOMENT_ICON[m.kind]}
               title={title(m)}
               last={i === shown.length - 1}
@@ -320,7 +320,7 @@ function MakeTarget({ company }: { company: string }) {
           <RadioRows<Tier>
             label={t('targets:tierLabel')}
             value={tier}
-            onChange={setTier}
+            onChange={(v) => setTier(v)}
             items={TIERS.map((k) => ({
               value: k,
               title: t(`targets:tier.${k}`),

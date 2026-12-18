@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { screen, waitFor, within } from '@testing-library/react';
-import i18next from 'i18next';
+import { changeLanguage } from 'i18next';
 import { renderApp } from '@/test/app';
 
 async function boot(path: string) {
@@ -63,7 +63,7 @@ describe('settings', () => {
   });
 
   afterEach(async () => {
-    await i18next.changeLanguage('ru');
+    await changeLanguage('ru');
   });
 
   it('switches the theme and keeps it on this device', async () => {
@@ -110,7 +110,7 @@ describe('settings', () => {
     expect(root.lang).toBe('en');
     expect(window.localStorage.getItem('callback:locale')).toBe('"en"');
     app.unmount();
-    await i18next.changeLanguage('ru');
+    await changeLanguage('ru');
     app = await boot('/settings/language');
     await expect(
       screen.findByText('Как будут выглядеть даты и числа'),

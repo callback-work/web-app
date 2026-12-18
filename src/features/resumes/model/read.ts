@@ -1,6 +1,10 @@
 export class ReadError extends Error {
-  constructor(public code: 'scan' | 'format' | 'tooBig' | 'broken') {
+  code: 'scan' | 'format' | 'tooBig' | 'broken';
+
+  constructor(code: 'scan' | 'format' | 'tooBig' | 'broken') {
     super(code);
+    this.name = 'ReadError';
+    this.code = code;
   }
 }
 
@@ -50,8 +54,9 @@ async function readPdf(f: File): Promise<string> {
   const task = pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) });
   const doc = await task.promise;
   const pages: string[] = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const content = await (await doc.getPage(i)).getTextContent();
+  for (let i = 1; i <= doc.numPages; i += 1) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
     pages.push(
       content.items.map((it) => ('str' in it ? it.str + (it.hasEOL ? '\n' : '') : '')).join(''),
     );
@@ -64,7 +69,7 @@ async function readDocx(f: File): Promise<string> {
   const buf = new Uint8Array(await f.arrayBuffer());
   const view = new DataView(buf.buffer);
   let end = -1;
-  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i--) {
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i -= 1) {
     if (view.getUint32(i, true) === 0x06_05_4b_50) {
       end = i;
       break;
@@ -75,7 +80,7 @@ async function readDocx(f: File): Promise<string> {
   }
   const count = view.getUint16(end + 10, true);
   let p = view.getUint32(end + 16, true);
-  for (let n = 0; n < count && view.getUint32(p, true) === 0x02_01_4b_50; n++) {
+  for (let n = 0; n < count && view.getUint32(p, true) === 0x02_01_4b_50; n += 1) {
     const method = view.getUint16(p + 10, true);
     const size = view.getUint32(p + 20, true);
     const nameLen = view.getUint16(p + 28, true);
@@ -105,11 +110,11 @@ function docxText(xml: string): string {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const lines: string[] = [];
-  for (const para of [...doc.getElementsByTagNameNS(W, 'p')]) {
+  for (const para of doc.getElementsByTagNameNS(W, 'p')) {
     let line = '';
-    para.querySelectorAll('*').forEach((el) => {
+    for (const el of para.querySelectorAll('*')) {
       if (el.namespaceURI !== W) {
-        return;
+        continue;
       }
       if (el.localName === 't') {
         line += el.textContent ?? '';
@@ -118,7 +123,7 @@ function docxText(xml: string): string {
       } else if (el.localName === 'br') {
         line += '\n';
       }
-    });
+    }
     const listed = para.getElementsByTagNameNS(W, 'numPr').length > 0;
     lines.push(listed && line.trim() ? `• ${line.trim()}` : line);
   }

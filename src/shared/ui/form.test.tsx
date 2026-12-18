@@ -31,11 +31,11 @@ function Controlled<V>({
   initial: V;
   children: (v: V, set: (v: V) => void) => ReactNode;
 }) {
-  const [v, set] = useState(initial);
+  const [value, setValue] = useState(initial);
   return (
     <>
-      {children(v, set)}
-      <output data-testid="value">{JSON.stringify(v)}</output>
+      {children(value, setValue)}
+      <output data-testid="value">{JSON.stringify(value)}</output>
     </>
   );
 }
@@ -74,7 +74,7 @@ beforeEach(() => {
   });
 });
 
-const value = () => JSON.parse(screen.getByTestId('value').textContent!);
+const value = () => JSON.parse(screen.getByTestId('value').textContent);
 
 describe('Field', () => {
   it('links label, hint and error', () => {
@@ -88,7 +88,7 @@ describe('Field', () => {
   });
 
   it('passes input props', async () => {
-    const change = vi.fn();
+    const change = vi.fn<(v: string) => void>();
     render(<Field label="Почта" type="email" onChange={(e) => change(e.target.value)} />);
     await userEvent.type(screen.getByLabelText('Почта'), 'a@b.c');
     expect(change).toHaveBeenLastCalledWith('a@b.c');
@@ -100,7 +100,9 @@ describe('TextAreaField', () => {
   it('reports text changes', async () => {
     render(
       <Controlled initial="">
-        {(v, set) => <TextAreaField label="Текст" hint="Подсказка" value={v} onChange={set} />}
+        {(v, onChange) => (
+          <TextAreaField label="Текст" hint="Подсказка" value={v} onChange={onChange} />
+        )}
       </Controlled>,
     );
     const area = screen.getByLabelText('Текст');
@@ -115,11 +117,11 @@ describe('SelectField', () => {
   it('shows the current option and picks another', async () => {
     render(
       <Controlled initial="ru">
-        {(v, set) => (
+        {(v, onChange) => (
           <SelectField
             label="Язык"
             value={v}
-            onChange={set}
+            onChange={onChange}
             options={[
               { value: 'ru', label: 'Русский' },
               { value: 'en', label: 'English' },
@@ -141,8 +143,8 @@ describe('ComboField', () => {
   it('types free text', async () => {
     render(
       <Controlled initial="">
-        {(v, set) => (
-          <ComboField label="Город" value={v} onChange={set} options={['Москва', 'Казань']} />
+        {(v, onChange) => (
+          <ComboField label="Город" value={v} onChange={onChange} options={['Москва', 'Казань']} />
         )}
       </Controlled>,
     );
@@ -155,12 +157,12 @@ describe('ComboField', () => {
   it('appends picks in multi mode and hides taken options', async () => {
     render(
       <Controlled initial="SQL, ">
-        {(v, set) => (
+        {(v, onChange) => (
           <ComboField
             label="Навыки"
             multi
             value={v}
-            onChange={set}
+            onChange={onChange}
             options={['SQL', 'Python', 'Excel']}
           />
         )}
@@ -173,13 +175,19 @@ describe('ComboField', () => {
   });
 
   it('calls onPick instead of changing text', async () => {
-    const pick = vi.fn();
+    const onPick = vi.fn<(v: string) => void>();
     render(
-      <ComboField label="Роль" value="" onChange={() => {}} onPick={pick} options={['Аналитик']} />,
+      <ComboField
+        label="Роль"
+        value=""
+        onChange={() => {}}
+        onPick={onPick}
+        options={['Аналитик']}
+      />,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Показать варианты' }));
     await userEvent.click(screen.getByRole('option', { hidden: true, name: 'Аналитик' }));
-    expect(pick).toHaveBeenCalledWith('Аналитик');
+    expect(onPick).toHaveBeenCalledWith('Аналитик');
   });
 });
 
@@ -187,8 +195,8 @@ describe('SwitchRow', () => {
   it('toggles', async () => {
     render(
       <Controlled initial={false}>
-        {(v, set) => (
-          <SwitchRow label="Уведомления" description="В браузере" checked={v} onChange={set} />
+        {(v, onChange) => (
+          <SwitchRow label="Уведомления" description="В браузере" checked={v} onChange={onChange} />
         )}
       </Controlled>,
     );
@@ -200,10 +208,10 @@ describe('SwitchRow', () => {
   });
 
   it('respects disabled', async () => {
-    const change = vi.fn();
-    render(<SwitchRow label="Выкл" checked={false} onChange={change} disabled />);
+    const onChange = vi.fn<(v: boolean) => void>();
+    render(<SwitchRow label="Выкл" checked={false} onChange={onChange} disabled />);
     await userEvent.click(screen.getByRole('switch', { name: 'Выкл' }));
-    expect(change).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
@@ -211,11 +219,11 @@ describe('Segmented', () => {
   it('selects an item and shows counts', async () => {
     render(
       <Controlled initial="all">
-        {(v, set) => (
+        {(v, onChange) => (
           <Segmented
             label="Фильтр"
             value={v}
-            onChange={set}
+            onChange={onChange}
             items={[
               { value: 'all', label: 'Все', count: 3 },
               { value: 'own', label: 'Свои', count: 1 },
@@ -236,8 +244,8 @@ describe('Tabs', () => {
   it('switches panels', async () => {
     render(
       <Controlled initial="a">
-        {(v, set) => (
-          <Tabs value={v} onChange={set}>
+        {(v, onChange) => (
+          <Tabs value={v} onChange={onChange}>
             <TabList
               label="Режим"
               items={[
@@ -269,11 +277,11 @@ describe('RadioRows and CheckRows', () => {
   it('radioRows picks one value and skips disabled ones', async () => {
     render(
       <Controlled initial="a">
-        {(v, set) => (
+        {(v, onChange) => (
           <RadioRows
             label="Уровень"
             value={v}
-            onChange={set}
+            onChange={onChange}
             items={[
               { value: 'a', title: 'А', text: 'первый' },
               { value: 'b', title: 'Б' },
@@ -295,11 +303,11 @@ describe('RadioRows and CheckRows', () => {
   it('checkRows toggles values in and out', async () => {
     render(
       <Controlled initial={['a']}>
-        {(v, set) => (
+        {(v, onChange) => (
           <CheckRows
             label="Что импортировать"
             value={v}
-            onChange={set}
+            onChange={onChange}
             items={[
               { value: 'a', title: 'Резюме' },
               { value: 'b', title: 'Отклики', text: 'за 3 месяца' },
@@ -320,7 +328,9 @@ describe('Chips', () => {
   it('keeps the option order when toggling', async () => {
     render(
       <Controlled initial={['В']}>
-        {(v, set) => <Chips label="Форматы" options={['А', 'Б', 'В']} value={v} onChange={set} />}
+        {(v, onChange) => (
+          <Chips label="Форматы" options={['А', 'Б', 'В']} value={v} onChange={onChange} />
+        )}
       </Controlled>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'А' }));
@@ -332,24 +342,24 @@ describe('Chips', () => {
 
 describe('TagEditor', () => {
   it('removes a tag by its button', async () => {
-    const remove = vi.fn();
+    const onRemove = vi.fn<(v: string) => void>();
     render(
       <TagEditor
         label="Навыки"
         values={['SQL', 'Python']}
-        onRemove={remove}
+        onRemove={onRemove}
         removeLabel={(v) => `Убрать ${v}`}
       />,
     );
     expect(screen.getByText('SQL')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Убрать Python' }));
-    expect(remove).toHaveBeenCalledWith('Python');
+    expect(onRemove).toHaveBeenCalledWith('Python');
   });
 });
 
 describe('FileDrop', () => {
   it('hands the picked file over', async () => {
-    const onFile = vi.fn();
+    const onFile = vi.fn<(f: File) => void>();
     const { container } = render(
       <FileDrop accept=".json" title="Перетащите файл" pickLabel="Выбрать файл" onFile={onFile} />,
     );
@@ -373,12 +383,12 @@ describe('PasswordInput', () => {
   it('types and toggles visibility', async () => {
     render(
       <Controlled initial="">
-        {(v, set) => (
+        {(v, onChange) => (
           <PasswordInput
             label="Пароль"
             autoComplete="new-password"
             value={v}
-            onChange={set}
+            onChange={onChange}
             error="Неверный"
           />
         )}
@@ -398,7 +408,9 @@ describe('NumberInput', () => {
   it('parses typed numbers', async () => {
     render(
       <Controlled initial={Number.NaN}>
-        {(v, set) => <NumberInput label="Зарплата" value={v} onChange={set} hint="в месяц" />}
+        {(v, onChange) => (
+          <NumberInput label="Зарплата" value={v} onChange={onChange} hint="в месяц" />
+        )}
       </Controlled>,
     );
     const input = screen.getByLabelText('Зарплата');
@@ -419,10 +431,10 @@ describe('DateInput', () => {
   });
 
   it('reports a typed date as ISO', async () => {
-    const change = vi.fn();
-    render(<DateInput label="Когда" value="" onChange={change} />);
+    const onChange = vi.fn<(v: string) => void>();
+    render(<DateInput label="Когда" value="" onChange={onChange} />);
     await userEvent.type(screen.getByLabelText('Когда'), '01042026');
     await userEvent.tab();
-    expect(change).toHaveBeenLastCalledWith('2026-04-01');
+    expect(onChange).toHaveBeenLastCalledWith('2026-04-01');
   });
 });

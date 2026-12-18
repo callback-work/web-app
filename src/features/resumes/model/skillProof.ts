@@ -45,7 +45,9 @@ export async function proveSkills(
   skills: string[],
   name?: string,
 ): Promise<Proofs> {
-  const { data } = await ask<{ skills: Array<{ skill: string; status: string; line: number }> }>({
+  const { data } = await ask<{
+    skills: Array<{ skill: string | number; status: string; line: number }>;
+  }>({
     task: 'analyze',
     system: SYSTEM,
     prompt: `СТРОКИ:\n${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}\n\nНАВЫКИ:\n${skills.join('\n')}`,
@@ -76,7 +78,7 @@ export async function proveSkills(
 function keyOf(lines: string[], skills: string[]): string {
   let h = 5381;
   for (const ch of `${lines.join('\n')}\n--\n${skills.join('\n')}`) {
-    h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+    h = Math.imul(h, 33) + (ch.slice(0, 1).codePointAt(0) ?? 0);
   }
   return (h >>> 0).toString(36);
 }
@@ -99,10 +101,10 @@ export function useSkillProof(r: Resume, enabled: boolean) {
         return kept[r.id].proofs;
       }
       const proofs = await proveSkills(lines, skills, r.name);
-      writeStored<Kept>('skillProof', {
+      writeStored('skillProof', {
         ...readStored<Kept>('skillProof', {}),
         [r.id]: { key, proofs },
-      });
+      } satisfies Kept);
       return proofs;
     },
   });
@@ -110,6 +112,8 @@ export function useSkillProof(r: Resume, enabled: boolean) {
     proofs: q.data,
     checking: q.isFetching,
     failed: q.isError,
-    retry: () => void q.refetch(),
+    retry: () => {
+      void q.refetch();
+    },
   };
 }

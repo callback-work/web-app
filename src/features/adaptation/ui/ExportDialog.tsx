@@ -8,7 +8,7 @@ import { demoStore } from '@/shared/lib/demo';
 import { buildDocx, downloadBlob } from '@/shared/lib/docx';
 import type { DocBlock } from '@/shared/lib/docx';
 import { sheetOf, toDocBlocks } from '@/features/resumes/model/sheet';
-import { useSheetLabels } from '@/features/resumes/ui/ResumeSheet';
+import { useSheetLabels } from '@/features/resumes/model/sheetLabels';
 import { copyText } from '@/features/events/model/calendar';
 import { useAddApplication } from '@/features/tracker/model/useTracker';
 import { useLinkVacancy } from '@/features/vacancies/model/useVacancies';
@@ -51,10 +51,10 @@ export function ExportDialog({
   const [where, setWhere] = useState<Where>(places[0]);
   const [printing, setPrinting] = useState(false);
   const [pdfFailed, setPdfFailed] = useState(false);
-  const texts = packageTexts(v, r, s, t, f.list);
+  const texts = packageTexts(v, r, s, { t, list: f.list });
   const file = `${r.name.split(' ')[1] ?? 'resume'}_${v.company}`.replaceAll(/\s+/g, '_');
 
-  const pdf = () => {
+  const onPdf = () => {
     if (demoStore.get().screen === 'error') {
       setPdfFailed(true);
       return;
@@ -67,7 +67,7 @@ export function ExportDialog({
     window.addEventListener('afterprint', done);
     setTimeout(() => window.print(), 50);
   };
-  const docx = () => {
+  const onDocx = () => {
     const blocks = toDocBlocks(sheetOf(texts.doc, labels));
     downloadBlob(buildDocx(blocks), `${file}.docx`);
     toast(t('exp.docxSaved'), { icon: 'download' });
@@ -76,7 +76,7 @@ export function ExportDialog({
   const fromAnswers = live.filter((e) => e.source === 'answer').length;
   const reverted = s.edits.length - live.length;
   const dropped = s.dropped?.length ?? 0;
-  const sheet = () => {
+  const onSheet = () => {
     const blocks: DocBlock[] = [
       { kind: 'title', text: t('exp.report.sheetTitle', { company: v.company }) },
       { kind: 'muted', text: `${v.title} · ${f.day(new Date())}` },
@@ -93,7 +93,7 @@ export function ExportDialog({
     downloadBlob(buildDocx(blocks), `${file}_${t('exp.report.file')}.docx`);
     toast(t('exp.report.saved'), { icon: 'download' });
   };
-  const applied = () => {
+  const onApplied = () => {
     add.mutate(
       {
         company: v.company,
@@ -131,7 +131,7 @@ export function ExportDialog({
             <Button kind="ghost" size="md" onClick={onClose}>
               {t('exp.later')}
             </Button>
-            <Button size="md" icon="check" loading={add.isPending} onClick={applied}>
+            <Button size="md" icon="check" loading={add.isPending} onClick={onApplied}>
               {t('exp.applied')}
             </Button>
           </>
@@ -144,7 +144,7 @@ export function ExportDialog({
               label: t('common:retry'),
               onClick: () => {
                 setPdfFailed(false);
-                pdf();
+                onPdf();
               },
             }}
           >
@@ -152,10 +152,10 @@ export function ExportDialog({
           </StatusLine>
         )}
         <div className="split split-even" style={{ gap: 12 }}>
-          <Button kind="ghost" icon="download" onClick={pdf}>
+          <Button kind="ghost" icon="download" onClick={onPdf}>
             {t('exp.pdf')}
           </Button>
-          <Button kind="ghost" icon="download" onClick={docx}>
+          <Button kind="ghost" icon="download" onClick={onDocx}>
             {t('exp.docx')}
           </Button>
         </div>
@@ -192,7 +192,7 @@ export function ExportDialog({
           </p>
           {live.length > 0 && (
             <div className="row">
-              <Button kind="transparent" icon="download" onClick={sheet}>
+              <Button kind="transparent" icon="download" onClick={onSheet}>
                 {t('exp.report.download')}
               </Button>
             </div>
@@ -205,7 +205,7 @@ export function ExportDialog({
             stretch
             label={t('exp.where')}
             value={where}
-            onChange={setWhere}
+            onChange={(next) => setWhere(next)}
             items={places.map((p) => ({
               value: p,
               label: p === 'site' ? t('exp.site') : t(`common:source.${p}`),

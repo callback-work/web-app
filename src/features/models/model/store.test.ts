@@ -22,7 +22,7 @@ import type { ApiKey, ModelsState } from './store';
 import { hasSecret, readSecret, saveSecret } from './secrets';
 
 const EMPTY: ModelsState = { mode: 'keys', keys: [], tasks: {}, fallback: [], autoSwitch: false };
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 const key = (p: Partial<ApiKey> = {}): ApiKey => ({
   id: 'openai-1',
   provider: 'openai',
@@ -47,7 +47,7 @@ beforeEach(() => modelsStore.set(EMPTY));
 
 describe('checkKey', () => {
   it('rejects a too short key without a request', async () => {
-    const fetch = vi.fn();
+    const fetch = vi.fn<() => Promise<Response>>();
     vi.stubGlobal('fetch', fetch);
     await expect(codeOf(checkKey('openai', ' short '))).resolves.toBe('invalid');
     expect(fetch).not.toHaveBeenCalled();
@@ -69,7 +69,8 @@ describe('checkKey', () => {
       'fetch',
       vi.fn(async () => json({ data: [] })),
     );
-    expect((await checkKey('anthropic', 'sk-ant-api03-abcdef1234')).masked).toBe('sk-ant-…1234');
+    const key = await checkKey('anthropic', 'sk-ant-api03-abcdef1234');
+    expect(key.masked).toBe('sk-ant-…1234');
   });
 
   it.each([
@@ -131,15 +132,13 @@ describe('defaultModel', () => {
 
 describe('saveKey and removeKey', () => {
   it('saves the secret and makes the key main', async () => {
-    await saveKey(
-      'openai',
-      ' sk-test-0000 ',
-      'sk-…0000',
-      [{ id: 'gpt-5', name: 'GPT-5' }],
-      'ok',
-      true,
-      'gpt-5',
-    );
+    await saveKey('openai', ' sk-test-0000 ', {
+      masked: 'sk-…0000',
+      models: [{ id: 'gpt-5', name: 'GPT-5' }],
+      status: 'ok',
+      main: true,
+      model: 'gpt-5',
+    });
     const s = modelsStore.get();
     const k = s.keys[0];
     expect(k).toMatchObject({ provider: 'openai', masked: 'sk-…0000', status: 'ok' });
@@ -151,10 +150,16 @@ describe('saveKey and removeKey', () => {
   });
 
   it('replaces the old key of the same provider and its tasks', async () => {
-    await saveKey('openai', 'sk-test-1111', 'a', [], 'ok', true, 'gpt-5');
+    await saveKey('openai', 'sk-test-1111', {
+      masked: 'a',
+      models: [],
+      status: 'ok',
+      main: true,
+      model: 'gpt-5',
+    });
     const old = modelsStore.get().keys[0].id;
     setTask('analyze', `key:${old}:gpt-5`);
-    await saveKey('openai', 'sk-test-2222', 'b', [], 'ok', false);
+    await saveKey('openai', 'sk-test-2222', { masked: 'b', models: [], status: 'ok', main: false });
     const s = modelsStore.get();
     expect(s.keys).toHaveLength(1);
     expect(s.keys[0].id).not.toBe(old);
@@ -165,22 +170,25 @@ describe('saveKey and removeKey', () => {
 
   it('adds a spare key to the end without switching mode', async () => {
     connectLocal('http://localhost:11434', 'llama3.1:8b');
-    await saveKey('google', 'AIza-test-0000', 'AIza…0000', [], 'limit', false);
+    await saveKey('google', 'AIza-test-0000', {
+      masked: 'AIza…0000',
+      models: [],
+      status: 'limit',
+      main: false,
+    });
     const s = modelsStore.get();
     expect(s.mode).toBe('local');
     expect(s.fallback).toStrictEqual(['local', `key:${s.keys[0].id}`]);
   });
 
   it('removes a key, its secret, fallback and tasks', async () => {
-    await saveKey(
-      'xai',
-      'xai-test-0000',
-      'xai-…0000',
-      [{ id: 'grok-4', name: 'grok-4' }],
-      'ok',
-      true,
-      'grok-4',
-    );
+    await saveKey('xai', 'xai-test-0000', {
+      masked: 'xai-…0000',
+      models: [{ id: 'grok-4', name: 'grok-4' }],
+      status: 'ok',
+      main: true,
+      model: 'grok-4',
+    });
     const id = modelsStore.get().keys[0].id;
     removeKey(id);
     expect(modelsStore.get()).toMatchObject({ keys: [], fallback: [], tasks: {} });
@@ -231,7 +239,9 @@ describe('recheckKey', () => {
 
 describe('local model', () => {
   it('lists Ollama models from /api/tags', async () => {
-    const fetch = vi.fn(async () => json({ models: [{ name: 'llama3.1:8b', size: 4.9e9 }] }));
+    const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
+      json({ models: [{ name: 'llama3.1:8b', size: 4.9e9 }] }),
+    );
     vi.stubGlobal('fetch', fetch);
     await expect(findLocalModels('http://localhost:11434/')).resolves.toStrictEqual([
       { name: 'llama3.1:8b', size: 4.9e9 },

@@ -79,5 +79,5 @@ export function markWritten(id: string, pid: string) {
 }
 
 export const isDue = (t: Target, now = Date.now()) =>
-  !!t.nextAt && new Date(t.nextAt).getTime() <= now;
+  Boolean(t.nextAt && new Date(t.nextAt).getTime() <= now);
 export const useDueTargets = () => useStore(store, (s) => s.list).filter((t) => isDue(t));

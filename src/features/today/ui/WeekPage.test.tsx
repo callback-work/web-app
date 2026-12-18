@@ -35,7 +35,7 @@ const sent = (company: string, days: number, path: AppStatus[] = [], extra = {})
   patch:
     path.length > 0
       ? {
-          status: path[path.length - 1],
+          status: path.at(-1)!,
           history: [
             { status: 'sent' as const, at: daysAgo(days), source: 'manual' as const },
             ...path.map((status) => ({ status, at: daysAgo(days - 0.5), source: 'mail' as const })),
@@ -120,7 +120,7 @@ describe('WeekPage', () => {
     expect(
       within(plan)
         .getAllByRole('listitem')
-        .map((li) => li.textContent!.replace(/^.*?\.(?=\d|[А-Я])/, '')),
+        .map((li) => li.textContent.replace(/^.*?\.(?=\d|[А-Я])/, '')),
     ).toStrictEqual(['1 отклик', '1 отклик', '1 отклик', 'Без откликов', 'Итоги и план']);
     await user.click(screen.getByRole('button', { name: 'Принять план' }));
     await expect(screen.findByText('План на неделю принят')).resolves.toBeInTheDocument();
@@ -150,9 +150,12 @@ describe('WeekPage', () => {
     vi.setSystemTime(new Date(2026, 11, 2, 12));
     startExperiment('unseen');
     vi.setSystemTime(WEDNESDAY);
-    const during = Array.from({ length: 4 }, (_, i) =>
-      sent(`Во время ${i}`, 13 - i, i < 3 ? ['viewed'] : []),
-    );
+    const during = [
+      sent('Во время 0', 13, ['viewed']),
+      sent('Во время 1', 12, ['viewed']),
+      sent('Во время 2', 11, ['viewed']),
+      sent('Во время 3', 10, []),
+    ];
     const { user } = await openWeek([...during, sent('Новый', 1)]);
     const exp = section('Эксперимент недели');
     expect(
@@ -164,7 +167,7 @@ describe('WeekPage', () => {
   });
 
   it('notes tuned advice and resets it', async () => {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i += 1) {
       recordAdvice('few', 'skip');
     }
     const { user } = await openWeek([sent('Альфа', 1)]);

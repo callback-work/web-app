@@ -108,14 +108,14 @@ export function ExtensionPage() {
         <SelectField<Sc>
           label={t('scenario')}
           value={sc}
-          onChange={(v) =>
+          onChange={(v) => {
             void navigate({
               to: '/extension',
-              search: { sc: v } as never,
+              search: { sc: v },
               replace: true,
               resetScroll: false,
-            })
-          }
+            });
+          }}
           options={ALL.map((v) => ({ value: v, label: t(`sc.${v}`) }))}
         />
       </div>
@@ -239,7 +239,9 @@ function Popup({ sc }: { sc: Sc }) {
                   tone: 'success',
                   action: {
                     label: t('openAnalysis'),
-                    onClick: () => void navigate({ to: `/vacancies/${v.id}` }),
+                    onClick: () => {
+                      void navigate({ to: `/vacancies/${v.id}` });
+                    },
                   },
                 }),
               onError: () => toast(t('already', { score: 79 })),
@@ -292,7 +294,7 @@ function Popup({ sc }: { sc: Sc }) {
           fullWidth
           onClick={() => {
             toast(t('resumeSent'), { tone: 'success' });
-            void navigate({ to: '/resumes/r-main', search: { parsed: true } as never });
+            void navigate({ to: '/resumes/r-main', search: { parsed: true } });
           }}
         >
           {t('send')}
@@ -355,14 +357,19 @@ function Popup({ sc }: { sc: Sc }) {
     body =
       mailStatus === 'expired' ? (
         <>
-          <SwitchRow label={t('bg')} checked={bg} onChange={setBg} />
+          <SwitchRow label={t('bg')} checked={bg} onChange={(v) => setBg(v)} />
           <StatusLine tone="warning" action={{ label: t('confirm'), to: '/mail/connect' }}>
             {t('bgExpired', { mailbox })}
           </StatusLine>
         </>
       ) : (
         <>
-          <SwitchRow label={t('bg')} description={t('bgText')} checked={bg} onChange={setBg} />
+          <SwitchRow
+            label={t('bg')}
+            description={t('bgText')}
+            checked={bg}
+            onChange={(v) => setBg(v)}
+          />
           <Separator />
           <div className="row">
             <span data-text-style="body-sm" className="muted" style={{ flex: 1 }}>
@@ -378,7 +385,9 @@ function Popup({ sc }: { sc: Sc }) {
         <ButtonBase
           type="button"
           className="cb-ext-menu-item"
-          onClick={() => void navigate({ to: '/today' })}
+          onClick={() => {
+            void navigate({ to: '/today' });
+          }}
         >
           <Icon name="arrow" size="sm" />
           <span data-text-style="body" style={{ flex: 1 }}>
@@ -391,7 +400,9 @@ function Popup({ sc }: { sc: Sc }) {
         <ButtonBase
           type="button"
           className="cb-ext-menu-item"
-          onClick={() => void navigate({ to: '/tracker' })}
+          onClick={() => {
+            void navigate({ to: '/tracker' });
+          }}
         >
           <Icon name="phone" size="sm" />
           <span data-text-style="body">{t('iconMenu.call')}</span>
@@ -460,7 +471,10 @@ function InsertPage() {
           {x.text && (
             <div className="row-wrap">
               <Logo size={18} />
-              <Button icon="copy" onClick={() => setValues((v) => ({ ...v, [x.id]: x.text! }))}>
+              <Button
+                icon="copy"
+                onClick={() => setValues((v) => ({ ...v, [x.id]: x.text ?? '' }))}
+              >
                 {values[x.id] ? t('insertAgain') : t('insertBtn')}
               </Button>
               <span data-text-style="body-sm" className="muted">

@@ -1,5 +1,4 @@
 import type { Application, Resume, Vacancy } from '@/shared/model/types';
-import { addDays } from '@/shared/lib/intl';
 import { channel, currentSpace, readRows, writeIdb, ROW_STORES } from '@/shared/lib/idb';
 import type { Loaded, RowStore } from '@/shared/lib/idb';
 import { readStored, writeStored } from '@/shared/lib/storage';
@@ -21,7 +20,7 @@ export function migrateDb(saved: SavedDb): Db {
   const from = typeof saved.version === 'number' ? saved.version : 0;
   if (from < VERSION) {
     writeStored(`db.v${from}`, saved);
-    for (let v = from; v < VERSION; v++) {
+    for (let v = from; v < VERSION; v += 1) {
       MIGRATIONS[v]?.(saved);
     }
   }
@@ -49,8 +48,8 @@ function remember(rows: Loaded['rows']) {
 }
 
 export function fillDb(rows: Loaded['rows']) {
-  const saved: SavedDb = { version: readStored<number>('dbVersion', VERSION), ...rows } as SavedDb;
-  const d = migrateDb(saved);
+  const saved = { version: readStored<number>('dbVersion', VERSION), ...rows };
+  const d = migrateDb(saved as SavedDb);
   Object.assign(db, d);
   remember(rows);
   if (saved.version !== d.version) {
@@ -73,7 +72,7 @@ export function persist() {
       const now = new Map((db[s] as Array<{ id: string }>).map((x) => [x.id, JSON.stringify(x)]));
       const put = [...now]
         .filter(([id, json]) => written[s].get(id) !== json)
-        .map(([id]) => JSON.parse(now.get(id)!));
+        .map(([, json]) => JSON.parse(json) as unknown);
       const del = [...written[s].keys()].filter((id) => !now.has(id));
       if (put.length > 0 || del.length > 0) {
         rows[s] = { put, del };
@@ -86,8 +85,13 @@ export function persist() {
     if (readStored('dbVersion', 0) !== db.version) {
       writeStored('dbVersion', db.version);
     }
-    void writeIdb({ rows }).then(() => channel?.postMessage({ type: 'rows', space }));
+    void writeAndTell(rows);
   });
+}
+
+async function writeAndTell(rows: Partial<Record<RowStore, { put: unknown[]; del: string[] }>>) {
+  await writeIdb({ rows });
+  channel?.postMessage({ type: 'rows', space });
 }
 
 export function replaceDb(next: Db) {
@@ -105,16 +109,21 @@ channel?.addEventListener('message', (e: MessageEvent<{ type?: string; space?: s
   if (e.data?.type !== 'rows' || e.data.space !== space) {
     return;
   }
-  void readRows().then((rows) => {
-    if (!rows) {
-      return;
-    }
-    Object.assign(db, rows);
-    remember(rows);
-    listeners.forEach((l) => l());
-  });
+  void reload();
 });
+
+async function reload() {
+  const rows = await readRows();
+  if (!rows) {
+    return;
+  }
+  Object.assign(db, rows);
+  remember(rows);
+  for (const l of listeners) {
+    l();
+  }
+}
 
 export const uid = (p: string) => `${p}-${crypto.randomUUID().slice(0, 8)}`;
 export const nowIso = () => new Date().toISOString();
-export { addDays };
+export { addDays } from '@/shared/lib/intl';

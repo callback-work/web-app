@@ -4,7 +4,7 @@ import { ask } from '@/features/models/model/llm';
 import { analyzeText, coverage, quickAnalyze, resumeText, scoreOf } from './analyze';
 import type { Requirement } from './analyze';
 
-vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
+vi.mock(import('@/features/models/model/llm'), () => ({ ask: vi.fn<typeof ask<any>>() }));
 const askMock = vi.mocked(ask);
 const reply = (data: unknown) =>
   askMock.mockResolvedValueOnce({ data, model: 'm', ref: 'local:m', local: true });

@@ -103,16 +103,14 @@ const ICAO: Record<string, string> = {
   я: 'ia',
 };
 export function translit(s: string): string {
-  return [...s]
-    .map((ch) => {
-      const low = ch.toLowerCase();
-      const r = ICAO[low];
-      if (r === undefined) {
-        return ch;
-      }
-      return ch === low ? r : r.charAt(0).toUpperCase() + r.slice(1);
-    })
-    .join('');
+  return s.replaceAll(/./gsu, (ch) => {
+    const low = ch.toLowerCase();
+    const r = ICAO[low];
+    if (r === undefined) {
+      return ch;
+    }
+    return ch === low ? r : r.charAt(0).toUpperCase() + r.slice(1);
+  });
 }
 const cyrillic = (s: string) => /[а-яё]/i.test(s);
 
@@ -170,12 +168,16 @@ export function translate(r: Resume, lang: Lang, edits: Record<string, string>):
   };
   add('role', r.role);
   add('city', r.city);
-  r.experience.forEach((x, i) => {
+  for (const [i, x] of r.experience.entries()) {
     add(`exp${i}.role`, x.role);
     add(`exp${i}.company`, x.company, cyrillic(x.company) ? translit(x.company) : x.company);
-    x.bullets.forEach((b, j) => add(`exp${i}.b${j}`, b));
-  });
-  r.skills.forEach((s, i) => add(`skill${i}`, s));
+    for (const [j, b] of x.bullets.entries()) {
+      add(`exp${i}.b${j}`, b);
+    }
+  }
+  for (const [i, s] of r.skills.entries()) {
+    add(`skill${i}`, s);
+  }
   add('education', r.education);
   return out;
 }

@@ -37,7 +37,7 @@ export function PauseDialog({ open, onClose }: { open: boolean; onClose: () => v
       <DateInput
         label={t('pauseSheet.until')}
         value={until}
-        onChange={setUntil}
+        onChange={(v) => setUntil(v)}
         min={addDays(1).toISOString().slice(0, 10)}
         hint={t('pauseSheet.untilHint')}
       />

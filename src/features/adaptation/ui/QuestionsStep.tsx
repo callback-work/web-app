@@ -100,7 +100,7 @@ function Questions({ v, s }: { v: Vacancy; s: Session }) {
           <TextAreaField
             label={t('q.detail')}
             value={text}
-            onChange={setText}
+            onChange={(next) => setText(next)}
             rows={3}
             hint={t('q.detailHint')}
             error={tried && text.trim().length < 3 ? t('q.required') : undefined}
@@ -150,7 +150,13 @@ function Questions({ v, s }: { v: Vacancy; s: Session }) {
           size="md"
           kind="transparent"
           icon="back"
-          onClick={() => (i ? setI(i - 1) : void navigate({ to: `/adapt/${v.id}` }))}
+          onClick={() => {
+            if (i) {
+              setI(i - 1);
+            } else {
+              void navigate({ to: `/adapt/${v.id}` });
+            }
+          }}
         >
           {t('q.back')}
         </Button>

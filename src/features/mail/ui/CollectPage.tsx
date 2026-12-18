@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
@@ -64,7 +64,12 @@ function unfollow() {
 
 function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigate>) {
   unfollow();
-  const open = { label: t('collect.open'), onClick: () => void navigate({ to: '/mail/collect' }) };
+  const open = {
+    label: t('collect.open'),
+    onClick: () => {
+      void navigate({ to: '/mail/collect' });
+    },
+  };
   const key = toast(t('collect.title'), {
     tone: 'loading',
     detail: <CollectCount />,
@@ -81,7 +86,12 @@ function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigat
         tone: 'success',
         detail: t('collect.doneText', { n: s.apps.length, q: s.review }),
         action: s.review
-          ? { label: t('collect.review'), onClick: () => void navigate({ to: '/mail/review' }) }
+          ? {
+              label: t('collect.review'),
+              onClick: () => {
+                void navigate({ to: '/mail/review' });
+              },
+            }
           : open,
       });
     }
@@ -109,8 +119,6 @@ export function CollectPage() {
   const s = useCollect((x) => x);
   const qc = useQueryClient();
   const all = apps.data ?? [];
-  const latest = useRef({ t, navigate });
-  latest.current = { t, navigate };
   const start = useEffectEvent(() => {
     unfollow();
     const { status } = collectStore.get();
@@ -118,14 +126,14 @@ export function CollectPage() {
       collectHistory();
     }
   });
+  const follow = useEffectEvent(() => {
+    if (collectStore.get().status === 'run') {
+      followInBackground(t, navigate);
+    }
+  });
   useEffect(() => {
     start();
-    return () => {
-      const { t, navigate } = latest.current;
-      if (collectStore.get().status === 'run') {
-        followInBackground(t, navigate);
-      }
-    };
+    return () => follow();
   }, []);
   useEffect(() => {
     if (s.apps.length > 0) {
@@ -211,6 +219,12 @@ export function CollectPage() {
   const found = all.filter((a) => s.apps.includes(a.id)).slice(0, 12);
   const unanswered = unansweredOf(all.filter((a) => s.apps.includes(a.id)));
 
+  const onRetry =
+    s.error === 'auth'
+      ? () => {
+          void navigate({ to: '/mail/connect' });
+        }
+      : resumeCollect;
   return (
     <BareFrame>
       <h1 data-text-style="heading-lg" data-page-title tabIndex={-1}>
@@ -220,9 +234,7 @@ export function CollectPage() {
         <ErrorLine
           text={t(`errors.${s.error ?? 'internal'}`)}
           retryLabel={t('collect.retry')}
-          onRetry={
-            s.error === 'auth' ? () => void navigate({ to: '/mail/connect' }) : resumeCollect
-          }
+          onRetry={onRetry}
         />
       ) : (
         <p data-text-style="body" className="muted">

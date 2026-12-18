@@ -17,6 +17,7 @@ import { useT } from '@/shared/i18n';
 import type { Channel, ContactFrom, Person } from '@/shared/model/types';
 import { useUpdateApplication } from '../model/useTracker';
 import type { Application } from '../types';
+import { personOf } from '../model/person';
 
 const FROM: ContactFrom[] = ['board', 'mail', 'referral', 'linkedin', 'telegram', 'event', 'other'];
 const CHANNELS: Array<{
@@ -30,22 +31,6 @@ const CHANNELS: Array<{
   { k: 'linkedin', icon: 'link', href: (v) => (/^https?:/.test(v) ? v : `https://${v}`) },
 ];
 
-export function personOf(a: Application): Person | undefined {
-  if (a.person) {
-    return a.person;
-  }
-  if (!a.contact) {
-    return undefined;
-  }
-  const email = a.contact.match(/[^\s<>,;·]+@[^\s<>,;·]+/)?.[0];
-  const [name, role] = a.contact
-    .replace(email ?? '', '')
-    .split(/[,·]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return { name: name ?? a.contact, role, email, prefer: email ? 'email' : undefined };
-}
-
 const lineOf = (p: Person) =>
   [[p.name, p.role].filter(Boolean).join(', '), p.email].filter(Boolean).join(' · ');
 
@@ -54,7 +39,12 @@ export function ContactCard({ a }: { a: Application }) {
   const [edit, setEdit] = useState(false);
   const p = personOf(a);
   const board = t(`common:source.${a.source}`);
-  const channels = p ? CHANNELS.filter((c) => p[c.k]) : [];
+  const channels = p
+    ? CHANNELS.flatMap((c) => {
+        const value = p[c.k];
+        return value ? [{ ...c, value }] : [];
+      })
+    : [];
   return (
     <Card
       title={t('contact.title')}
@@ -100,13 +90,13 @@ export function ContactCard({ a }: { a: Application }) {
                 <li key={c.k}>
                   <TileIcon name={c.icon} size="xs" />
                   <TextLink
-                    href={c.href(p[c.k]!)}
+                    href={c.href(c.value)}
                     target={c.k === 'email' || c.k === 'phone' ? undefined : '_blank'}
                     rel="noreferrer"
                     data-text-style="body"
                     className="truncate"
                   >
-                    {p[c.k]}
+                    {c.value}
                   </TextLink>
                   {p.prefer === c.k && <Badge variant="info">{t('contact.preferred')}</Badge>}
                   <Button
@@ -115,7 +105,7 @@ export function ContactCard({ a }: { a: Application }) {
                     icon="copy"
                     aria-label={t('contact.copy', { what: t(`contact.ch.${c.k}`) })}
                     onClick={() => {
-                      void navigator.clipboard?.writeText(p[c.k]!);
+                      void navigator.clipboard?.writeText(c.value);
                       toast(t('contact.copied'), { icon: 'copy' });
                     }}
                   />
@@ -162,10 +152,10 @@ function ContactDialog({
   const set = (patch: Partial<Person>) => setP((x) => ({ ...x, ...patch }));
   const roles = t('targets:people.roles', { returnObjects: true }) as string[];
   const email = p.email?.trim();
-  const badEmail = !!email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const badEmail = email !== undefined && email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const can: Channel[] = ['chat', ...CHANNELS.filter((c) => p[c.k]?.trim()).map((c) => c.k)];
   const prefer = p.prefer && can.includes(p.prefer) ? p.prefer : undefined;
-  const save = () => {
+  const onSave = () => {
     const clean: Person = {
       ...p,
       name: p.name.trim(),
@@ -186,7 +176,7 @@ function ContactDialog({
       },
     );
   };
-  const remove = () => {
+  const onRemove = () => {
     const before = { person: a.person, contact: a.contact };
     update.mutate(
       { id: a.id, patch: { person: undefined, contact: undefined } },
@@ -218,7 +208,7 @@ function ContactDialog({
               tone="negative"
               size="md"
               icon="trash"
-              onClick={remove}
+              onClick={onRemove}
               style={{ marginInlineEnd: 'auto' }}
             >
               {t('contact.remove')}
@@ -231,7 +221,7 @@ function ContactDialog({
             size="md"
             disabled={!p.name.trim() || badEmail}
             loading={update.isPending}
-            onClick={save}
+            onClick={onSave}
           >
             {t('common:save')}
           </Button>

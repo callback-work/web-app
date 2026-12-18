@@ -52,9 +52,8 @@ describe('VacanciesPage', () => {
     expect(screen.getByText('Tableau')).toBeInTheDocument();
 
     await router.navigate({ to: '/vacancies' });
-    const added = (await screen.findAllByRole('listitem')).find((x) =>
-      x.textContent?.includes('Junior SQL-аналитик'),
-    )!;
+    const rows = await screen.findAllByRole('listitem');
+    const added = rows.find((x) => x.textContent?.includes('Junior SQL-аналитик'))!;
     expect(within(added).getByLabelText('≈75 из 100')).toBeInTheDocument();
     expect(within(added).getByText('Свежая')).toBeInTheDocument();
   });

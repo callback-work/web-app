@@ -11,19 +11,16 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
   const [left, setLeft] = useState(0);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
-    if (!left) {
-      return;
-    }
-    const id = setTimeout(() => setLeft(left - 1), 1000);
+    const id = left ? setTimeout(() => setLeft(left - 1), 1000) : undefined;
     return () => clearTimeout(id);
   }, [left]);
-  const send = () => {
+  const onSend = () => {
     setSent(true);
     setLeft(42);
     setExpired(false);
     setCode('');
   };
-  const submit = () => {
+  const onSubmitCode = () => {
     const digits = code.replaceAll(/\D/g, '');
     if (digits.length !== 6) {
       return;
@@ -50,11 +47,15 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
             {t('common:cancel')}
           </Button>
           {sent ? (
-            <Button size="md" disabled={code.replaceAll(/\D/g, '').length !== 6} onClick={submit}>
+            <Button
+              size="md"
+              disabled={code.replaceAll(/\D/g, '').length !== 6}
+              onClick={onSubmitCode}
+            >
               {t('login.submit')}
             </Button>
           ) : (
-            <Button size="md" onClick={send}>
+            <Button size="md" onClick={onSend}>
               {t('login.send')}
             </Button>
           )}
@@ -66,9 +67,9 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
         onSubmit={(e) => {
           e.preventDefault();
           if (sent) {
-            submit();
+            onSubmitCode();
           } else {
-            send();
+            onSend();
           }
         }}
       >
@@ -94,7 +95,7 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
         )}
         {sent && !left && (
           <div className="row">
-            <Button kind="ghost" onClick={send}>
+            <Button kind="ghost" onClick={onSend}>
               {t('login.resend')}
             </Button>
           </div>

@@ -22,7 +22,8 @@ async function detect(): Promise<{ os: Os; arch: Arch }> {
         : 'linux';
   let architecture = '';
   try {
-    architecture = (await data?.getHighEntropyValues?.(['architecture']))?.architecture ?? '';
+    const values = await data?.getHighEntropyValues?.(['architecture']);
+    architecture = values?.architecture ?? '';
   } catch {
     architecture = '';
   }
@@ -46,7 +47,8 @@ export function useDownload(): Download | null {
   const [d, setD] = useState<Download | null>(null);
   useEffect(() => {
     let live = true;
-    void detect().then(({ os, arch }) => {
+    const load = async () => {
+      const { os, arch } = await detect();
       if (!live) {
         return;
       }
@@ -63,7 +65,8 @@ export function useDownload(): Download | null {
             ? undefined
             : `cd "$(mktemp -d)" && curl -fsSL ${url} | tar -xz && ./callback-mail install`,
       });
-    });
+    };
+    void load();
     return () => {
       live = false;
     };

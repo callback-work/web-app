@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 
-const dbNames = async () => (await indexedDB.databases()).map((d) => d.name).sort();
+const dbNames = async () => {
+  const list = await indexedDB.databases();
+  return list.map((d) => d.name).toSorted((a, b) => String(a).localeCompare(String(b)));
+};
 
 async function fresh() {
   vi.resetModules();
@@ -13,18 +16,18 @@ async function fresh() {
 }
 
 async function readIdb(name: string, store: string) {
-  const conn = await new Promise<IDBDatabase>((ok, fail) => {
+  const conn = await new Promise<IDBDatabase>((resolve, reject) => {
     const r = indexedDB.open(name);
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => fail(r.error);
+    r.onsuccess = () => resolve(r.result);
+    r.addEventListener('error', () => reject(r.error ?? new Error(`Cannot open ${name}`)));
   });
-  const rows = await new Promise<unknown[]>((ok) => {
+  const rows = await new Promise<unknown[]>((resolve) => {
     const r = conn.transaction(store).objectStore(store).getAll();
-    r.onsuccess = () => ok(r.result);
+    r.onsuccess = () => resolve(r.result);
   });
-  const keys = await new Promise<IDBValidKey[]>((ok) => {
+  const keys = await new Promise<IDBValidKey[]>((resolve) => {
     const r = conn.transaction(store).objectStore(store).getAllKeys();
-    r.onsuccess = () => ok(r.result);
+    r.onsuccess = () => resolve(r.result);
   });
   conn.close();
   return { rows, keys };
@@ -77,7 +80,9 @@ describe('openData', () => {
     first.db.applications.splice(0, first.db.applications.length - 1);
     const { persist } = await import('@/shared/api/db');
     persist();
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     const second = await fresh();
     expect(second.db.applications).toHaveLength(1);
   });
@@ -102,10 +107,12 @@ describe('openData', () => {
       source: 'manual',
       archived: false,
       history: [],
-    } as never);
+    });
     const { persist } = await import('@/shared/api/db');
     persist();
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     window.localStorage.setItem('callback:space', 'sample');
     const sample = await fresh();
     expect(sample.db.applications.some((a) => a.id === 'mine')).toBe(false);
@@ -156,7 +163,9 @@ describe('openData', () => {
     const own = await fresh();
     const storage = own.storage;
     storage.writeStored('targets', { list: [] });
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     window.localStorage.setItem('callback:targets', JSON.stringify({ list: [{ id: 'old' }] }));
     const again = await fresh();
     expect(again.storage.readStored('targets', null)).toStrictEqual({ list: [] });

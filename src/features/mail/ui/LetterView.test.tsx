@@ -28,7 +28,7 @@ const wrap = (ui: ReactNode) =>
       {ui}
     </QueryClientProvider>,
   );
-const frame = () => screen.getByTitle('Текст письма') as HTMLIFrameElement;
+const frame = () => screen.getByTitle<HTMLIFrameElement>('Текст письма');
 
 beforeEach(() => {
   mailStore.set({ status: 'connected', address: ADDRESS, lastCheck: '', history: 'done' });
@@ -44,8 +44,8 @@ describe('LetterDialog', () => {
     let send: (v: unknown) => void = () => {};
     ext = fakeExtension({
       get: async () =>
-        new Promise((r) => {
-          send = r;
+        new Promise((resolve) => {
+          send = resolve;
         }),
     });
     wrap(<LetterDialog id="m1" open onClose={() => {}} />);
@@ -118,7 +118,9 @@ describe('LetterDialog', () => {
   it('does not ask the mailbox while closed', async () => {
     ext = fakeExtension({ get: () => ({ ok: true, letter: letter() }) });
     wrap(<LetterDialog id="m1" open={false} onClose={() => {}} />);
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(ext.calls).toStrictEqual([]);
   });
 });

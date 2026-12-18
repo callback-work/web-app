@@ -1,4 +1,4 @@
-import i18next from 'i18next';
+import i18next, { changeLanguage, use as addPlugin } from 'i18next';
 import type { Resource } from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 import { readStored, writeStored } from '@/shared/lib/storage';
@@ -27,7 +27,7 @@ export function initI18n(bundles: Messages[]) {
     resources.en[b.ns] = b.en;
   }
   const lng = detect();
-  void i18next.use(initReactI18next).init({
+  void addPlugin(initReactI18next).init({
     resources,
     lng,
     fallbackLng: 'ru',
@@ -46,11 +46,11 @@ function syncDocument(l: Locale) {
 
 export function setLocale(l: Locale) {
   writeStored('locale', l);
-  void i18next.changeLanguage(l);
+  void changeLanguage(l);
 }
 
 export function useT(ns: string) {
   return useTranslation([ns, 'common']);
 }
 
-export { i18next };
+export { default as i18next } from 'i18next';

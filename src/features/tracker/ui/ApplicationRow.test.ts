@@ -4,8 +4,8 @@ import '@/app/i18n';
 import { i18next } from '@/shared/i18n';
 import { makeFormat } from '@/shared/lib/intl';
 import type { Application } from '@/shared/model/types';
-import { nextText } from './ApplicationRow';
-import { personOf } from './ContactCard';
+import { nextText } from '../model/nextText';
+import { personOf } from '../model/person';
 
 const NOW = new Date(2026, 11, 18, 12);
 const f = makeFormat('ru-RU');

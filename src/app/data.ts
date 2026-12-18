@@ -1,21 +1,23 @@
 import { currentSpace, dropSample, loadSpace, writeIdb, ROW_STORES } from '@/shared/lib/idb';
-import type { Loaded } from '@/shared/lib/idb';
+import type { Loaded, RowStore } from '@/shared/lib/idb';
 import { fillStored, legacyStored } from '@/shared/lib/storage';
 import { fillDb } from '@/shared/api/db';
 
 async function fill(loaded: Loaded, kv: Array<[string, unknown]>, rows: Partial<Loaded['rows']>) {
-  kv.forEach(([k, v]) => loaded.kv.set(k, v));
+  for (const [k, v] of kv) {
+    loaded.kv.set(k, v);
+  }
+  const writes: Partial<Record<RowStore, { put: Array<{ id: string }>; del: string[] }>> = {};
   for (const s of ROW_STORES) {
-    if (rows[s]) {
-      loaded.rows[s] = rows[s]!;
+    const list = rows[s];
+    if (list) {
+      loaded.rows[s] = list;
+      if (list.length > 0) {
+        writes[s] = { put: list, del: [] };
+      }
     }
   }
-  await writeIdb({
-    kv,
-    rows: Object.fromEntries(
-      ROW_STORES.filter((s) => rows[s]?.length).map((s) => [s, { put: rows[s]!, del: [] }]),
-    ),
-  });
+  await writeIdb({ kv, rows: writes });
 }
 
 export async function openData() {

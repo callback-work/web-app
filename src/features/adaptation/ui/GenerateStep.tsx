@@ -28,7 +28,8 @@ function Generate({ v, r }: { v: Vacancy; r: Resume }) {
   }, [model]);
 
   const error = run?.error;
-  const failed = !!error && error !== 'nomodel';
+  const failed = error !== undefined && error !== '' && error !== 'nomodel';
+  const edits = run?.edits ?? 0;
   const retry = (via?: string) => {
     stopGenerate(v.id);
     startGenerate(v, r, via);
@@ -55,9 +56,9 @@ function Generate({ v, r }: { v: Vacancy; r: Resume }) {
         {model && (
           <ProgressSteps steps={steps} current={run?.step ?? 0} failed={failed} spin={!failed} />
         )}
-        {!failed && (run?.edits ?? 0) > 0 && (
+        {!failed && edits > 0 && (
           <StatusLine tone="neutral" icon="doc">
-            {t('gen.edits', { count: run!.edits })}
+            {t('gen.edits', { count: edits })}
           </StatusLine>
         )}
         <div className="row-wrap">

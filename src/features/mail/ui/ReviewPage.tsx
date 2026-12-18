@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import {
   Avatar,
   BareFrame,
@@ -19,11 +20,21 @@ import { OpenLetterButton } from './LetterView';
 
 const CHOICES = ['viewed', 'test_task', 'invited', 'interview', 'offer', 'rejected'] as const;
 
+const statusToast = (t: TFunction, status: AppStatus, company: string) =>
+  toast(t('tracker:toast.status'), {
+    tone: 'success',
+    badge: <StageBadge status={status} />,
+    detail: company,
+  });
+
 export function ReviewPage() {
   const { t } = useT('mail');
   const f = useFormat();
   const items = useReview();
-  const [total] = useState(() => items.length);
+  const [total, setTotal] = useState(() => items.length);
+  if (items.length > total) {
+    setTotal(items.length);
+  }
   const [setting, setSetting] = useState(false);
   const [status, setStatus] = useState<AppStatus>('viewed');
   const save = useStatusFromMail();
@@ -71,17 +82,13 @@ export function ReviewPage() {
       },
       {
         onSuccess: () => {
-          toast(t('tracker:toast.status'), {
-            tone: 'success',
-            badge: <StageBadge status={s} />,
-            detail: l.company,
-          });
+          statusToast(t, s, l.company);
           next();
         },
       },
     );
   };
-  const notJob = () => {
+  const onNotJob = () => {
     reportMistake({
       company: l.company,
       was: l.status,
@@ -134,7 +141,7 @@ export function ReviewPage() {
           <SelectField<AppStatus>
             label={t('review.status')}
             value={status}
-            onChange={setStatus}
+            onChange={(v) => setStatus(v)}
             options={CHOICES.map((s) => ({ value: s, label: t(`common:stage.${s}`) }))}
           />
         )}
@@ -163,7 +170,7 @@ export function ReviewPage() {
               >
                 {t('review.set')}
               </Button>
-              <Button size="md" kind="transparent" onClick={notJob}>
+              <Button size="md" kind="transparent" onClick={onNotJob}>
                 {t('review.notJob')}
               </Button>
               <OpenLetterButton id={l.letterId} size="md" />

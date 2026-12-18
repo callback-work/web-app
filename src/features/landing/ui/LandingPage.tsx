@@ -84,7 +84,7 @@ export function LandingPage() {
           <div className="cb-mini-side" aria-hidden="true">
             {['70%', '90%', '80%', '85%', '75%'].map((w, i) => (
               <span
-                key={i}
+                key={w}
                 className="skel"
                 style={{ width: w, height: i ? 28 : 12, borderRadius: 10 }}
               />
@@ -166,14 +166,9 @@ function Head() {
   );
 }
 
-export function LettersPage() {
+function Letter({ subject, children }: { subject: string; children: ReactNode }) {
   const { t } = useT('landing');
-  const date = new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date());
-  const Letter = ({ subject, children }: { subject: string; children: ReactNode }) => (
+  return (
     <article className="cb-letter">
       <header>
         <Logo size={28} />
@@ -187,6 +182,15 @@ export function LettersPage() {
       <div className="stack-12">{children}</div>
     </article>
   );
+}
+
+export function LettersPage() {
+  const { t } = useT('landing');
+  const date = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
   return (
     <div className="cb-bare-inner" style={{ maxWidth: 760 }}>
       <TextLink asChild>

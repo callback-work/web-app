@@ -43,9 +43,10 @@ async function run(after: Cursor | undefined) {
           review: s.review + (step.review ? 1 : 0),
         })),
       );
-      cursor = page.cursor;
-      collectStore.set((s) => ({ ...s, cursor }));
-      mailStore.set((m) => ({ ...m, history: 'partial', historyCursor: cursor }));
+      const next = page.cursor;
+      cursor = next;
+      collectStore.set((s) => ({ ...s, cursor: next }));
+      mailStore.set((m) => ({ ...m, history: 'partial', historyCursor: next }));
       if (!page.more || stopping) {
         break;
       }

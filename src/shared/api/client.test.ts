@@ -38,10 +38,19 @@ describe('query', () => {
 
   it('never settles on the loading screen', async () => {
     setDemo({ screen: 'loading' });
-    const load = vi.fn(() => 1);
-    const settled = vi.fn();
-    void query(load).then(settled, settled);
-    await new Promise((r) => setTimeout(r, 20));
+    const load = vi.fn<() => number>(() => 1);
+    const settled = vi.fn<(v: unknown) => void>();
+    const track = async () => {
+      try {
+        settled(await query(load));
+      } catch (error) {
+        settled(error);
+      }
+    };
+    void track();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(settled).not.toHaveBeenCalled();
     expect(load).not.toHaveBeenCalled();
   });
@@ -62,7 +71,7 @@ describe('mutate', () => {
 
   it('fails offline unless allowed', async () => {
     setDemo({ screen: 'offline' });
-    const run = vi.fn(() => 1);
+    const run = vi.fn<() => number>(() => 1);
     await expect(mutate(run)).rejects.toMatchObject({ code: 'network' });
     expect(run).not.toHaveBeenCalled();
     await expect(mutate(run, { offlineOk: true })).resolves.toBe(1);
@@ -85,8 +94,11 @@ describe('mutate', () => {
 describe('wait', () => {
   it('resolves after the given time', async () => {
     vi.useFakeTimers();
-    const done = vi.fn();
-    void wait(100).then(done);
+    const done = vi.fn<(v: unknown) => void>();
+    const waited = async () => {
+      done(await wait(100));
+    };
+    void waited();
     await vi.advanceTimersByTimeAsync(99);
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);

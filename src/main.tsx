@@ -10,6 +10,9 @@ import '@/shared/ui/ui.css';
 import '@/app/layout/shell.css';
 import { openData } from '@/app/data';
 
-void openData()
-  .catch((error) => console.error('[callback] local data did not open', error))
-  .then(async () => import('@/app/start'));
+try {
+  await openData();
+} catch (error: unknown) {
+  console.error('[callback] local data did not open', error);
+}
+await import('@/app/start');

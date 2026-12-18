@@ -19,7 +19,13 @@ export function stubNotification(
       FakeNotification.permission = ask;
       return ask;
     });
-    onclick: null | (() => void) = null;
+    listeners = new Map<string, () => void>();
+    get onclick() {
+      return this.listeners.get('click') ?? null;
+    }
+    addEventListener(type: string, listener: () => void) {
+      this.listeners.set(type, listener);
+    }
     close = vi.fn();
     constructor(title: string, opts: { body?: string; tag?: string } = {}) {
       shown.push({ title, ...opts, n: this });

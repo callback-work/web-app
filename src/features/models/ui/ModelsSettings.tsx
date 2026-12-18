@@ -36,24 +36,31 @@ import { LocalModelDialog } from './LocalModelDialog';
 
 const BADGE = { ok: 'success', limit: 'warning', invalid: 'error' } as const;
 
+const recheckQuietly = async (id: string) => {
+  try {
+    await recheckKey(id);
+  } catch {}
+};
+
 export function ModelsSettings() {
   const { t } = useT('models');
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { addKey?: boolean; local?: boolean };
   const s = useModels((x) => x);
   const [del, setDel] = useState<ApiKey | null>(null);
-  const setSearch = (p: Record<string, unknown>) =>
+  const setSearch = (p: Record<string, unknown>) => {
     void navigate({
       to: '/settings/models',
-      search: { ...search, ...p } as never,
+      search: { ...search, ...p },
       replace: true,
       resetScroll: false,
     });
+  };
   const invalid = s.keys.find((k) => k.status === 'invalid');
   const limited = s.keys.find((k) => k.status === 'limit');
   const none = routeFor('analyze', s) === null;
 
-  const pickMode = (m: Mode) => {
+  const onPickMode = (m: Mode) => {
     if (m === 'keys' && s.keys.length === 0) {
       setSearch({ addKey: true });
       return;
@@ -86,7 +93,9 @@ export function ModelsSettings() {
           tone="warning"
           action={{
             label: t('add.retry'),
-            onClick: () => void recheckKey(limited.id).catch(() => {}),
+            onClick: () => {
+              void recheckQuietly(limited.id);
+            },
           }}
         >
           {t('limitLine', { provider: PROVIDER_NAME[limited.provider] })}
@@ -96,7 +105,7 @@ export function ModelsSettings() {
         <RadioRows<Mode>
           label={t('where')}
           value={none ? ('' as Mode) : s.mode}
-          onChange={pickMode}
+          onChange={onPickMode}
           items={(['keys', 'local'] as const).map((m) => ({
             value: m,
             title: t(`modes.${m}.title`),
@@ -104,14 +113,24 @@ export function ModelsSettings() {
           }))}
         />
       </Card>
-      <KeysCard keys={s.keys} onAdd={() => setSearch({ addKey: true })} onDelete={setDel} />
+      <KeysCard
+        keys={s.keys}
+        onAdd={() => setSearch({ addKey: true })}
+        onDelete={(k) => setDel(k)}
+      />
       {s.local && <LocalCard local={s.local} onChange={() => setSearch({ local: true })} />}
       {!none && <TasksCard s={s} />}
       {s.keys.length + (s.local ? 1 : 0) > 1 && <FallbackCard s={s} />}
-      <AddKeyDialog open={!!search.addKey} onClose={() => setSearch({ addKey: undefined })} />
-      <LocalModelDialog open={!!search.local} onClose={() => setSearch({ local: undefined })} />
+      <AddKeyDialog
+        open={Boolean(search.addKey)}
+        onClose={() => setSearch({ addKey: undefined })}
+      />
+      <LocalModelDialog
+        open={Boolean(search.local)}
+        onClose={() => setSearch({ local: undefined })}
+      />
       <Modal
-        open={!!del}
+        open={Boolean(del)}
         onClose={() => setDel(null)}
         title={t('del.title', { provider: del ? PROVIDER_NAME[del.provider] : '' })}
         width={440}
@@ -191,6 +210,21 @@ function KeysCard({
 }) {
   const { t } = useT('models');
   const f = useFormat();
+  const recheck = async (k: ApiKey) => {
+    try {
+      await recheckKey(k.id);
+    } catch (error) {
+      toast(
+        t(
+          `checkFailed.${error instanceof ApiError && ['invalid', 'limit', 'network'].includes(error.code) ? error.code : 'other'}`,
+          { provider: PROVIDER_NAME[k.provider] },
+        ),
+        { tone: 'error' },
+      );
+      return;
+    }
+    toast(t('checked', { provider: PROVIDER_NAME[k.provider] }));
+  };
   const add = (
     <Button kind="ghost" icon="plus" onClick={onAdd}>
       {t('addKey')}
@@ -232,19 +266,9 @@ function KeysCard({
                 <Badge variant={BADGE[k.status]}>{t(`keyStatus.${k.status}`)}</Badge>
                 <Button
                   kind="transparent"
-                  onClick={() =>
-                    void recheckKey(k.id).then(
-                      () => toast(t('checked', { provider: PROVIDER_NAME[k.provider] })),
-                      (error) =>
-                        toast(
-                          t(
-                            `checkFailed.${error instanceof ApiError && ['invalid', 'limit', 'network'].includes(error.code) ? error.code : 'other'}`,
-                            { provider: PROVIDER_NAME[k.provider] },
-                          ),
-                          { tone: 'error' },
-                        ),
-                    )
-                  }
+                  onClick={() => {
+                    void recheck(k);
+                  }}
                 >
                   {t('check')}
                 </Button>
@@ -269,12 +293,12 @@ function KeysCard({
 function taskOptions(s: ModelsState, t: TFunction) {
   const opts: Array<{ value: string; label: string }> = [];
   for (const k of s.keys.filter((x) => x.status !== 'invalid')) {
-    k.models.forEach((m) =>
+    for (const m of k.models) {
       opts.push({
         value: `key:${k.id}:${m.id}`,
         label: t('viaKey', { provider: PROVIDER_NAME[k.provider], model: m.name }),
-      }),
-    );
+      });
+    }
   }
   if (s.local) {
     opts.push({
@@ -362,7 +386,7 @@ function FallbackCard({ s }: { s: ModelsState }) {
         label={t('autoSwitch')}
         description={t('autoSwitchText')}
         checked={s.autoSwitch}
-        onChange={setAutoSwitch}
+        onChange={(on) => setAutoSwitch(on)}
       />
     </Card>
   );

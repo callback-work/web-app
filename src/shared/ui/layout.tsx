@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
+import type { RouterHistory } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, ButtonBase, Icon, Logo, Spinner, TextLink, TileIcon } from './primitives';
 import type { Tone } from './primitives';
@@ -59,7 +60,7 @@ export function PageHeader({
             size="md"
             square
             icon="chevLeft"
-            onClick={() => router.history.back()}
+            onClick={() => (router.history as RouterHistory).back()}
             aria-label={t('back')}
             className="cb-back"
           />
@@ -201,7 +202,7 @@ export function ListRow({
   const text = <span className="truncate">{title}</span>;
   const t = to ? (
     <ButtonBase asChild>
-      <Link to={to} search={search as never} className="cb-row-link">
+      <Link to={to} search={search} className="cb-row-link">
         {text}
       </Link>
     </ButtonBase>
@@ -286,7 +287,7 @@ export function NavRow({
   if (to) {
     return (
       <ButtonBase asChild>
-        <Link to={to} search={search as never} {...common}>
+        <Link to={to} search={search} {...common}>
           {inner}
         </Link>
       </ButtonBase>
@@ -438,11 +439,9 @@ export function ErrorLine({
   retryLabel?: string;
 }) {
   const { t } = useTranslation('common');
+  const retry = onRetry ? { label: retryLabel ?? t('retry'), onClick: onRetry } : undefined;
   return (
-    <StatusLine
-      tone="error"
-      action={onRetry ? { label: retryLabel ?? t('retry'), onClick: onRetry } : undefined}
-    >
+    <StatusLine tone="error" action={retry}>
       {text ?? t('errors.server')}
     </StatusLine>
   );
@@ -477,6 +476,15 @@ export function Empty({
   );
 }
 
+const trackColor = (color: string): CSSProperties & Record<'--meter-track-color', string> => ({
+  '--meter-track-color': color,
+});
+const segmentColor = (
+  color: string,
+): CSSProperties & Record<'--meter-stack-segment-color', string> => ({
+  '--meter-stack-segment-color': color,
+});
+
 export function Skeleton({
   w = '100%',
   h = 14,
@@ -488,14 +496,13 @@ export function Skeleton({
   r?: number;
   mt?: number;
 }) {
-  return (
-    <VSkeleton
-      loading
-      aria-hidden="true"
-      className="cb-skel"
-      style={{ width: w, height: h, marginTop: mt, '--skeleton-radius': `${r}px` } as CSSProperties}
-    />
-  );
+  const style: CSSProperties & Record<'--skeleton-radius', string> = {
+    width: w,
+    height: h,
+    marginTop: mt,
+    '--skeleton-radius': `${r}px`,
+  };
+  return <VSkeleton loading aria-hidden="true" className="cb-skel" style={style} />;
 }
 
 export function SkeletonRows({ n = 4, avatar = true }: { n?: number; avatar?: boolean }) {
@@ -609,7 +616,7 @@ export function Bar({
       data-bar={size}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      style={{ '--meter-track-color': color } as CSSProperties}
+      style={trackColor(color)}
     >
       <MeterTrack />
     </Meter>
@@ -631,7 +638,7 @@ export function StackBar({
           key={it.key}
           value={it.value}
           aria-label={it.label}
-          style={{ '--meter-stack-segment-color': it.color } as CSSProperties}
+          style={segmentColor(it.color)}
         />
       ))}
     </MeterStack>

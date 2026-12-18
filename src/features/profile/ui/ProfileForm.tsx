@@ -25,7 +25,7 @@ export function ProfileForm({
   const [adding, setAdding] = useState(false);
   const set = (p: Partial<Profile>) => onChange({ ...value, ...p });
   const suggest = useSuggest();
-  const addRole = (r: string) => {
+  const onAddRole = (r: string) => {
     if (r.trim()) {
       set({ roles: [...value.roles, r.trim()].slice(0, 2) });
     }
@@ -57,7 +57,7 @@ export function ProfileForm({
             style={{ alignItems: 'flex-end' }}
             onSubmit={(e) => {
               e.preventDefault();
-              addRole(role);
+              onAddRole(role);
             }}
           >
             <div style={{ flex: 1 }}>
@@ -65,8 +65,8 @@ export function ProfileForm({
                 aria-label={t('addRole')}
                 placeholder={t('rolePh')}
                 value={role}
-                onChange={setRole}
-                onPick={addRole}
+                onChange={(r) => setRole(r)}
+                onPick={onAddRole}
                 options={suggest.roles.filter((r) => !value.roles.includes(r))}
                 autoFocus
               />

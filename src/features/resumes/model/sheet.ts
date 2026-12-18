@@ -109,7 +109,7 @@ export function toDocBlocks(blocks: SheetBlock[]): DocBlock[] {
       return { kind: 'bullet', text: line(b) };
     }
     if (b.kind === 'lead') {
-      return { kind: 'text', text: `${b.label!.toUpperCase()}: ${b.text}` };
+      return { kind: 'text', text: `${(b.label ?? '').toUpperCase()}: ${b.text}` };
     }
     return { kind: 'text', text: b.text };
   });
@@ -123,7 +123,7 @@ export const sheetText = (blocks: SheetBlock[]) =>
         : b.kind === 'section'
           ? `\n${b.text.toUpperCase()}`
           : b.kind === 'lead'
-            ? `${b.label!.toUpperCase()}: ${b.text}`
+            ? `${(b.label ?? '').toUpperCase()}: ${b.text}`
             : b.right
               ? [b.text, b.right].filter(Boolean).join(' | ')
               : b.text,

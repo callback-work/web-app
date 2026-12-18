@@ -2,27 +2,7 @@ import { useState } from 'react';
 import { Button, ChoiceTiles, Chips, Field, TextAreaField } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import type { Vacancy } from '@/shared/model/types';
-import { lines } from '../model/debrief';
-import type { How } from '../model/debrief';
-
-export interface DebriefDraft {
-  how?: How;
-  asked: string[];
-  stuck: string[];
-  next: string;
-}
-
-export const draftOf = (d?: {
-  how: How;
-  asked: string;
-  stuck: string;
-  next: string;
-}): DebriefDraft => ({
-  how: d?.how,
-  asked: lines(d?.asked ?? ''),
-  stuck: lines(d?.stuck ?? ''),
-  next: d?.next ?? '',
-});
+import type { DebriefDraft, How } from '../model/debrief';
 
 export function DebriefFields({
   value,

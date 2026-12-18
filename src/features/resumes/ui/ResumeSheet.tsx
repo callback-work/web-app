@@ -1,24 +1,7 @@
 import type { ReactNode } from 'react';
 import { ButtonBase } from '@/shared/ui';
-import { useT } from '@/shared/i18n';
-import { useFormat } from '@/shared/lib/intl';
-import type { SheetBlock, SheetLabels } from '../model/sheet';
-
-export function useSheetLabels(): SheetLabels {
-  const { t } = useT('resumes');
-  const f = useFormat();
-  const fmt = new Intl.DateTimeFormat(f.locale, { month: 'short', year: 'numeric' });
-  return {
-    summary: t('sheet.summary'),
-    skills: t('sheet.skills'),
-    experience: t('sheet.experience'),
-    projects: t('sheet.projects'),
-    education: t('sheet.education'),
-    additional: t('sheet.additional'),
-    present: t('sheet.present'),
-    month: (iso) => fmt.format(new Date(iso)).replace(/\s?г\.$/, ''),
-  };
-}
+import type { SheetBlock } from '../model/sheet';
+import { withKeys } from '../model/keys';
 
 export function ResumeSheet({
   blocks,
@@ -37,13 +20,14 @@ export function ResumeSheet({
     if (b.mark === 'todo') {
       return <mark className="cb-hl">{b.text}</mark>;
     }
-    if (b.mark === 'edit' && b.id && onPick) {
+    const { id } = b;
+    if (b.mark === 'edit' && id && onPick) {
       return (
         <ButtonBase
           type="button"
           className="cb-mark"
-          data-current={b.id === current || undefined}
-          onClick={() => onPick(b.id!)}
+          data-current={id === current || undefined}
+          onClick={() => onPick(id)}
         >
           {b.text}
         </ButtonBase>
@@ -55,18 +39,20 @@ export function ResumeSheet({
     return b.text;
   };
   const out: ReactNode[] = [];
-  for (let i = 0; i < blocks.length; i++) {
+  for (let i = 0; i < blocks.length; i += 1) {
     const b = blocks[i];
     if (b.kind === 'bullet' || b.kind === 'item') {
       const items: SheetBlock[] = [];
-      while (blocks[i]?.kind === b.kind) {
-        items.push(blocks[i++]);
+      let j = i;
+      while (blocks[j]?.kind === b.kind) {
+        items.push(blocks[j]);
+        j += 1;
       }
-      i--;
+      i = j - 1;
       out.push(
         <ul key={i} data-text-style="body-sm" className="prose-list cb-cv-list">
-          {items.map((x, k) => (
-            <li key={k}>
+          {withKeys(items, (x) => `${x.label ?? ''}:${x.text}`).map(({ key, item: x }) => (
+            <li key={key}>
               {x.label && <span data-text-style="label">{x.label}: </span>}
               {text(x)}
             </li>

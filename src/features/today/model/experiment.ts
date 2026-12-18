@@ -1,6 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store';
 import type { Application, Vacancy } from '@/shared/model/types';
-import { firstSent, wasSent } from '@/features/tracker/model/useTracker';
+import { firstSent } from '@/features/tracker/model/useTracker';
 import type { Session } from '@/features/adaptation/model/store';
 import type { Debrief } from '@/features/events/model/debrief';
 import { called, interviewed, seen } from './diagnosis';
@@ -73,31 +73,25 @@ export const dayOf = (e: Experiment, now = Date.now()) =>
   Math.min(e.days, Math.floor((now - new Date(e.startedAt).getTime()) / DAY) + 1);
 
 const sentIn = (apps: Application[], from: number, to: number) =>
-  apps.filter(
-    (a) =>
-      wasSent(a) &&
-      new Date(firstSent(a)!).getTime() >= from &&
-      new Date(firstSent(a)!).getTime() < to,
-  );
+  apps.filter((a) => {
+    const sent = firstSent(a);
+    return sent != null && new Date(sent).getTime() >= from && new Date(sent).getTime() < to;
+  });
 
-export function rate(diag: DiagKind, apps: Application[]): Rate {
-  switch (diag) {
-    case 'unseen': {
-      return { n: apps.filter(seen).length, of: apps.length };
-    }
-    case 'noInvite': {
-      const s = apps.filter(seen);
-      return { n: s.filter(called).length, of: s.length };
-    }
-    case 'afterInterview': {
-      const i = apps.filter(interviewed);
-      return { n: i.filter((a) => a.status !== 'rejected').length, of: i.length };
-    }
-    case 'gap': {
-      return { n: 0, of: 0 };
-    }
-  }
-}
+const RATES: Record<DiagKind, (apps: Application[]) => Rate> = {
+  unseen: (apps) => ({ n: apps.filter(seen).length, of: apps.length }),
+  noInvite: (apps) => {
+    const s = apps.filter(seen);
+    return { n: s.filter(called).length, of: s.length };
+  },
+  afterInterview: (apps) => {
+    const i = apps.filter(interviewed);
+    return { n: i.filter((a) => a.status !== 'rejected').length, of: i.length };
+  },
+  gap: () => ({ n: 0, of: 0 }),
+};
+
+export const rate = (diag: DiagKind, apps: Application[]): Rate => RATES[diag](apps);
 
 export function adherence(
   e: Experiment,
@@ -106,21 +100,17 @@ export function adherence(
 ): Rate {
   const from = new Date(e.startedAt).getTime();
   const during = sentIn(apps, from, endsAt(e));
-  switch (e.kind) {
-    case 'adaptAll': {
-      return {
-        n: during.filter((a) => a.vacancyId && ctx.sessions[a.vacancyId]?.exportedAt).length,
-        of: during.length,
-      };
-    }
-    case 'topFit': {
-      return {
-        n: during.filter((a) => (ctx.vacancies.find((v) => v.id === a.vacancyId)?.score ?? 0) >= 70)
-          .length,
-        of: during.length,
-      };
-    }
-    case 'prepEach': {
+  const by: Record<ExpKind, () => Rate> = {
+    adaptAll: () => ({
+      n: during.filter((a) => a.vacancyId && ctx.sessions[a.vacancyId]?.exportedAt).length,
+      of: during.length,
+    }),
+    topFit: () => ({
+      n: during.filter((a) => (ctx.vacancies.find((v) => v.id === a.vacancyId)?.score ?? 0) >= 70)
+        .length,
+      of: during.length,
+    }),
+    prepEach: () => {
       const inter = apps.filter(
         (a) =>
           a.interview?.at &&
@@ -131,11 +121,10 @@ export function adherence(
         n: inter.filter((a) => ctx.debriefs.some((d) => d.appId === a.id)).length,
         of: inter.length,
       };
-    }
-    case 'closeGap': {
-      return { n: 0, of: 0 };
-    }
-  }
+    },
+    closeGap: () => ({ n: 0, of: 0 }),
+  };
+  return by[e.kind]();
 }
 
 export interface Outcome {

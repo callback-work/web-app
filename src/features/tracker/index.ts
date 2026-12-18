@@ -3,7 +3,7 @@ export { TrackerPage } from './ui/TrackerPage';
 export { ApplicationPage } from './ui/ApplicationPage';
 export { StatsPage } from './ui/StatsPage';
 export { AddApplicationDialog } from './ui/AddApplicationDialog';
-export { nextText } from './ui/ApplicationRow';
+export { nextText } from './model/nextText';
 export {
   useApplications,
   useApplication,

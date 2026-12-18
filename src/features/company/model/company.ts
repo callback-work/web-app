@@ -105,18 +105,20 @@ export function companyMoments(
       }
     }
   }
-  return out.filter((m) => m.at).sort((a, b) => b.at.localeCompare(a.at));
+  return out.filter((m) => m.at).toSorted((a, b) => b.at.localeCompare(a.at));
 }
 
 export function companyAsks(vacancies: Vacancy[]): Array<{ text: string; has: boolean }> {
   const seen = new Map<string, boolean>();
   for (const v of vacancies) {
-    v.matched.forEach((m) => seen.set(m, true));
-    v.gaps.forEach((g) => {
+    for (const m of v.matched) {
+      seen.set(m, true);
+    }
+    for (const g of v.gaps) {
       if (!seen.has(g.text)) {
         seen.set(g.text, false);
       }
-    });
+    }
   }
   return [...seen].map(([text, has]) => ({ text, has }));
 }

@@ -8,7 +8,8 @@ async function open(path: string, sample = true) {
   if (sample) {
     window.localStorage.setItem('callback:space', 'sample');
   }
-  await (await import('@/app/data')).openData();
+  const { openData } = await import('@/app/data');
+  await openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
 }
@@ -20,12 +21,20 @@ class FakeRecognition {
   continuous = false;
   interimResults = false;
   onresult: Handler = null;
-  onend: (() => void) | null = null;
-  onerror: Handler = null;
-  start = vi.fn(() => {
+  listeners = new Map<string, (e?: unknown) => void>();
+  get onend() {
+    return this.listeners.get('end') ?? null;
+  }
+  get onerror() {
+    return this.listeners.get('error') ?? null;
+  }
+  start = vi.fn<() => void>(() => {
     FakeRecognition.last = this;
   });
-  stop = vi.fn(() => this.onend?.());
+  stop = vi.fn<() => void>(() => this.onend?.());
+  addEventListener(type: string, listener: (e?: unknown) => void) {
+    this.listeners.set(type, listener);
+  }
   say(text: string, isFinal: boolean) {
     const res = Object.assign([{ transcript: text }], { isFinal });
     this.onresult?.({ resultIndex: 0, results: [res] });
@@ -37,7 +46,9 @@ const FACT = 'Настроил ежедневный отчёт по продаж
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Promise.reject(new Error('offline'))),
+    vi.fn(async () => {
+      throw new Error('offline');
+    }),
   );
 });
 

@@ -5,25 +5,31 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string, extension = false) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  await (await import('@/app/data')).openData();
-  (await import('@/shared/lib/demo')).setDemo({ extension });
+  const { openData } = await import('@/app/data');
+  await openData();
+  const { setDemo } = await import('@/shared/lib/demo');
+  setDemo({ extension });
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
 }
 
-const stored = async () =>
-  (await import('@/shared/lib/storage')).readStored<{
+const stored = async () => {
+  const { readStored } = await import('@/shared/lib/storage');
+  return readStored<{
     on: string[];
     setup: Record<
       string,
       { imports: string[]; channels?: string[]; keywords?: string[]; place?: string }
     >;
   }>('sources', { on: [], setup: {} });
+};
 
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Promise.reject(new Error('offline'))),
+    vi.fn(async () => {
+      throw new Error('offline');
+    }),
   );
 });
 
@@ -56,7 +62,8 @@ describe('SourcesSettings', () => {
     ).resolves.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Подключить' }));
     await expect(screen.findByText('Telegram-каналы подключён')).resolves.toBeInTheDocument();
-    expect((await stored()).setup.telegram).toMatchObject({
+    const saved = await stored();
+    expect(saved.setup.telegram).toMatchObject({
       channels: ['@juniorjobs'],
       keywords: ['аналитик'],
     });
@@ -72,10 +79,12 @@ describe('SourcesSettings', () => {
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Подключено' })).not.toBeInTheDocument(),
     );
-    expect((await stored()).on).toStrictEqual([]);
+    const off = await stored();
+    expect(off.on).toStrictEqual([]);
     await user.click(screen.getByRole('button', { name: 'Отменить', hidden: true }));
     await expect(screen.findByRole('region', { name: 'Подключено' })).resolves.toBeInTheDocument();
-    expect((await stored()).on).toStrictEqual(['telegram']);
+    const undone = await stored();
+    expect(undone.on).toStrictEqual(['telegram']);
   });
 
   it('requires a visible login on hh.ru before choosing imports', async () => {
@@ -123,6 +132,7 @@ describe('SourcesSettings', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Дальше' }));
     await user.click(within(dialog).getByRole('button', { name: 'Подключить' }));
     await expect(screen.findByText('hh.ru подключён')).resolves.toBeInTheDocument();
-    expect((await stored()).setup.hh.imports).toStrictEqual(['resume', 'applications']);
+    const saved = await stored();
+    expect(saved.setup.hh.imports).toStrictEqual(['resume', 'applications']);
   });
 });

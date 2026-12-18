@@ -1,49 +1,9 @@
-import type { TFunction } from 'i18next';
 import { Avatar, DotsMenu, ListRow, StageBadge } from '@/shared/ui';
 import { useFormat } from '@/shared/lib/intl';
-import type { Format } from '@/shared/lib/intl';
 import { useT } from '@/shared/i18n';
 import type { Application } from '../types';
-import {
-  firstSent,
-  lastEvent,
-  nextKind,
-  silenceDays,
-  useArchive,
-  useRemove,
-} from '../model/useTracker';
-
-export function nextText(a: Application, t: TFunction, f: Format): string {
-  if (a.status === 'saved') {
-    return t('tracker:next.saved');
-  }
-  const k = nextKind(a);
-  switch (k) {
-    case 'choose_time': {
-      return t('tracker:next.choose_time', {
-        options: f.list((a.interview?.options ?? []).map((o) => f.day(o))),
-      });
-    }
-    case 'test': {
-      return t('tracker:next.test', { date: f.day(a.testTask?.due ?? a.next?.due ?? '') });
-    }
-    case 'confirm_reject': {
-      return t('tracker:next.confirm_reject');
-    }
-    case 'prepare': {
-      return t('tracker:next.prepare', { date: f.dayTime(a.interview?.at ?? a.next?.due ?? '') });
-    }
-    case 'remind': {
-      return t('tracker:next.remind', { days: t('common:days', { count: silenceDays(a) }) });
-    }
-    case 'offer': {
-      return t('tracker:next.offer');
-    }
-    default: {
-      return t('tracker:next.wait');
-    }
-  }
-}
+import { nextText } from '../model/nextText';
+import { firstSent, lastEvent, useArchive, useRemove } from '../model/useTracker';
 
 export function ApplicationRow({
   a,
@@ -59,6 +19,7 @@ export function ApplicationRow({
   const archive = useArchive();
   const remove = useRemove();
   const ev = lastEvent(a);
+  const sent = firstSent(a);
   return (
     <ListRow
       to={`/tracker/${a.id}`}
@@ -73,8 +34,8 @@ export function ApplicationRow({
             data-text-style="body-sm"
             className="muted"
             title={
-              firstSent(a)
-                ? t('since', { date: f.day(firstSent(a)!) })
+              sent
+                ? t('since', { date: f.day(sent) })
                 : t('savedOn', { date: f.day(a.history[0].at) })
             }
           >

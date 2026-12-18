@@ -17,10 +17,8 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import type { Format } from '@/shared/lib/intl';
 import { useDemo } from '@/shared/lib/demo';
 import type { Vacancy } from '@/shared/model/types';
-import type { TFunction } from 'i18next';
 import { useAdaptation } from '@/features/adaptation/model/store';
 import { excluded } from '../model/rank';
 import { retryRescore, stopRescore, useRescore } from '../model/rescore';
@@ -34,21 +32,8 @@ import {
 import type { VacancyFilter } from '../model/useVacancies';
 import { AddVacancyDialog } from './AddVacancyDialog';
 import { Score } from './Score';
+import { placeLine } from '../model/placeLine';
 import { useProfile } from '@/features/profile/model/store';
-
-export function placeLine(v: Vacancy, t: TFunction, f: Format) {
-  const salary =
-    v.salaryFrom && v.salaryTo
-      ? t('common:salary.range', { from: f.rub(v.salaryFrom), to: f.rub(v.salaryTo) })
-      : v.salaryFrom
-        ? t('common:salary.from', { from: f.rub(v.salaryFrom) })
-        : v.salaryTo
-          ? t('common:salary.to', { to: f.rub(v.salaryTo) })
-          : t('common:salary.none');
-  return [v.city && `${v.city}, ${t(`common:format.${v.format}`)}`, salary]
-    .filter(Boolean)
-    .join(' · ');
-}
 
 export function VacanciesPage() {
   const { t } = useT('vacancies');
@@ -65,13 +50,14 @@ export function VacanciesPage() {
   const screen = useDemo((s) => s.screen);
   const rescore = useRescore();
   const profile = useProfile((p) => p);
-  const setSearch = (patch: Record<string, unknown>) =>
+  const setSearch = (patch: Record<string, unknown>) => {
     void navigate({
       to: '/vacancies',
-      search: { ...search, ...patch } as never,
+      search: { ...search, ...patch },
       replace: true,
       resetScroll: false,
     });
+  };
 
   const counts = useMemo(() => {
     const list = q.data ?? [];
@@ -205,7 +191,7 @@ export function VacanciesPage() {
         }}
       </QueryView>
       <AddVacancyDialog
-        open={!!search.add}
+        open={Boolean(search.add)}
         initial={search.url}
         onClose={() => setSearch({ add: undefined, url: undefined })}
       />

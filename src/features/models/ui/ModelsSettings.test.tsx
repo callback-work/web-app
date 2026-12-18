@@ -3,10 +3,23 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { renderApp } from '@/test/app';
 import { modelsStore } from '../model/store';
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+const ollamaTags = (url: string) =>
+  url.endsWith('/api/tags')
+    ? json({
+        models: [
+          { name: 'llama3.1:8b', size: 4.9e9 },
+          { name: 'qwen2.5:7b', size: 4.7e9 },
+        ],
+      })
+    : json({}, 404);
+const openaiModels = (url: string) =>
+  url === 'https://api.openai.com/v1/models'
+    ? json({ data: [{ id: 'gpt-5' }, { id: 'gpt-5-mini' }, { id: 'whisper-1' }] })
+    : json({}, 404);
 
 function mockFetch(handler: (url: string) => Response | Promise<Response>) {
-  const fn = vi.fn(async (input: RequestInfo | URL) => handler(String(input)));
+  const fn = vi.fn<(input: string) => Promise<Response>>(async (input) => handler(input));
   vi.stubGlobal('fetch', fn);
   return fn;
 }
@@ -23,16 +36,7 @@ describe('ModelsSettings', () => {
   });
 
   it('connects a local Ollama model', async () => {
-    const fetch = mockFetch((url) =>
-      url.endsWith('/api/tags')
-        ? json({
-            models: [
-              { name: 'llama3.1:8b', size: 4.9e9 },
-              { name: 'qwen2.5:7b', size: 4.7e9 },
-            ],
-          })
-        : json({}, 404),
-    );
+    const fetch = mockFetch(ollamaTags);
     const { user } = await renderApp('/settings/models');
     await user.click(await screen.findByRole('radio', { name: /На этом компьютере/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Модель на этом компьютере' });
@@ -66,11 +70,7 @@ describe('ModelsSettings', () => {
   });
 
   it('adds an OpenAI key after checking it', async () => {
-    const fetch = mockFetch((url) =>
-      url === 'https://api.openai.com/v1/models'
-        ? json({ data: [{ id: 'gpt-5' }, { id: 'gpt-5-mini' }, { id: 'whisper-1' }] })
-        : json({}, 404),
-    );
+    const fetch = mockFetch(openaiModels);
     const { user } = await renderApp('/settings/models');
     await user.click(await screen.findByRole('button', { name: 'Добавить ключ' }));
     const dialog = await screen.findByRole('dialog', { name: 'Добавить ключ' });

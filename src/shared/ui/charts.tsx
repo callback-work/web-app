@@ -17,12 +17,9 @@ export function MetricTile({
   note?: ReactNode;
   chart?: ReactNode;
 }) {
+  const style: CSSProperties & Record<'--metric', string> = { '--metric': color };
   return (
-    <section
-      className="cb-metric"
-      style={{ '--metric': color } as CSSProperties}
-      aria-label={label}
-    >
+    <section className="cb-metric" style={style} aria-label={label}>
       <div className="cb-metric-label" data-text-style="label">
         {label}
       </div>
@@ -89,7 +86,8 @@ function Arcs({
   const c = 2 * Math.PI * r;
   const shown = parts.filter((p) => p.value > 0);
   const cut = shown.length > 1 ? stroke + 3 : 0;
-  let offset = 0;
+  const lens = shown.map((p) => (p.value / (total || 1)) * c);
+  const starts = lens.map((_, i) => lens.slice(0, i).reduce((sum, len) => sum + len, 0));
   return (
     <svg
       className="cb-ring"
@@ -106,27 +104,22 @@ function Arcs({
         strokeWidth={stroke}
         className="cb-ring-track"
       />
-      {shown.map((p) => {
-        const len = (p.value / (total || 1)) * c;
-        const el = (
-          <circle
-            key={p.key}
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            className={p.color ? undefined : 'cb-ring-fill'}
-            stroke={p.color}
-            strokeDasharray={`${Math.max(0.001, len - cut)} ${c}`}
-            strokeDashoffset={-(offset + cut / 2)}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          />
-        );
-        offset += len;
-        return el;
-      })}
+      {shown.map((p, i) => (
+        <circle
+          key={p.key}
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          className={p.color ? undefined : 'cb-ring-fill'}
+          stroke={p.color}
+          strokeDasharray={`${Math.max(0.001, lens[i] - cut)} ${c}`}
+          strokeDashoffset={-(starts[i] + cut / 2)}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      ))}
     </svg>
   );
 }

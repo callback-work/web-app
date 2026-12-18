@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { MockInstance } from 'vitest';
 import type { Letter, Page } from './helper';
-import type { Step } from './process';
+import type { Outcome, Step } from './process';
 
-const processLetters = vi.fn<(letters: Letter[], onStep?: (s: Step) => void) => Promise<unknown>>();
-vi.mock('./process', () => ({
+const NONE: Outcome = { read: 0, apps: [], review: 0 };
+const processLetters = vi.fn<(letters: Letter[], onStep?: (s: Step) => void) => Promise<Outcome>>();
+vi.mock(import('./process'), () => ({
   processLetters: async (l: Letter[], s?: (x: Step) => void) => processLetters(l, s),
 }));
 
@@ -37,8 +38,10 @@ beforeEach(() => {
   collectStore.set({ status: 'idle', read: 0, total: 0, apps: [], review: 0 });
   mailStore.set({ status: 'connected', address: ADDRESS, lastCheck: '', history: 'none' });
   processLetters.mockReset().mockImplementation(async (ls, onStep) => {
-    ls.forEach(() => onStep?.({}));
-    return {};
+    for (const _ of ls) {
+      onStep?.({});
+    }
+    return NONE;
   });
   fetch = vi.spyOn(helper, 'fetch');
   watch = vi.spyOn(helper, 'watch').mockImplementation(() => {});
@@ -62,13 +65,13 @@ describe('collectHistory', () => {
       .mockImplementationOnce(async (_l, onStep) => {
         onStep?.({ app: 'a1' });
         onStep?.({ review: true });
-        return {};
+        return NONE;
       })
       .mockImplementationOnce(async (_l, onStep) => {
         onStep?.({ app: 'a1' });
         onStep?.({ app: 'a2' });
         onStep?.({});
-        return {};
+        return NONE;
       });
     collectHistory();
     expect(collectStore.get().status).toBe('run');
@@ -86,8 +89,8 @@ describe('collectHistory', () => {
     expect(watch).toHaveBeenCalledWith(ADDRESS, { validity: 1, uid: 5 });
     const m = mailStore.get();
     expect(m).toMatchObject({ history: 'done', historyCursor: undefined });
-    expect(m.historyAt).toBeTruthy();
-    expect(m.lastCheck).toBeTruthy();
+    expect(m.historyAt?.length).toBeGreaterThan(0);
+    expect(m.lastCheck.length).toBeGreaterThan(0);
   });
 
   it('saves the cursor after each page as partial history', async () => {
@@ -98,8 +101,8 @@ describe('collectHistory', () => {
       )
       .mockImplementationOnce(
         async () =>
-          new Promise((r) => {
-            release = () => r(page({ cursor: { validity: 1, uid: 2 } }));
+          new Promise((resolve) => {
+            release = () => resolve(page({ cursor: { validity: 1, uid: 2 } }));
           }),
       );
     collectHistory();

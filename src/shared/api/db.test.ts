@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
+import { untyped } from '@/test/partial';
 
 const load = async () => {
   vi.resetModules();
@@ -8,7 +9,10 @@ const load = async () => {
   const db = await import('./db');
   return { idb, storage, ...db };
 };
-const tick = async () => new Promise((r) => setTimeout(r, 30));
+const tick = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 30);
+  });
 const empty = () => ({ applications: [], vacancies: [], resumes: [] });
 const others: BroadcastChannel[] = [];
 const peer = () => {
@@ -17,20 +21,22 @@ const peer = () => {
   return c;
 };
 const app = (id: string, extra: Record<string, unknown> = {}) =>
-  ({ id, company: id, ...extra }) as never;
+  untyped({ id, company: id, ...extra });
 
 beforeEach(() => {
   indexedDB = new IDBFactory();
 });
 afterEach(() => {
-  others.splice(0).forEach((c) => c.close());
+  for (const c of others.splice(0)) {
+    c.close();
+  }
 });
 
 describe('migrateDb', () => {
   it('fills missing lists and bumps the version, keeping a snapshot of the old one', async () => {
     const m = await load();
     const saved = { version: 1, applications: [app('a')], extra: 1 };
-    const d = m.migrateDb(saved as never);
+    const d = m.migrateDb(saved);
     expect(d).toMatchObject({
       version: 3,
       applications: [{ id: 'a' }],
@@ -43,7 +49,7 @@ describe('migrateDb', () => {
 
   it('treats a missing version as 0 and replaces non-arrays', async () => {
     const m = await load();
-    const d = m.migrateDb({ applications: 'nope' } as never);
+    const d = m.migrateDb(untyped({ applications: 'nope' }));
     expect(d.applications).toStrictEqual([]);
     expect(d.version).toBe(3);
     expect(m.storage.storedKeys()).toContain('db.v0');
@@ -51,7 +57,7 @@ describe('migrateDb', () => {
 
   it('keeps a newer version untouched', async () => {
     const m = await load();
-    expect(m.migrateDb({ version: 5 } as never).version).toBe(5);
+    expect(m.migrateDb(untyped({ version: 5 })).version).toBe(5);
     expect(m.storage.storedKeys()).toStrictEqual([]);
   });
 });
@@ -81,8 +87,8 @@ describe('fillDb and persist', () => {
     m.fillDb((await m.idb.readRows())!);
     m.db.applications = m.db.applications
       .filter((x) => x.id !== 'b')
-      .map((x) => ({ ...x, n: 2 }) as never);
-    m.db.vacancies.push({ id: 'v' } as never);
+      .map((x) => untyped({ ...x, n: 2 }));
+    m.db.vacancies.push(untyped({ id: 'v' }));
     m.persist();
     m.persist();
     await tick();
@@ -102,7 +108,7 @@ describe('fillDb and persist', () => {
     const m = await load();
     await m.idb.loadSpace('own');
     m.fillDb(empty());
-    m.replaceDb({ version: 3, ...empty(), resumes: [{ id: 'r' } as never] });
+    m.replaceDb({ version: 3, ...empty(), resumes: [untyped({ id: 'r' })] });
     await tick();
     expect((await m.idb.readRows())!.resumes).toStrictEqual([{ id: 'r' }]);
   });
@@ -121,8 +127,8 @@ describe('fillDb and persist', () => {
     const m = await load();
     await m.idb.loadSpace('own');
     m.fillDb(empty());
-    const got = vi.fn();
-    peer().onmessage = (e) => got(e.data);
+    const got = vi.fn<(v: unknown) => void>();
+    peer().addEventListener('message', (e) => got(e.data));
     m.db.applications.push(app('x'));
     m.persist();
     await tick();
@@ -135,7 +141,7 @@ describe('onDbChange', () => {
     const m = await load();
     await m.idb.loadSpace('own');
     m.fillDb(empty());
-    const cb = vi.fn();
+    const cb = vi.fn<() => void>();
     const off = m.onDbChange(cb);
     await m.idb.writeIdb({ rows: { applications: { put: [{ id: 'remote' }], del: [] } } });
     const p = peer();

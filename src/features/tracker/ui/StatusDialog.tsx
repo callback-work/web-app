@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 import { Button, Modal, RadioRows, Segmented, StageBadge, StatusLine, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
@@ -18,27 +18,27 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
     : [];
   const [status, setStatus] = useState<AppStatus>(options[0] ?? 'viewed');
   const [channel, setChannel] = useState<AnswerChannel>('mail');
-  const resetStatus = useEffectEvent(() => {
+  const [shownFor, setShownFor] = useState(app?.id);
+  if (app?.id !== shownFor) {
+    setShownFor(app?.id);
     if (app) {
       setStatus(options[0] ?? 'viewed');
     }
-  });
-  useEffect(() => {
-    resetStatus();
-  }, [app?.id]);
+  }
 
   if (!app) {
     return null;
   }
   const ev = lastEvent(app);
-  const submit = () =>
+  const badge = <StageBadge status={status} />;
+  const onSubmit = () =>
     change.mutate(
       { id: app.id, status, source: 'manual', channel },
       {
         onSuccess: () => {
           toast(t('toast.status'), {
             tone: 'success',
-            badge: <StageBadge status={status} />,
+            badge,
             detail: `${app.company} · ${app.title}`,
           });
           onClose();
@@ -48,7 +48,7 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
 
   return (
     <Modal
-      open={!!app}
+      open={Boolean(app)}
       onClose={onClose}
       title={t('status.title')}
       sub={`${app.company} · ${app.title}`}
@@ -59,7 +59,7 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
             <Button kind="ghost" size="md" onClick={onClose}>
               {t('common:cancel')}
             </Button>
-            <Button size="md" onClick={submit} loading={change.isPending}>
+            <Button size="md" onClick={onSubmit} loading={change.isPending}>
               {t('common:save')}
             </Button>
           </>
@@ -78,7 +78,7 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
           <RadioRows
             label={t('status.label')}
             value={status}
-            onChange={setStatus}
+            onChange={(next) => setStatus(next)}
             items={options.map((s) => ({ value: s, title: t(`common:stage.${s}`) }))}
           />
           <div className="stack-8">
@@ -89,7 +89,7 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
               stretch
               label={t('status.channel')}
               value={channel}
-              onChange={setChannel}
+              onChange={(next) => setChannel(next)}
               items={(['mail', 'call', 'site', 'messenger'] as const).map((c) => ({
                 value: c,
                 label: t(`status.channels.${c}`),

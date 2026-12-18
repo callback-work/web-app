@@ -35,7 +35,7 @@ export function TargetsPage() {
     ...new Map(
       vacancies
         .filter((v) => !v.hidden && v.score >= 70 && !known.has(v.company.toLowerCase()))
-        .sort((a, b) => b.score - a.score)
+        .toSorted((a, b) => b.score - a.score)
         .map((v) => [v.company, v]),
     ).values(),
   ].slice(0, 4);
@@ -161,7 +161,7 @@ function AddDialog({ company, onClose }: { company: string; onClose: () => void 
   const targets = useTargets();
   const suggest = useSuggest();
   const [tier, setTier] = useState<Tier>('good');
-  const save = () => {
+  const onSave = () => {
     if (!name.trim()) {
       return;
     }
@@ -180,7 +180,7 @@ function AddDialog({ company, onClose }: { company: string; onClose: () => void 
           <Button kind="ghost" size="md" onClick={onClose}>
             {t('common:cancel')}
           </Button>
-          <Button size="md" disabled={!name.trim()} onClick={save}>
+          <Button size="md" disabled={!name.trim()} onClick={onSave}>
             {t('add')}
           </Button>
         </>
@@ -189,7 +189,7 @@ function AddDialog({ company, onClose }: { company: string; onClose: () => void 
       <ComboField
         label={t('company')}
         value={name}
-        onChange={setName}
+        onChange={(v) => setName(v)}
         options={suggest.companies.filter((c) => !targets.some((x) => x.company === c))}
         autoFocus
         autoComplete="off"
@@ -197,7 +197,7 @@ function AddDialog({ company, onClose }: { company: string; onClose: () => void 
       <RadioRows<Tier>
         label={t('tierLabel')}
         value={tier}
-        onChange={setTier}
+        onChange={(v) => setTier(v)}
         items={TIERS.map((k) => ({ value: k, title: t(`tier.${k}`), text: t(`tierHint.${k}`) }))}
       />
     </Modal>

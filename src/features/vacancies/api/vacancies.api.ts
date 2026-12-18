@@ -7,7 +7,7 @@ const mainOf = () => db.resumes.find((r) => r.main) ?? db.resumes[0];
 export function scoredKey(r: Resume): string {
   let h = 5381;
   for (const ch of resumeText(r)) {
-    h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+    h = Math.imul(h, 33) + (ch[0].codePointAt(0) ?? 0);
   }
   return `${r.id}@${(h >>> 0).toString(36)}`;
 }
@@ -191,7 +191,8 @@ export const vacanciesApi = {
           .split('\n')
           .map((l) => l.trim())
           .find(Boolean) ?? '';
-      const reqs = quickAnalyze(raw, mainOf());
+      const main = mainOf();
+      const reqs = quickAnalyze(raw, main);
       const v: Vacancy = {
         id: uid('v'),
         company: (raw.match(/компания[:\s]+([^\n,.]+)/i)?.[1] ?? '').trim(),
@@ -205,7 +206,7 @@ export const vacanciesApi = {
         postedAt: nowIso(),
         saved: true,
         text: raw,
-        ...(mainOf() ? { scoredWith: scoredKey(mainOf()!) } : {}),
+        ...(main ? { scoredWith: scoredKey(main) } : {}),
         ...coverage(reqs),
       };
       db.vacancies.unshift(v);

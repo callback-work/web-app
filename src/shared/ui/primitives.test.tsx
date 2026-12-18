@@ -11,7 +11,9 @@ import {
   Outlet,
 } from '@tanstack/react-router';
 import '@/app/i18n';
-import { Avatar, Badge, Button, CloseButton, initials, StageBadge, STAGE_TONE } from './primitives';
+import { Avatar, Badge, Button, CloseButton, StageBadge } from './primitives';
+import { initials } from './initials';
+import { STAGE_TONE } from './stage';
 
 async function inRouter(ui: ReactNode) {
   const root = createRootRoute({ component: () => <Outlet /> });
@@ -47,18 +49,18 @@ describe('initials', () => {
 
 describe('Button', () => {
   it('is a plain button that calls onClick', async () => {
-    const click = vi.fn();
-    render(<Button onClick={click}>Сохранить</Button>);
+    const onClick = vi.fn<() => void>();
+    render(<Button onClick={onClick}>Сохранить</Button>);
     const b = screen.getByRole('button', { name: 'Сохранить' });
     expect(b).toHaveAttribute('type', 'button');
     await userEvent.click(b);
-    expect(click).toHaveBeenCalledOnce();
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   it('is disabled and busy while loading', async () => {
-    const click = vi.fn();
+    const onClick = vi.fn<() => void>();
     render(
-      <Button loading onClick={click}>
+      <Button loading onClick={onClick}>
         Отправить
       </Button>,
     );
@@ -66,7 +68,7 @@ describe('Button', () => {
     expect(b).toBeDisabled();
     expect(b).toHaveAttribute('aria-busy', 'true');
     await userEvent.click(b);
-    expect(click).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it('marks negative tone for negative kinds', () => {

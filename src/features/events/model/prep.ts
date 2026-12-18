@@ -14,8 +14,7 @@ export function interviewQuestions(
   v: Vacancy | undefined,
   r: Resume | undefined,
   past: Debrief[],
-  appId: string,
-  limit = 8,
+  { appId, limit = 8 }: { appId: string; limit?: number },
 ): PrepQuestion[] {
   const out: PrepQuestion[] = [];
   for (const m of v?.matched.slice(0, 3) ?? []) {

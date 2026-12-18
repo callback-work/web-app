@@ -47,7 +47,7 @@ describe('history helpers', () => {
         { status: 'viewed', at: '3', source: 'mail' },
       ],
     });
-    expect(lastEvent(a).status).toBe('viewed');
+    expect(lastEvent(a)?.status).toBe('viewed');
     expect(firstSent(a)).toBe('2');
     expect(wasSent(a)).toBe(true);
     const saved = app({

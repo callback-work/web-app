@@ -3,13 +3,20 @@ import { useState } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/app/i18n';
-import { DotsMenu, Modal, PopoverPanel, toast, toastQueue, Toasts } from './overlay';
+import { DotsMenu, Modal, PopoverPanel, Toasts } from './overlay';
+import { toast, toastQueue } from './toast';
 
 afterEach(() => {
-  act(() => toastQueue.toasts.forEach((x) => toastQueue.close(x.key)));
+  act(() => {
+    for (const x of toastQueue.toasts) {
+      toastQueue.close(x.key);
+    }
+  });
 });
 
-function Harness({ alert, onClose = () => {} }: { alert?: boolean; onClose?: () => void }) {
+const noop = () => {};
+
+function Harness({ alert, onClose = noop }: { alert?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(true);
   return (
     <Modal
@@ -21,7 +28,11 @@ function Harness({ alert, onClose = () => {} }: { alert?: boolean; onClose?: () 
       title="Окно"
       sub="Подзаголовок"
       alert={alert}
-      footer={<button onClick={() => setOpen(false)}>Готово</button>}
+      footer={
+        <button type="button" onClick={() => setOpen(false)}>
+          Готово
+        </button>
+      }
     >
       <p>Содержимое</p>
     </Modal>
@@ -38,7 +49,7 @@ describe('Modal', () => {
   });
 
   it('closes with the close button', async () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     render(<Harness onClose={onClose} />);
     await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(onClose).toHaveBeenCalledWith();
@@ -63,8 +74,8 @@ describe('Modal', () => {
 
 describe('DotsMenu', () => {
   it('opens and runs the picked action', async () => {
-    const edit = vi.fn();
-    const del = vi.fn();
+    const edit = vi.fn<() => void>();
+    const del = vi.fn<() => void>();
     render(
       <DotsMenu
         label="Ещё"
@@ -85,7 +96,7 @@ describe('DotsMenu', () => {
 describe('PopoverPanel', () => {
   it('wires its trigger to a labelled panel', () => {
     render(
-      <PopoverPanel label="Фильтр" trigger={<button>Открыть</button>}>
+      <PopoverPanel label="Фильтр" trigger={<button type="button">Открыть</button>}>
         <p>Внутри</p>
       </PopoverPanel>,
     );
@@ -125,7 +136,7 @@ describe('toast', () => {
   });
 
   it('shows toasts in the region and runs actions', async () => {
-    const undo = vi.fn();
+    const undo = vi.fn<(v?: unknown) => void>();
     render(<Toasts />);
     act(() => {
       toast('Удалено', { action: { label: 'Вернуть', onClick: undo } });

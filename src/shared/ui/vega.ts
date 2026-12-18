@@ -1,17 +1,15 @@
 import { createElement } from 'react';
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import * as V from '@vega-ui/react';
 
-function withDefaults<C extends ComponentType<any>>(Comp: C, defaults: Partial<ComponentProps<C>>) {
-  const Wrapped = (props: ComponentProps<C>) => {
-    const p: Record<string, unknown> = { ...props };
-    for (const k in defaults) {
-      if (p[k] == null) {
-        p[k] = (defaults as Record<string, unknown>)[k];
-      }
+function withDefaults<P extends object>(Comp: ComponentType<P>, defaults: Partial<P>) {
+  function Wrapped(props: P) {
+    const p: Record<string, unknown> = { ...(props as Record<string, unknown>) };
+    for (const k of Object.keys(defaults)) {
+      p[k] ??= (defaults as Record<string, unknown>)[k];
     }
-    return createElement(Comp, p as ComponentProps<C>);
-  };
+    return createElement(Comp, p as P);
+  }
   Wrapped.displayName = (Comp as { displayName?: string }).displayName ?? Comp.name;
   return Wrapped;
 }

@@ -25,6 +25,11 @@ export function BottomDock({
   const head = useRef<HTMLDivElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const [snap, setSnap] = useState(0);
+  const [snapPath, setSnapPath] = useState(path);
+  if (snapPath !== path) {
+    setSnapPath(path);
+    setSnap(0);
+  }
   const [bar, setBar] = useState(88);
   const open = snap === 1;
 
@@ -35,7 +40,7 @@ export function BottomDock({
   useLayoutEffect(() => {
     const el = head.current;
     if (!el) {
-      return;
+      return () => {};
     }
     const measure = () => setBar(Math.round(el.offsetTop + el.offsetHeight));
     measure();
@@ -51,13 +56,13 @@ export function BottomDock({
     }
   }, []);
 
-  useEffect(() => setSnap(0), [path]);
-
   useEffect(() => {
     const behind = [document.getElementById('content'), document.querySelector('.cb-topbar')];
-    behind.forEach((el) => el?.toggleAttribute('inert', open));
+    for (const el of behind) {
+      el?.toggleAttribute('inert', open);
+    }
     if (!open) {
-      return;
+      return () => {};
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -68,7 +73,9 @@ export function BottomDock({
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
-      behind.forEach((el) => el?.removeAttribute('inert'));
+      for (const el of behind) {
+        el?.removeAttribute('inert');
+      }
     };
   }, [open, close]);
 
@@ -85,7 +92,7 @@ export function BottomDock({
         defaultOpen
         snapPoints={[`${bar}px`, 1]}
         activeSnapPoint={snap}
-        onChangeActiveSnapPoint={setSnap}
+        onChangeActiveSnapPoint={(s) => setSnap(s)}
       >
         <SheetContent closedBy="none" aria-label={t('nav.label')} className="cb-dock">
           <div ref={head}>
@@ -147,7 +154,7 @@ export function BottomDock({
                   <ButtonBase key={a.id} asChild>
                     <Link
                       to={a.to}
-                      search={{ add: true } as never}
+                      search={{ add: true }}
                       className="cb-dock-action"
                       onClick={() => close()}
                     >

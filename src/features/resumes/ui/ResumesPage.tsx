@@ -34,7 +34,7 @@ import {
   useUpdateResume,
 } from '../model/useResumes';
 import { AddResumeDialog } from './AddResumeDialog';
-import { useSheetLabels } from './ResumeSheet';
+import { useSheetLabels } from '../model/sheetLabels';
 import { sheetOf, toDocBlocks } from '../model/sheet';
 import { ProGate } from '@/features/billing/ui/ProGate';
 import { useProfile } from '@/features/profile/model/store';
@@ -58,24 +58,26 @@ export function ResumesPage() {
   const remove = useRemoveResume();
   const restore = useRestoreResume();
   const update = useUpdateResume();
-  const setAdd = (v: boolean) =>
+  const setAdd = (v: boolean) => {
     void navigate({
       to: '/resumes',
-      search: { add: v || undefined } as never,
+      search: { add: v || undefined },
       replace: true,
       resetScroll: false,
     });
+  };
 
   const versions = useMemo(
     () =>
-      Object.values(sessions)
-        .filter((s) => s.generatedAt)
-        .map((s) => {
-          const v = vacancies.find((x) => x.id === s.vacancyId);
-          const app = v?.applicationId ? apps.find((a) => a.id === v.applicationId) : undefined;
-          return { s, v, app };
-        })
-        .filter((x) => x.v),
+      Object.values(sessions).flatMap((s) => {
+        const { generatedAt } = s;
+        const v = generatedAt ? vacancies.find((x) => x.id === s.vacancyId) : undefined;
+        if (!generatedAt || !v) {
+          return [];
+        }
+        const app = v.applicationId ? apps.find((a) => a.id === v.applicationId) : undefined;
+        return [{ s, v, app, generatedAt }];
+      }),
     [sessions, vacancies, apps],
   );
 
@@ -157,8 +159,9 @@ export function ResumesPage() {
                                 { label: t('menu.pdf'), onSelect: () => docx(r) },
                                 {
                                   label: t('relocate.entry'),
-                                  onSelect: () =>
-                                    void navigate({ to: `/resumes/${r.id}/relocate` }),
+                                  onSelect: () => {
+                                    void navigate({ to: `/resumes/${r.id}/relocate` });
+                                  },
                                 },
                                 ...(r.main
                                   ? []
@@ -166,11 +169,11 @@ export function ResumesPage() {
                                       {
                                         label: t('menu.main'),
                                         onSelect: () => {
-                                          list.forEach(
-                                            (x) =>
-                                              x.main &&
-                                              update.mutate({ id: x.id, patch: { main: false } }),
-                                          );
+                                          for (const x of list) {
+                                            if (x.main) {
+                                              update.mutate({ id: x.id, patch: { main: false } });
+                                            }
+                                          }
                                           update.mutate(
                                             { id: r.id, patch: { main: true } },
                                             {
@@ -203,18 +206,18 @@ export function ResumesPage() {
                       />
                     </li>
                   ))}
-                  {versions.map(({ s, v, app }, i) => {
-                    const outdated = base && new Date(base.updatedAt) > new Date(s.generatedAt!);
+                  {versions.map(({ s, v, app, generatedAt }, i) => {
+                    const outdated = base && new Date(base.updatedAt) > new Date(generatedAt);
                     return (
                       <li key={s.vacancyId}>
                         <ListRow
                           to={`/adapt/${s.vacancyId}/package`}
                           left={<TileIcon name="doc" />}
-                          title={t('versionFor', { company: v!.company })}
+                          title={t('versionFor', { company: v.company })}
                           last={i === versions.length - 1}
                           sub={`${t('versionSub', {
-                            title: v!.title,
-                            date: f.day(s.generatedAt!),
+                            title: v.title,
+                            date: f.day(generatedAt),
                           })} · ${app ? t('applied') : t('draft')}`}
                           right={
                             <>
@@ -253,7 +256,7 @@ export function ResumesPage() {
           );
         }}
       </QueryView>
-      <AddResumeDialog open={!!search.add} onClose={() => setAdd(false)} />
+      <AddResumeDialog open={Boolean(search.add)} onClose={() => setAdd(false)} />
     </div>
   );
 }
@@ -290,7 +293,7 @@ function HhTips({ r, vacancies }: { r?: Resume; vacancies: Vacancy[] }) {
     <Segmented<Board>
       label={t('hh.board')}
       value={board.id}
-      onChange={setPicked}
+      onChange={(next) => setPicked(next)}
       items={boards.map((b) => ({ value: b.id, label: t(`common:source.${b.id}`) }))}
     />
   );

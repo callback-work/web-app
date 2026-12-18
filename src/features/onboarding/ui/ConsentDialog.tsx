@@ -1,8 +1,6 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { Button, Modal, TextLink } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { giveConsent, useOnboarding } from '../model/store';
+import { giveConsent } from '../model/store';
 
 export function ConsentDialog({
   open,
@@ -51,22 +49,4 @@ export function ConsentDialog({
       </TextLink>
     </Modal>
   );
-}
-
-export function useConsentGate(): { gate: (action: () => void) => void; dialog: ReactNode } {
-  const consent = useOnboarding((s) => s.consent);
-  const [pending, setPending] = useState<(() => void) | null>(null);
-  const gate = (action: () => void) => (consent ? action() : setPending(() => action));
-  const dialog = (
-    <ConsentDialog
-      open={!!pending}
-      onClose={() => setPending(null)}
-      onAccept={() => {
-        const a = pending;
-        setPending(null);
-        a?.();
-      }}
-    />
-  );
-  return { gate, dialog };
 }

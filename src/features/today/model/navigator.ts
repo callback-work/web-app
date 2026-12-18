@@ -19,7 +19,7 @@ export type Advice =
     };
 
 const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
+  const s = xs.toSorted((a, b) => a - b);
   return s[Math.floor(s.length / 2)];
 };
 
@@ -31,10 +31,12 @@ export function advise(
 ): Advice[] {
   const out: Advice[] = [];
   const active = apps.filter((a) => !a.archived && wasSent(a));
-  const sentAt = (a: Application) => new Date(firstSent(a)!).getTime();
   const recent = apps
-    .filter(wasSent)
-    .sort((a, b) => sentAt(b) - sentAt(a))
+    .flatMap((a) => {
+      const at = firstSent(a);
+      return at == null ? [] : [{ a, at: new Date(at).getTime() }];
+    })
+    .toSorted((x, y) => y.at - x.at)
     .slice(0, 10);
   const vacancyOf = (a: Application) => vacancies.find((v) => v.id === a.vacancyId);
 
@@ -62,16 +64,16 @@ export function advise(
   }
 
   const delays = recent
-    .map((a) => {
+    .map(({ a, at }) => {
       const v = vacancyOf(a);
-      return v ? (sentAt(a) - new Date(v.postedAt).getTime()) / DAY : null;
+      return v ? (at - new Date(v.postedAt).getTime()) / DAY : null;
     })
     .filter((x): x is number => x != null);
   if (delays.length >= 3 && median(delays) > 5) {
     out.push({ kind: 'late', days: Math.round(median(delays)) });
   }
 
-  const scored = recent.map(vacancyOf).filter((v): v is Vacancy => !!v);
+  const scored = recent.map(({ a }) => vacancyOf(a)).filter((v): v is Vacancy => v !== undefined);
   const low = scored.filter((v) => v.score < 60).length;
   if (scored.length >= 3 && low / scored.length >= 0.4) {
     out.push({ kind: 'lowFit', low, of: scored.length });

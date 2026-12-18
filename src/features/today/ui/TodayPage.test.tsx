@@ -56,9 +56,8 @@ afterEach(() => {
 describe('TodayPage', () => {
   it('shows first steps for a new user', async () => {
     await openToday();
-    const start = (await screen.findByRole('heading', { name: 'С чего начать' })).closest(
-      'section',
-    ) as HTMLElement;
+    const heading = await screen.findByRole('heading', { name: 'С чего начать' });
+    const start = heading.closest('section') as HTMLElement;
     expect(
       within(start)
         .getAllByRole('heading', { level: 2 })
@@ -132,7 +131,7 @@ describe('TodayPage', () => {
     const row = within(section('Дела на сегодня')).getAllByRole('listitem')[0];
     await user.click(within(row).getByRole('button', { name: 'Ответить' }));
     const dialog = await screen.findByRole('dialog', { name: 'Ответить про время' });
-    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toMatch(
+    expect(within(dialog).getByLabelText<HTMLTextAreaElement>('Письмо').value).toMatch(
       /^Здравствуйте, Анна!/,
     );
   });

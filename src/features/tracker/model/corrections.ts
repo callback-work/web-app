@@ -38,7 +38,7 @@ export const sentenceOf = (quote: string) =>
     .replaceAll(/[«»"“”]/g, '')
     .split(/[.!?]/)
     .map((x) => x.trim())
-    .sort((a, b) => b.length - a.length)[0]
+    .toSorted((a, b) => b.length - a.length)[0]
     ?.slice(0, 80) ?? '';
 export const phraseOf = (quote: string) => sentenceOf(quote).toLowerCase();
 
@@ -47,11 +47,11 @@ export function ruleFor(
   list = correctionsStore.get().list,
 ): (Correction & { now: AppStatus }) | undefined {
   const t = text.replaceAll(/[«»"“”]/g, '').toLowerCase();
-  return [...list]
-    .reverse()
+  return list
+    .toReversed()
     .find(
       (c): c is Correction & { now: AppStatus } =>
-        !!c.quote &&
+        c.quote !== undefined &&
         c.now !== 'none' &&
         phraseOf(c.quote).length >= 12 &&
         t.includes(phraseOf(c.quote)),

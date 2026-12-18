@@ -1,5 +1,6 @@
 import { sheetOf } from '@/features/resumes/model/sheet';
-import { ResumeSheet, useSheetLabels } from '@/features/resumes/ui/ResumeSheet';
+import { ResumeSheet } from '@/features/resumes/ui/ResumeSheet';
+import { useSheetLabels } from '@/features/resumes/model/sheetLabels';
 import type { Resume } from '@/shared/model/types';
 import { applyEdits } from '../model/generate';
 import type { Edit } from '../model/store';

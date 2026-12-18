@@ -108,14 +108,14 @@ describe('FinishPage', () => {
     await user.click(within(list).getByText('Бета'));
     const letter = await screen.findByRole('dialog', { name: 'Сообщить компаниям в процессе' });
     await waitFor(() =>
-      expect((within(letter).getByLabelText('Письмо') as HTMLTextAreaElement).value).toContain(
+      expect(within(letter).getByLabelText<HTMLTextAreaElement>('Письмо').value).toContain(
         'на вакансию Аналитик. Я принял предложение другой компании',
       ),
     );
   });
 
   it('copies the share text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     const { user } = await openFinish();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     await user.click(

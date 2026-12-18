@@ -28,7 +28,7 @@ export const useParseResume = () => {
   return useMutation({
     mutationFn: resumesApi.parse,
     onSuccess: (r) => {
-      addEmployers(r as Resume);
+      addEmployers(r);
       inv();
     },
   });

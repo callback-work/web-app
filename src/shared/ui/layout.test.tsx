@@ -56,7 +56,11 @@ async function inRouter(ui: ReactNode, before?: string) {
 describe('PageHeader', () => {
   it('shows title, subtitle and actions', async () => {
     await inRouter(
-      <PageHeader title="Цели" sub="3 компании" actions={<button>Добавить</button>} />,
+      <PageHeader
+        title="Цели"
+        sub="3 компании"
+        actions={<button type="button">Добавить</button>}
+      />,
     );
     const h = await screen.findByRole('heading', { level: 1, name: 'Цели' });
     expect(h).toHaveAttribute('data-page-title');
@@ -113,7 +117,7 @@ describe('StatusLine', () => {
   });
 
   it('runs its action', async () => {
-    const go = vi.fn();
+    const go = vi.fn<(v?: unknown) => void>();
     render(
       <StatusLine tone="warning" action={{ label: 'Исправить', onClick: go }}>
         Проблема
@@ -141,11 +145,11 @@ describe('StatusLine', () => {
 
 describe('ErrorLine', () => {
   it('shows the server error with retry', async () => {
-    const retry = vi.fn();
-    render(<ErrorLine onRetry={retry} />);
+    const onRetry = vi.fn<(v?: unknown) => void>();
+    render(<ErrorLine onRetry={onRetry} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Не получилось загрузить');
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(retry).toHaveBeenCalledWith(expect.anything());
+    expect(onRetry).toHaveBeenCalledWith(expect.anything());
   });
 
   it('accepts custom text without retry', () => {
@@ -181,7 +185,13 @@ describe('AccordionList', () => {
 describe('rows', () => {
   it('infoRow shows title, text and right side', () => {
     render(
-      <InfoRow icon="doc" title="Копия" text="Никогда" right={<button>Сохранить</button>} last />,
+      <InfoRow
+        icon="doc"
+        title="Копия"
+        text="Никогда"
+        right={<button type="button">Сохранить</button>}
+        last
+      />,
     );
     expect(screen.getByText('Копия')).toBeInTheDocument();
     expect(screen.getByText('Никогда')).toBeInTheDocument();
@@ -189,18 +199,18 @@ describe('rows', () => {
   });
 
   it('listRow and NavRow call onClick', async () => {
-    const a = vi.fn();
-    const b = vi.fn();
+    const onRow = vi.fn<(v?: unknown) => void>();
+    const onNav = vi.fn<(v?: unknown) => void>();
     render(
       <>
-        <ListRow title="Строка" sub="под" onClick={a} />
-        <NavRow title="Навигация" icon="doc" onClick={b} />
+        <ListRow title="Строка" sub="под" onClick={onRow} />
+        <NavRow title="Навигация" icon="doc" onClick={onNav} />
       </>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Строка' }));
     await userEvent.click(screen.getByRole('button', { name: /Навигация/ }));
-    expect(a).toHaveBeenCalledWith(expect.anything());
-    expect(b).toHaveBeenCalledWith(expect.anything());
+    expect(onRow).toHaveBeenCalledWith(expect.anything());
+    expect(onNav).toHaveBeenCalledWith(expect.anything());
   });
 
   it('listRow and NavRow link with to and href', async () => {
@@ -246,7 +256,12 @@ describe('progress', () => {
 describe('Empty and BareFrame', () => {
   it('empty shows title, text and actions', () => {
     render(
-      <Empty icon="search" title="Пусто" text="Ничего нет" actions={<button>Добавить</button>} />,
+      <Empty
+        icon="search"
+        title="Пусто"
+        text="Ничего нет"
+        actions={<button type="button">Добавить</button>}
+      />,
     );
     expect(screen.getByRole('heading', { name: 'Пусто' })).toBeInTheDocument();
     expect(screen.getByText('Ничего нет')).toBeInTheDocument();

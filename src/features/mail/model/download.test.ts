@@ -62,10 +62,10 @@ describe('useDownload', () => {
   });
 
   it('detects linux and its architecture from the user agent', async () => {
-    expect((await detect(LINUX)).url).toBe(`${HELPER_RELEASES}callback-mail-linux-amd64.tar.gz`);
-    expect((await detect(LINUX_ARM)).url).toBe(
-      `${HELPER_RELEASES}callback-mail-linux-arm64.tar.gz`,
-    );
+    const amd = await detect(LINUX);
+    const arm = await detect(LINUX_ARM);
+    expect(amd.url).toBe(`${HELPER_RELEASES}callback-mail-linux-amd64.tar.gz`);
+    expect(arm.url).toBe(`${HELPER_RELEASES}callback-mail-linux-arm64.tar.gz`);
   });
 
   it('falls back to the user agent when high entropy values fail', async () => {

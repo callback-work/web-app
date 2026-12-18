@@ -5,7 +5,8 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  await (await import('@/app/data')).openData();
+  const { openData } = await import('@/app/data');
+  await openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
 }
@@ -13,7 +14,9 @@ async function open(path: string) {
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Promise.reject(new Error('offline'))),
+    vi.fn(async () => {
+      throw new Error('offline');
+    }),
   );
 });
 
@@ -37,7 +40,8 @@ describe('LandingPage', () => {
 
   it('opens the app start page', async () => {
     const { user, router } = await open('/welcome');
-    await user.click((await screen.findAllByRole('link', { name: 'Открыть Callback' }))[0]);
+    const [link] = await screen.findAllByRole('link', { name: 'Открыть Callback' });
+    await user.click(link);
     await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
     await expect(
       screen.findByRole('heading', { level: 1, name: 'С чего начнём?' }),

@@ -47,8 +47,9 @@ export const profileStore = createStore<Profile>(
 export const useProfile = <S>(select: (s: Profile) => S) => useStore(profileStore, select);
 
 const old = readStored<{ pace?: Pace }>('today', {});
-if (old.pace) {
-  profileStore.set((s) => ({ ...s, pace: old.pace! }));
+const oldPace = old.pace;
+if (oldPace) {
+  profileStore.set((s) => ({ ...s, pace: oldPace }));
   const { pace: _, ...rest } = old;
   writeStored('today', rest);
 }

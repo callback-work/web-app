@@ -78,19 +78,20 @@ export function TodayPage() {
   });
   const hidden = useTodayState(todayHidden);
   const pausedUntil = useTodayState((s) => s.pausedUntil);
-  const paused = !!pausedUntil && new Date(pausedUntil) > new Date();
+  const paused = pausedUntil ? new Date(pausedUntil) > new Date() : false;
   const screen = useDemo((s) => s.screen);
   const [letter, setLetter] = useState<AppTask | null>(null);
   const picks = usePicks(resumes.data?.find((r) => r.main) ?? resumes.data?.[0]);
   const vacancies = useVacancies().data ?? [];
   const pace = usePace();
-  const setPauseOpen = (v: boolean) =>
+  const setPauseOpen = (v: boolean) => {
     void navigate({
       to: '/today',
-      search: { pause: v || undefined } as never,
+      search: { pause: v || undefined },
       replace: true,
       resetScroll: false,
     });
+  };
 
   const data = apps.data ?? [];
   const finished = useFinished();
@@ -98,14 +99,11 @@ export function TodayPage() {
   const isNew =
     apps.isSuccess && resumes.isSuccess && data.length === 0 && (resumes.data?.length ?? 0) === 0;
   const silence = useNotifyPrefs((p) => p.silenceDays);
-  const tasks = buildTasks(
-    data,
-    hidden,
-    paused,
+  const tasks = buildTasks(data, hidden, paused, {
     picks,
-    silence,
-    useNavigator(data, vacancies, pace),
-  );
+    silenceDays: silence,
+    advice: useNavigator(data, vacancies, pace),
+  });
   const experiment = useExperiment();
   const interview = data
     .filter(
@@ -115,16 +113,19 @@ export function TodayPage() {
         (a.next?.kind === 'choose_time' ||
           (a.interview.at && new Date(a.interview.at) > new Date())),
     )
-    .sort(
+    .toSorted(
       (a, b) =>
         (a.next?.kind === 'choose_time' ? -1 : 0) - (b.next?.kind === 'choose_time' ? -1 : 0) ||
         (a.interview?.at ?? '').localeCompare(b.interview?.at ?? ''),
     )[0];
-  const recentReject = data.find(
-    (a) =>
+  const recentReject = data.find((a) => {
+    const last = a.history.at(-1);
+    return (
       a.status === 'rejected' &&
-      Date.now() - new Date(a.history[a.history.length - 1].at).getTime() < 2 * 86_400_000,
-  );
+      last !== undefined &&
+      Date.now() - new Date(last.at).getTime() < 2 * 86_400_000
+    );
+  });
 
   return (
     <div className="stack-24">
@@ -180,7 +181,7 @@ export function TodayPage() {
             },
           }}
         >
-          {t('paused', { date: f.day(pausedUntil!) })}
+          {t('paused', { date: f.day(pausedUntil ?? '') })}
         </StatusLine>
       )}
       {recentReject && !paused && !finished && (
@@ -225,7 +226,11 @@ export function TodayPage() {
             <TasksSkeleton />
           ) : (
             apps.isSuccess &&
-            (tasks.length > 0 ? <TasksCard tasks={tasks} onLetter={setLetter} /> : <DoneCard />)
+            (tasks.length > 0 ? (
+              <TasksCard tasks={tasks} onLetter={(task) => setLetter(task)} />
+            ) : (
+              <DoneCard />
+            ))
           )}
           <div className="split">
             <HappenedCard apps={data} loading={apps.isPending} />
@@ -233,7 +238,7 @@ export function TodayPage() {
           </div>
         </>
       )}
-      <PauseDialog open={!!search.pause} onClose={() => setPauseOpen(false)} />
+      <PauseDialog open={Boolean(search.pause)} onClose={() => setPauseOpen(false)} />
       {letter?.kind === 'remind' && (
         <SilenceDialog app={letter.app} open onClose={() => setLetter(null)} />
       )}
@@ -253,12 +258,12 @@ function usePicks(resume: Resume | undefined) {
   const pro = useIsPro();
   const left = FREE_LIMIT - useAdaptation(usedThisMonth);
   const sessions = useAdaptation((s) => s.sessions);
-  const can = !!resume && (pro || left > 0);
+  const can = Boolean(resume) && (pro || left > 0);
   const picks = can ? freshPicks(vacancies, profile) : [];
   return picks.map((vacancy) => ({
     vacancy,
     score: vacancy.score,
-    ready: !!sessions[vacancy.id]?.generatedAt,
+    ready: Boolean(sessions[vacancy.id]?.generatedAt),
   }));
 }
 
@@ -289,10 +294,14 @@ function adviceVars(a: Advice, t: TFunction) {
     case 'overload': {
       return { n: t('today:advice.interviews', { count: a.interviews }) };
     }
-    default: {
-      return { n: a.n, of: a.of, skill: a.skill ?? '' };
+    case 'unseen':
+    case 'noInvite':
+    case 'afterInterview':
+    case 'gap': {
+      break;
     }
   }
+  return { n: a.n, of: a.of, skill: a.skill ?? '' };
 }
 
 function taskSub(task: Task, t: TFunction, f: Format) {
@@ -325,10 +334,12 @@ function taskSub(task: Task, t: TFunction, f: Format) {
     case 'prepare': {
       return t('today:task.prepare.sub', { date: f.dayTime(a.interview?.at ?? '') });
     }
-    default: {
-      return t(`today:task.${task.kind}.sub`);
+    case 'confirm_reject':
+    case 'offer': {
+      break;
     }
   }
+  return t(`today:task.${task.kind}.sub`);
 }
 
 function whyText(task: Task, t: TFunction, f: Format, profile: Profile) {
@@ -347,14 +358,14 @@ function whyText(task: Task, t: TFunction, f: Format, profile: Profile) {
     return t(`today:advice.${task.advice.kind}.why`, adviceVars(task.advice, t));
   }
   const a = task.app;
-  const last = a.history[a.history.length - 1];
+  const last = a.history.at(-1);
   return t(`today:whyText.${task.kind}`, {
     date:
       task.kind === 'test'
         ? f.day(a.testTask?.due ?? '')
         : task.kind === 'prepare'
           ? f.dayTime(a.interview?.at ?? '')
-          : f.dayTime(last.at),
+          : f.dayTime(last?.at ?? ''),
     days: t('common:days', { count: silenceDays(a) }),
   });
 }
@@ -534,7 +545,14 @@ function DoneCard() {
         <StatusLine
           tone="success"
           icon="check"
-          action={{ label: t('common:undo'), onClick: () => hidden.forEach(unhideTask) }}
+          action={{
+            label: t('common:undo'),
+            onClick: () => {
+              for (const id of hidden) {
+                unhideTask(id);
+              }
+            },
+          }}
         >
           {t('done.line')}
         </StatusLine>
@@ -558,8 +576,11 @@ function DoneCard() {
 function FinishedCard() {
   const { t } = useT('today');
   const f = useFormat();
-  const done = useFinished()!;
+  const done = useFinished();
   const reopen = useReopenSearch();
+  if (!done) {
+    return null;
+  }
   return (
     <>
       {remindDue(done) && (
@@ -652,7 +673,7 @@ function HappenedCard({ apps, loading }: { apps: Application[]; loading: boolean
         .filter((h) => h.source === 'mail' && new Date(h.at).getTime() > since)
         .map((h) => ({ a, h })),
     )
-    .sort((x, y) => y.h.at.localeCompare(x.h.at))
+    .toSorted((x, y) => y.h.at.localeCompare(x.h.at))
     .slice(0, 4);
   return (
     <Card title={t('happened')} gap={8}>
@@ -673,12 +694,9 @@ function HappenedCard({ apps, loading }: { apps: Application[]; loading: boolean
               to={`/tracker/${a.id}`}
               left={<Avatar name={a.company} />}
               title={a.company}
-              sub={`${t(`common:stage.${a.needsReview && h === a.history[a.history.length - 1] ? 'review' : h.status}`)}, ${f.relDays(h.at)} ${f.time(h.at)}`}
+              sub={`${t(`common:stage.${a.needsReview && h === a.history.at(-1) ? 'review' : h.status}`)}, ${f.relDays(h.at)} ${f.time(h.at)}`}
               right={
-                <StageBadge
-                  status={h.status}
-                  review={a.needsReview && h === a.history[a.history.length - 1]}
-                />
+                <StageBadge status={h.status} review={a.needsReview && h === a.history.at(-1)} />
               }
               last={i === rows.length - 1}
             />

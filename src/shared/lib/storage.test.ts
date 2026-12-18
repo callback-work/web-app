@@ -7,7 +7,10 @@ const load = async () => {
   const storage = await import('./storage');
   return { idb, ...storage };
 };
-const tick = async () => new Promise((r) => setTimeout(r, 20));
+const tick = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
 const others: BroadcastChannel[] = [];
 const peer = () => {
   const c = new BroadcastChannel('callback');
@@ -19,7 +22,9 @@ beforeEach(() => {
   indexedDB = new IDBFactory();
 });
 afterEach(() => {
-  others.splice(0).forEach((c) => c.close());
+  for (const c of others.splice(0)) {
+    c.close();
+  }
 });
 
 describe('device keys', () => {
@@ -40,7 +45,7 @@ describe('device keys', () => {
 
   it('notify on storage events for the key or a full clear', async () => {
     const s = await load();
-    const cb = vi.fn();
+    const cb = vi.fn<(v: unknown) => void>();
     s.onStoredChange('sidebarOpen', cb);
     window.dispatchEvent(
       new StorageEvent('storage', { key: 'callback:sidebarOpen', newValue: 'false' }),
@@ -76,7 +81,8 @@ describe('kv keys', () => {
     expect(s.readStored('targets', null)).toStrictEqual({ list: [1] });
     expect(localStorage.getItem('callback:targets')).toBeNull();
     await tick();
-    expect((await s.idb.loadSpace('own')).kv.get('targets')).toStrictEqual({ list: [1] });
+    const own = await s.idb.loadSpace('own');
+    expect(own.kv.get('targets')).toStrictEqual({ list: [1] });
   });
 
   it('delete the key when written as undefined', async () => {
@@ -86,14 +92,15 @@ describe('kv keys', () => {
     s.writeStored('x', undefined);
     expect(s.storedKeys()).toStrictEqual([]);
     await tick();
-    expect((await s.idb.loadSpace('own')).kv.has('x')).toBe(false);
+    const own = await s.idb.loadSpace('own');
+    expect(own.kv.has('x')).toBe(false);
   });
 
   it('broadcast writes to other tabs', async () => {
     const s = await load();
     const p = peer();
-    const got = vi.fn();
-    p.onmessage = (e) => got(e.data);
+    const got = vi.fn<(v: unknown) => void>();
+    p.addEventListener('message', (e) => got(e.data));
     s.writeStored('memory', { own: [] });
     await tick();
     expect(got).toHaveBeenCalledWith({
@@ -106,7 +113,7 @@ describe('kv keys', () => {
 
   it('apply changes from other tabs of the same space only', async () => {
     const s = await load();
-    const cb = vi.fn();
+    const cb = vi.fn<(v: unknown) => void>();
     s.onStoredChange('targets', cb);
     const p = peer();
     p.postMessage({ type: 'kv', space: 'sample', key: 'targets', value: 1 });
@@ -126,8 +133,8 @@ describe('kv keys', () => {
     localStorage.setItem('callback:space', 'sample');
     const s = await load();
     const p = peer();
-    const got = vi.fn();
-    p.onmessage = (e) => got(e.data.space);
+    const got = vi.fn<(v: unknown) => void>();
+    p.addEventListener('message', (e) => got(e.data.space));
     s.writeStored('k', 1);
     await tick();
     expect(got).toHaveBeenCalledWith('sample');
@@ -146,7 +153,8 @@ describe('clearStored', () => {
     expect(s.storedKeys()).toStrictEqual([]);
     expect(localStorage.getItem('callback:theme')).toBeNull();
     expect(localStorage.getItem('other')).toBe('keep');
-    expect((await s.idb.loadSpace('own')).fresh).toBe(true);
+    const own = await s.idb.loadSpace('own');
+    expect(own.fresh).toBe(true);
   });
 });
 

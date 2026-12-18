@@ -81,9 +81,10 @@ describe('buildTasks', () => {
   });
 
   it('keeps only interviews and deadlines while paused, without advice or picks', () => {
-    const tasks = buildTasks(apps, [], true, [{ vacancy: vacancy('v1'), score: 90 }], undefined, [
-      { kind: 'stall', days: 9 },
-    ]);
+    const tasks = buildTasks(apps, [], true, {
+      picks: [{ vacancy: vacancy('v1'), score: 90 }],
+      advice: [{ kind: 'stall', days: 9 }],
+    });
     expect(tasks.map((t) => t.kind)).toStrictEqual(['choose_time', 'test', 'prepare']);
   });
 
@@ -92,35 +93,39 @@ describe('buildTasks', () => {
       [app({ id: 'test', status: 'test_task', next: { kind: 'test' } })],
       ['n:stall'],
       false,
-      [
-        { vacancy: vacancy('v1'), score: 90, ready: true },
-        { vacancy: vacancy('v2'), score: 70 },
-      ],
-      undefined,
-      [
-        { kind: 'stall', days: 9 },
-        { kind: 'late', days: 6 },
-      ],
+      {
+        picks: [
+          { vacancy: vacancy('v1'), score: 90, ready: true },
+          { vacancy: vacancy('v2'), score: 70 },
+        ],
+        advice: [
+          { kind: 'stall', days: 9 },
+          { kind: 'late', days: 6 },
+        ],
+      },
     );
     expect(tasks.map((t) => t.id)).toStrictEqual(['test', 'n:late', 'v:v1']);
     expect(tasks[2]).toMatchObject({ kind: 'apply', score: 90, ready: true });
   });
 
   it('drops picks when the advice is to slow down', () => {
-    const tasks = buildTasks([], [], false, [{ vacancy: vacancy('v1'), score: 90 }], undefined, [
-      { kind: 'overload', interviews: 3 },
-    ]);
+    const tasks = buildTasks([], [], false, {
+      picks: [{ vacancy: vacancy('v1'), score: 90 }],
+      advice: [{ kind: 'overload', interviews: 3 }],
+    });
     expect(tasks.map((t) => t.id)).toStrictEqual(['n:overload']);
   });
 
   it('marks picks not ready by default and honours silence days', () => {
-    expect(buildTasks([], [], false, [{ vacancy: vacancy('v1'), score: 50 }])[0]).toMatchObject({
+    expect(
+      buildTasks([], [], false, { picks: [{ vacancy: vacancy('v1'), score: 50 }] })[0],
+    ).toMatchObject({
       id: 'v:v1',
       ready: false,
     });
-    expect(buildTasks([app({ id: 'w' })], [], false, [], 0).map((t) => t.kind)).toStrictEqual([
-      'remind',
-    ]);
+    expect(
+      buildTasks([app({ id: 'w' })], [], false, { picks: [], silenceDays: 0 }).map((t) => t.kind),
+    ).toStrictEqual(['remind']);
   });
 });
 
@@ -194,28 +199,21 @@ describe('weekStats', () => {
 
 describe('weekPlan', () => {
   const start = new Date(2026, 11, 14);
+  type Day = ReturnType<typeof weekPlan>[number];
+  const countOrKind = (d: Day) => (d.kind === 'apply' ? d.count : d.kind);
+  const applyCount = (d: Day) => (d.kind === 'apply' ? d.count : 0);
 
   it('spreads the pace over next week and ends with a review', () => {
     const plan = weekPlan([], 'normal', start);
     expect(plan.map((d) => d.date.getDate())).toStrictEqual([21, 22, 23, 24, 25]);
-    expect(plan.map((d) => (d.kind === 'apply' ? d.count : d.kind))).toStrictEqual([
-      2,
-      2,
-      1,
-      1,
-      'review',
-    ]);
-    expect(
-      plan
-        .filter((d) => d.kind === 'apply')
-        .reduce((n, d) => n + (d.kind === 'apply' ? d.count : 0), 0),
-    ).toBe(WEEK_PLAN.normal);
+    expect(plan.map(countOrKind)).toStrictEqual([2, 2, 1, 1, 'review']);
+    expect(plan.filter((d) => d.kind === 'apply').reduce((n, d) => n + applyCount(d), 0)).toBe(
+      WEEK_PLAN.normal,
+    );
   });
 
   it('turns empty days into rest days', () => {
-    expect(
-      weekPlan([], 'calm', start).map((d) => (d.kind === 'apply' ? d.count : d.kind)),
-    ).toStrictEqual([1, 1, 1, 'rest', 'review']);
+    expect(weekPlan([], 'calm', start).map(countOrKind)).toStrictEqual([1, 1, 1, 'rest', 'review']);
   });
 
   it('plans interview days and the day before them', () => {
@@ -240,8 +238,6 @@ describe('weekPlan', () => {
       'review',
     ]);
     expect(plan[1]).toMatchObject({ company: 'Пиксель' });
-    expect(
-      plan.filter((d) => d.kind === 'apply').map((d) => (d.kind === 'apply' ? d.count : 0)),
-    ).toStrictEqual([3, 3]);
+    expect(plan.filter((d) => d.kind === 'apply').map(applyCount)).toStrictEqual([3, 3]);
   });
 });

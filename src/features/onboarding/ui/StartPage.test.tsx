@@ -8,7 +8,10 @@ async function boot(path: string) {
   return renderApp(path);
 }
 
-const settle = async () => new Promise((r) => setTimeout(r, 50));
+const settle = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
 
 describe('onboarding', () => {
   beforeEach(() => {
@@ -115,7 +118,8 @@ describe('sample space', () => {
     await expect(screen.findByText('Это пример. Данные вымышленные')).resolves.toBeInTheDocument();
     let { db } = await import('@/shared/api/db');
     expect(db.applications.some((a) => a.company === 'Финтех Плюс')).toBe(true);
-    expect((await indexedDB.databases()).map((d) => d.name)).toContain('callback-sample');
+    const withSample = await indexedDB.databases();
+    expect(withSample.map((d) => d.name)).toContain('callback-sample');
     await app.user.click(screen.getByRole('button', { name: 'Начать со своими данными' }));
     app.unmount();
     app = await boot('/start');
@@ -125,8 +129,9 @@ describe('sample space', () => {
     ({ db } = await import('@/shared/api/db'));
     expect(db.applications).toStrictEqual([]);
     expect(screen.queryByText('Это пример. Данные вымышленные')).not.toBeInTheDocument();
-    await waitFor(async () =>
-      expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('callback-sample'),
-    );
+    await waitFor(async () => {
+      const left = await indexedDB.databases();
+      expect(left.map((d) => d.name)).not.toContain('callback-sample');
+    });
   });
 });

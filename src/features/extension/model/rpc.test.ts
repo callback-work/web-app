@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ExtensionTimeout, askExtension, postToExtension, settleExtension } from './rpc';
+import { ExtensionTimeoutError, askExtension, postToExtension, settleExtension } from './rpc';
 
 afterEach(() => vi.useRealTimers());
+
+const ignoreFailure = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch {}
+};
 
 describe('rpc', () => {
   it('posts to the extension with the app marker on this origin', () => {
@@ -25,19 +31,19 @@ describe('rpc', () => {
 
   it('gives each request its own qid', () => {
     const post = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
-    void askExtension({ type: 'a' }, 10).catch(() => {});
-    void askExtension({ type: 'b' }, 10).catch(() => {});
+    void ignoreFailure(askExtension({ type: 'a' }, 10));
+    void ignoreFailure(askExtension({ type: 'b' }, 10));
     const [a, b] = post.mock.calls.map((c) => (c[0] as { qid: string }).qid);
     expect(a).not.toBe(b);
   });
 
-  it('rejects with ExtensionTimeout and ignores a late answer', async () => {
+  it('rejects with ExtensionTimeoutError and ignores a late answer', async () => {
     vi.useFakeTimers();
     const post = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
     const p = askExtension({ type: 'mail' }, 500);
     const { qid } = post.mock.calls[0][0] as { qid: string };
     vi.advanceTimersByTime(500);
-    await expect(p).rejects.toBeInstanceOf(ExtensionTimeout);
+    await expect(p).rejects.toBeInstanceOf(ExtensionTimeoutError);
     expect(() => settleExtension(qid, { ok: true })).not.toThrow();
   });
 

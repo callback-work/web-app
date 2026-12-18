@@ -8,21 +8,26 @@ const load = async () => {
   const store = await import('./store');
   return { ...storage, ...store };
 };
-const tick = async () => new Promise((r) => setTimeout(r, 20));
+const tick = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
 const others: BroadcastChannel[] = [];
 
 beforeEach(() => {
   indexedDB = new IDBFactory();
 });
 afterEach(() => {
-  others.splice(0).forEach((c) => c.close());
+  for (const c of others.splice(0)) {
+    c.close();
+  }
 });
 
 describe('createStore', () => {
   it('works in memory without a key', async () => {
     const m = await load();
     const s = m.createStore({ n: 1 });
-    const l = vi.fn();
+    const l = vi.fn<() => void>();
     const off = s.subscribe(l);
     s.set({ n: 2 });
     s.set((p) => ({ n: p.n + 1 }));
@@ -51,7 +56,7 @@ describe('createStore', () => {
   it('picks up changes made in another tab', async () => {
     const m = await load();
     const s = m.createStore({ a: 1, b: 1 }, 'prefs');
-    const l = vi.fn();
+    const l = vi.fn<() => void>();
     s.subscribe(l);
     const p = new BroadcastChannel('callback');
     others.push(p);
@@ -69,7 +74,7 @@ describe('useStore', () => {
   it('rerenders with the selected slice', async () => {
     const m = await load();
     const s = m.createStore({ n: 1, other: 'x' });
-    const renders = vi.fn();
+    const renders = vi.fn<() => void>();
     function View() {
       const n = m.useStore(s, (x) => x.n);
       renders();
@@ -81,7 +86,7 @@ describe('useStore', () => {
     expect(screen.getByText('n=2')).toBeInTheDocument();
     const before = renders.mock.calls.length;
     act(() => s.set((p) => ({ ...p, other: 'y' })));
-    expect(renders.mock.calls).toHaveLength(before);
+    expect(renders).toHaveBeenCalledTimes(before);
   });
 
   it('returns the whole state by default', async () => {

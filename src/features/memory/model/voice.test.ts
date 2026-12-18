@@ -13,10 +13,18 @@ class FakeRecognition {
   onresult:
     | ((e: { resultIndex: number; results: Array<Res[] & { isFinal: boolean }> }) => void)
     | null = null;
-  onend: (() => void) | null = null;
-  onerror: ((e: { error: string }) => void) | null = null;
-  start = vi.fn();
-  stop = vi.fn(() => this.onend?.());
+  listeners = new Map<string, (e?: { error: string }) => void>();
+  get onend() {
+    return this.listeners.get('end') ?? null;
+  }
+  get onerror() {
+    return this.listeners.get('error') ?? null;
+  }
+  start = vi.fn<() => void>();
+  stop = vi.fn<() => void>(() => this.onend?.());
+  addEventListener(type: string, listener: (e?: { error: string }) => void) {
+    this.listeners.set(type, listener);
+  }
   constructor() {
     FakeRecognition.last = this;
   }

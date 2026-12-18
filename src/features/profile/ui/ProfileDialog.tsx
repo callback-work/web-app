@@ -33,7 +33,7 @@ export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () =>
         </>
       }
     >
-      <ProfileForm value={draft} onChange={setDraft} />
+      <ProfileForm value={draft} onChange={(p) => setDraft(p)} />
     </Modal>
   );
 }
@@ -44,7 +44,7 @@ export function ProfileSettings() {
   return (
     <>
       <Card title={t('settingsTitle')} gap={FORM_GAP}>
-        <ProfileForm value={p} onChange={saveProfile} />
+        <ProfileForm value={p} onChange={(next) => saveProfile(next)} />
       </Card>
       <AutosearchCard />
     </>

@@ -19,8 +19,8 @@ interface Sealed {
 }
 
 const b64 = (b: ArrayBuffer | Uint8Array) =>
-  btoa(String.fromCharCode(...new Uint8Array(b instanceof Uint8Array ? b : new Uint8Array(b))));
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  btoa(String.fromCodePoint(...new Uint8Array(b instanceof Uint8Array ? b : new Uint8Array(b))));
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0);
 
 async function keyFrom(password: string, salt: Uint8Array) {
   const base = await crypto.subtle.importKey(
@@ -84,7 +84,7 @@ export type ReadResult =
 export async function readBackup(text: string, password?: string): Promise<ReadResult> {
   let parsed: Plain | Sealed;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(text) as Plain | Sealed;
   } catch {
     return { ok: false, reason: 'broken' };
   }
@@ -102,7 +102,8 @@ export async function readBackup(text: string, password?: string): Promise<ReadR
         await keyFrom(password, unb64(s.salt)),
         unb64(s.data),
       );
-      return { ok: true, backup: JSON.parse(new TextDecoder().decode(plain)) };
+      const backup = JSON.parse(new TextDecoder().decode(plain)) as Plain;
+      return { ok: true, backup };
     } catch {
       return { ok: false, reason: 'wrong' };
     }

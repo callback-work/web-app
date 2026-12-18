@@ -14,8 +14,9 @@ import {
   useOwnFacts,
 } from './facts';
 import type { Fact } from './facts';
+import { partial } from '@/test/partial';
 
-const resume = {
+const resume = partial<Resume>({
   id: 'r',
   title: '',
   fileName: '',
@@ -42,8 +43,8 @@ const resume = {
       bullets: ['Считал A/B тест для лендинга'],
     },
   ],
-} as Resume;
-const vacancy = { id: 'v1', company: 'Альфа' } as Vacancy;
+});
+const vacancy = partial<Vacancy>({ id: 'v1', company: 'Альфа' });
 const session = (answers: Session['answers'], p: Partial<Session> = {}): Session => ({
   vacancyId: 'v1',
   resumeId: 'r',
@@ -110,14 +111,13 @@ describe('collectFacts', () => {
         { vacancyId: 'v2', exportedAt: '2026-12-03T00:00:00Z' },
       ),
     };
-    const out = collectFacts(
-      resume,
+    const out = collectFacts(resume, {
       sessions,
-      [vacancy],
-      [debrief],
-      [own],
-      ['SQL', 'A/B', 'Python'],
-    );
+      vacancies: [vacancy],
+      debriefs: [debrief],
+      own: [own],
+      known: ['SQL', 'A/B', 'Python'],
+    });
     expect(out.map((f) => f.id)).toStrictEqual([
       'own-1',
       'r-0-0',
@@ -152,7 +152,9 @@ describe('collectFacts', () => {
   });
 
   it('works without a resume', () => {
-    expect(collectFacts(undefined, {}, [], [], [], [])).toStrictEqual([]);
+    expect(
+      collectFacts(undefined, { sessions: {}, vacancies: [], debriefs: [], own: [], known: [] }),
+    ).toStrictEqual([]);
   });
 });
 

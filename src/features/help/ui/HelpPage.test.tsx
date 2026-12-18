@@ -5,7 +5,8 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  await (await import('@/app/data')).openData();
+  const { openData } = await import('@/app/data');
+  await openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
 }
@@ -13,7 +14,9 @@ async function open(path: string) {
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Promise.reject(new Error('offline'))),
+    vi.fn(async () => {
+      throw new Error('offline');
+    }),
   );
 });
 
@@ -53,9 +56,7 @@ describe('HelpPage', () => {
     );
     await expect(screen.findByText('Ничего не нашлось')).resolves.toBeInTheDocument();
     const empty = screen.getByText('Ничего не нашлось').closest('section')!;
-    await user.click(
-      within(empty as HTMLElement).getByRole('button', { name: 'Написать в поддержку' }),
-    );
+    await user.click(within(empty).getByRole('button', { name: 'Написать в поддержку' }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ support: true }));
     const dialog = await screen.findByRole('dialog', { name: 'Написать в поддержку' });
     expect(within(dialog).getByLabelText('Что случилось')).toHaveValue('квантовый компьютер');

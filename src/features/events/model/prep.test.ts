@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import type { Resume, Vacancy } from '@/shared/model/types';
 import type { Debrief } from './debrief';
 import { CALL_TOPICS, interviewQuestions } from './prep';
+import { partial } from '@/test/partial';
 
-const vacancy = { matched: ['SQL', 'Python', 'A/B-тесты', 'Excel'] } as Vacancy;
-const resume = {
+const vacancy = partial<Vacancy>({ matched: ['SQL', 'Python', 'A/B-тесты', 'Excel'] });
+const resume = partial<Resume>({
   experience: [
     {
       company: 'X',
@@ -19,7 +20,7 @@ const resume = {
       ],
     },
   ],
-} as Resume;
+});
 const debrief = (p: Partial<Debrief>): Debrief => ({
   appId: 'other',
   company: 'Beta',
@@ -40,8 +41,7 @@ describe('interviewQuestions', () => {
         debrief({ stuck: 'Оконные функции\nКейсы\nТретье' }),
         debrief({ appId: 'me', stuck: 'Своё' }),
       ],
-      'me',
-      20,
+      { appId: 'me', limit: 20 },
     );
     expect(qs.filter((q) => q.why === 'req').map((q) => q.text)).toStrictEqual([
       'SQL',
@@ -70,9 +70,9 @@ describe('interviewQuestions', () => {
   });
 
   it('respects the limit and works without data', () => {
-    expect(interviewQuestions(vacancy, resume, [], 'me')).toHaveLength(6);
-    expect(interviewQuestions(vacancy, resume, [], 'me', 2)).toHaveLength(2);
-    expect(interviewQuestions(undefined, undefined, [], 'me')).toStrictEqual([]);
+    expect(interviewQuestions(vacancy, resume, [], { appId: 'me' })).toHaveLength(6);
+    expect(interviewQuestions(vacancy, resume, [], { appId: 'me', limit: 2 })).toHaveLength(2);
+    expect(interviewQuestions(undefined, undefined, [], { appId: 'me' })).toStrictEqual([]);
   });
 
   it('lists call topics', () => {

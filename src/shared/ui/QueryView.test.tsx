@@ -6,7 +6,12 @@ import '@/app/i18n';
 import { QueryView } from './QueryView';
 
 const q = <T,>(p: Partial<UseQueryResult<T>>) =>
-  ({ isPending: false, isError: false, refetch: vi.fn(), ...p }) as unknown as UseQueryResult<T>;
+  ({
+    isPending: false,
+    isError: false,
+    refetch: vi.fn<() => void>(),
+    ...p,
+  }) as unknown as UseQueryResult<T>;
 
 describe('QueryView', () => {
   it('shows a skeleton while pending', () => {

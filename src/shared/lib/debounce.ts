@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 export function useDebounced<A>(run: (a: A) => void, ms = 500) {
   const fn = useRef(run);
-  fn.current = run;
+  useLayoutEffect(() => {
+    fn.current = run;
+  });
   const pending = useRef<{ a: A } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const flush = useCallback(() => {

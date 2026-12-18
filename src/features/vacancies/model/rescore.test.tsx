@@ -10,7 +10,7 @@ import { connectLocal } from '@/features/models/model/store';
 import { scoredKey } from '../api/vacancies.api';
 import { retryRescore, stopRescore, useRescore, useRescoreAll } from './rescore';
 
-vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
+vi.mock(import('@/features/models/model/llm'), () => ({ ask: vi.fn<typeof ask<any>>() }));
 const askMock = vi.mocked(ask);
 
 const resume = (p: Partial<Resume> = {}): Resume => ({
@@ -71,7 +71,9 @@ describe('useRescoreAll', () => {
     db.resumes.push(r);
     db.vacancies.push(vac('v1', r));
     renderHook(() => useRescoreAll(), { wrapper });
-    await new Promise((ok) => setTimeout(ok, 50));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
     expect(askMock).not.toHaveBeenCalled();
   });
 
@@ -107,7 +109,7 @@ describe('useRescoreAll', () => {
       db.vacancies
         .filter((v) => !v.quick)
         .map((v) => v.id)
-        .sort(),
+        .toSorted((a, b) => a.localeCompare(b)),
     ).toStrictEqual(['done', 'v1', 'v2']);
     expect(db.vacancies.find((v) => v.id === 'v1')?.score).toBe(100);
   }, 10_000);

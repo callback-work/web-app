@@ -4,7 +4,7 @@ export function permission(): NotifyPermission {
   if (typeof Notification === 'undefined') {
     return 'unsupported';
   }
-  return Notification.permission as NotifyPermission;
+  return Notification.permission;
 }
 
 export async function requestPermission(): Promise<NotifyPermission> {
@@ -12,7 +12,7 @@ export async function requestPermission(): Promise<NotifyPermission> {
     return 'unsupported';
   }
   try {
-    return (await Notification.requestPermission()) as NotifyPermission;
+    return await Notification.requestPermission();
   } catch {
     return 'denied';
   }
@@ -25,11 +25,11 @@ export function notify(title: string, body: string, path?: string): boolean {
   try {
     const n = new Notification(title, { body, tag: path ?? 'callback' });
     if (path) {
-      n.onclick = () => {
+      n.addEventListener('click', () => {
         window.focus();
         location.hash = `#${path}`;
         n.close();
-      };
+      });
     }
     return true;
   } catch {

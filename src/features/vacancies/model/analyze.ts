@@ -87,7 +87,7 @@ export function resumeText(r?: Resume): string {
   const parts = [
     `Должность: ${r.role}`,
     r.summary && `О себе: ${r.summary}`,
-    r.skills.length && `Навыки: ${r.skills.join(', ')}`,
+    r.skills.length > 0 && `Навыки: ${r.skills.join(', ')}`,
     ...r.experience.map(
       (e) =>
         `Опыт: ${e.role}, ${e.company} (${e.from} – ${e.to ?? 'сейчас'}). ${e.bullets.join('; ')}`,
@@ -116,8 +116,14 @@ export async function analyzeText(
     name: r?.name,
     log: { kind: 'analyze', vars: company ? { company } : undefined },
   });
-  return clean(data, !!r);
+  return clean(data, Boolean(r));
 }
+
+const field = (v: unknown) =>
+  (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+    ? String(v)
+    : ''
+  ).trim();
 
 function clean(p: Parsed, hasResume: boolean): Parsed {
   const seen = new Set<string>();
@@ -128,19 +134,19 @@ function clean(p: Parsed, hasResume: boolean): Parsed {
         .trim()
         .replace(/\s*\((?:nice to have|желательно|будет плюсом|плюсом|optional)\)$/i, ''),
       must: x.must,
-      have: hasResume && ['yes', 'partly', 'no'].includes(x.have) ? x.have : ('no' as Have),
+      have: hasResume && ['yes', 'partly', 'no'].includes(x.have) ? x.have : 'no',
       evidence: x.evidence?.trim() || undefined,
     }))
     .filter((x) => !seen.has(x.text.toLowerCase()) && seen.add(x.text.toLowerCase()));
   const num = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.round(n) : null);
   return {
-    title: String(p.title ?? '').trim(),
-    company: String(p.company ?? '').trim(),
-    city: String(p.city ?? '').trim(),
+    title: field(p.title),
+    company: field(p.company),
+    city: field(p.city),
     format: ['office', 'hybrid', 'remote'].includes(p.format) ? p.format : 'unknown',
     salaryFrom: num(p.salaryFrom),
     salaryTo: num(p.salaryTo),
-    duties: (Array.isArray(p.duties) ? p.duties : []).map((d) => String(d).trim()).filter(Boolean),
+    duties: (Array.isArray(p.duties) ? p.duties : []).map(field).filter(Boolean),
     requirements,
   };
 }
@@ -172,7 +178,9 @@ export function coverage(
       })),
     score: scoreOf(reqs),
     evidence: Object.fromEntries(
-      reqs.filter((r) => r.evidence && r.have !== 'no').map((r) => [r.text, r.evidence!]),
+      reqs.flatMap((r): Array<[string, string]> =>
+        r.evidence && r.have !== 'no' ? [[r.text, r.evidence]] : [],
+      ),
     ),
   };
 }
@@ -236,7 +244,7 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
     .slice(0, 20)
     .map((q) => {
       const tools = q.text.match(/\b[A-Za-z][A-Za-z0-9+#./-]{1,}\b/g) ?? [];
-      const toolHit = tools.length > 0 && tools.some((t) => resume.includes(t.toLowerCase()));
+      const toolHit = tools.some((t) => resume.includes(t.toLowerCase()));
       const ws = words(q.text);
       const hit = ws.filter((w) => resume.includes(w)).length;
       const have: Have =

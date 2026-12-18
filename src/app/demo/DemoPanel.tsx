@@ -48,14 +48,13 @@ export function DemoPanel({ variant = 'fab' }: { variant?: 'fab' | 'icon' }) {
             <Button
               kind="transparent"
               size="md"
-              onClick={() => {
+              onClick={async () => {
                 if (inSample) {
                   leaveSample('#/welcome');
                 } else {
-                  void clearStored().then(() => {
-                    window.location.hash = '#/welcome';
-                    window.location.reload();
-                  });
+                  await clearStored();
+                  window.location.hash = '#/welcome';
+                  window.location.reload();
                 }
               }}
             >
@@ -108,7 +107,7 @@ export function DemoPanel({ variant = 'fab' }: { variant?: 'fab' | 'icon' }) {
         <SelectField<Locale>
           label="Язык · Language"
           value={(i18n.language as Locale) ?? 'ru'}
-          onChange={setLocale}
+          onChange={(l) => setLocale(l)}
           options={[
             { value: 'ru', label: 'Русский' },
             { value: 'en', label: 'English' },

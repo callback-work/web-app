@@ -29,9 +29,9 @@ import { factsFor } from '@/features/memory/model/facts';
 import { useFacts } from '@/features/memory/model/useFacts';
 import { CALL_TOPICS, interviewQuestions } from '../model/prep';
 import type { QuestionWhy } from '../model/prep';
-import { lines, saveDebrief, useDebriefs } from '../model/debrief';
-import { DebriefFields, draftOf } from './DebriefFields';
-import type { DebriefDraft } from './DebriefFields';
+import { draftOf, lines, saveDebrief, useDebriefs } from '../model/debrief';
+import { DebriefFields } from './DebriefFields';
+import type { DebriefDraft } from '../model/debrief';
 import { useDebounced } from '@/shared/lib/debounce';
 
 type PrepTab = 'call' | 'interview' | 'after';
@@ -115,14 +115,14 @@ export function PrepPage() {
       <ProGate feature="prep">
         <Tabs<PrepTab>
           value={tab}
-          onChange={(x) =>
+          onChange={(x) => {
             void navigate({
               to: '.',
-              search: { tab: x } as never,
+              search: { tab: x },
               replace: true,
               resetScroll: false,
-            })
-          }
+            });
+          }}
         >
           <TabList<PrepTab>
             label={t('prep.tabs.label')}
@@ -243,7 +243,7 @@ function AskCard({ a, v }: { a: Application; v?: Vacancy }) {
   const { t } = useT('events');
   const r = mainResume(useResumes().data);
   const past = useDebriefs();
-  const qs = interviewQuestions(v, r, past, a.id);
+  const qs = interviewQuestions(v, r, past, { appId: a.id });
   return (
     <Card title={t('prep.ask.title')} gap={8}>
       {qs.length > 0 ? (
@@ -366,7 +366,7 @@ function Debrief({ a, v }: { a: Application; v?: Vacancy }) {
       });
     }
   }, 400);
-  const change = (x: DebriefDraft) => {
+  const onDraft = (x: DebriefDraft) => {
     setD(x);
     persist(x);
   };
@@ -377,7 +377,7 @@ function Debrief({ a, v }: { a: Application; v?: Vacancy }) {
         <p data-text-style="body" className="muted">
           {t('prep.after.text')}
         </p>
-        <DebriefFields value={d} onChange={change} v={v} full />
+        <DebriefFields value={d} onChange={onDraft} v={v} full />
         {d.how && (
           <StatusLine tone="success" icon="check">
             {t('debrief.autosaved')}

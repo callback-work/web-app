@@ -1,15 +1,21 @@
 import { demoStore } from '@/shared/lib/demo';
 
+type ApiCode = 'network' | 'server' | 'timeout' | 'denied' | 'invalid' | 'limit' | 'nomodel';
+
 export class ApiError extends Error {
-  constructor(
-    public code: 'network' | 'server' | 'timeout' | 'denied' | 'invalid' | 'limit' | 'nomodel',
-    message: string = code,
-  ) {
+  code: ApiCode;
+
+  constructor(code: ApiCode, message: string = code) {
     super(message);
+    this.name = 'ApiError';
+    this.code = code;
   }
 }
 
-const wait = async (ms: number) => new Promise((r) => setTimeout(r, ms));
+const wait = async (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 export async function query<T>(load: () => T, opts: { empty?: () => T } = {}): Promise<T> {
   if (import.meta.env.DEV) {

@@ -7,7 +7,12 @@ interface Pending {
 
 const pending = new Map<string, Pending>();
 
-export class ExtensionTimeout extends Error {}
+export class ExtensionTimeoutError extends Error {
+  constructor() {
+    super();
+    this.name = 'ExtensionTimeoutError';
+  }
+}
 
 export const postToExtension = (m: Record<string, unknown>) =>
   window.postMessage({ from: FROM_APP, ...m }, location.origin);
@@ -17,7 +22,7 @@ export async function askExtension<T>(m: Record<string, unknown>, timeout: numbe
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(qid);
-      reject(new ExtensionTimeout());
+      reject(new ExtensionTimeoutError());
     }, timeout);
     pending.set(qid, { resolve: (v) => resolve(v as T), timer });
     postToExtension({ ...m, qid });

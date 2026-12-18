@@ -58,9 +58,9 @@ export function genderOf(r: Resume): 'm' | 'f' | null {
   for (const b of r.experience.flatMap((x) => x.bullets)) {
     const w = b.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
     if (/^[а-яё]{3,}(ла|лась)$/.test(w)) {
-      f++;
+      f += 1;
     } else if (/^[а-яё]{3,}(л|лся)$/.test(w)) {
-      m++;
+      m += 1;
     }
   }
   return m > f ? 'm' : f > m ? 'f' : null;
@@ -277,18 +277,18 @@ export function settle(
   const edits: Edit[] = [];
   const dropped: Dropped[] = [];
   const bare = !lines.some((l) => l.text.endsWith('.'));
-  (Array.isArray(raw?.edits) ? raw.edits : []).forEach((x, i) => {
+  for (const [i, x] of (Array.isArray(raw?.edits) ? raw.edits : []).entries()) {
     const after =
       bare && x?.section !== 'summary' ? str(x?.after).replace(/\.$/, '') : str(x?.after);
     if (!after) {
-      return;
+      continue;
     }
     const answer = Number.isInteger(x.answer) && x.answer >= 1 ? answers[x.answer - 1] : undefined;
     const line = Number.isInteger(x.line) && x.line >= 1 ? lines[x.line - 1] : undefined;
     let e: Edit;
     if (x.section === 'summary') {
       if (!r.summary || same(after, r.summary)) {
-        return;
+        continue;
       }
       e = {
         id: `m${i}`,
@@ -309,10 +309,10 @@ export function settle(
         if (issues.length > 0) {
           dropped.push({ after, issues });
         }
-        return;
+        continue;
       }
       if (same(after, best.text) || edits.some((y) => y.before === best.text)) {
-        return;
+        continue;
       }
       const job = r.experience[best.job];
       e = answer
@@ -348,7 +348,7 @@ export function settle(
         state: 'pending',
       };
     } else {
-      return;
+      continue;
     }
     const tell = str(x.tell);
     if (tell) {
@@ -360,13 +360,13 @@ export function settle(
     } else {
       edits.push(e);
     }
-  });
+  }
   const own = new Map(r.skills.map((k) => [k.toLowerCase(), k]));
   const ordered = [
     ...new Set(
       (Array.isArray(raw?.skills) ? raw.skills : [])
         .map((k) => own.get(str(k).toLowerCase()))
-        .filter((k): k is string => !!k),
+        .filter((k): k is string => Boolean(k)),
     ),
   ];
   const skills = [...ordered, ...r.skills.filter((k) => !ordered.includes(k))];
@@ -402,6 +402,7 @@ export async function generatePackage(
   s: Session,
   opts: { via?: string; signal?: AbortSignal; onProgress?: (p: GenProgress) => void } = {},
 ) {
+  const { onProgress } = opts;
   const { data } = await ask<Raw>({
     task: 'adapt',
     system: `${SYSTEM}\n${GENDER[genderOf(r) ?? 'none']}`,
@@ -412,7 +413,7 @@ export async function generatePackage(
     log: { kind: 'adapt', vars: { company: v.company } },
     via: opts.via,
     signal: opts.signal,
-    onText: opts.onProgress && ((soFar) => opts.onProgress!(progressOf(soFar))),
+    onText: onProgress && ((soFar) => onProgress(progressOf(soFar))),
   });
   opts.onProgress?.({ step: 4, edits: Array.isArray(data?.edits) ? data.edits.length : 0 });
   return settle(data, v, r, s);

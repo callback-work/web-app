@@ -33,7 +33,7 @@ export function LogPage() {
   const f = useFormat();
   const screen = useDemo((s) => s.screen);
   const all = useOutbox((s) => s.list);
-  const items = screen === 'empty' ? [] : [...all].sort((x, y) => y.at.localeCompare(x.at));
+  const items = screen === 'empty' ? [] : all.toSorted((x, y) => y.at.localeCompare(x.at));
   const [open, setOpen] = useState<OutEntry | null>(null);
   const days = [...new Set(items.map((i) => new Date(i.at).toDateString()))].map((d) => ({
     d,
@@ -74,7 +74,7 @@ export function LogPage() {
         ))
       )}
       <Modal
-        open={!!open}
+        open={open !== null}
         onClose={() => setOpen(null)}
         title={open ? t(`log.kind.${open.kind}`, open.vars ?? {}) : ''}
         sub={open ? `${to(open)} · ${f.dayTime(open.at)}` : undefined}

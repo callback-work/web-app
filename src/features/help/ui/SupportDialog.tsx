@@ -34,13 +34,16 @@ export function SupportDialog({
   const [email, setEmail] = useState('v.dodonov@gmail.com');
   const [report, setReport] = useState(true);
   const [tried, setTried] = useState(false);
-  useEffect(() => {
-    if (open && question) {
-      setText(question);
+  const ask = open ? question : '';
+  const [asked, setAsked] = useState('');
+  if (ask !== asked) {
+    setAsked(ask);
+    if (ask) {
+      setText(ask);
     }
-  }, [open, question]);
+  }
   useEffect(() => writeStored('supportDraft', text), [text]);
-  const send = () => {
+  const onSend = () => {
     setTried(true);
     if (!text.trim()) {
       return;
@@ -62,7 +65,7 @@ export function SupportDialog({
           <Button kind="ghost" size="md" onClick={onClose}>
             {t('common:cancel')}
           </Button>
-          <Button size="md" onClick={send}>
+          <Button size="md" onClick={onSend}>
             {offline ? t('form.sendLater') : t('form.send')}
           </Button>
         </>
@@ -76,7 +79,7 @@ export function SupportDialog({
       <SelectField<Topic>
         label={t('form.topic')}
         value={topic}
-        onChange={setTopic}
+        onChange={(v) => setTopic(v)}
         options={(['pay', 'mail', 'cv', 'other'] as const).map((v) => ({
           value: v,
           label: t(`form.topics.${v}`),
@@ -85,7 +88,7 @@ export function SupportDialog({
       <TextAreaField
         label={t('form.what')}
         value={text}
-        onChange={setText}
+        onChange={(v) => setText(v)}
         rows={4}
         error={tried && !text.trim() ? t('form.required') : undefined}
       />
@@ -100,7 +103,7 @@ export function SupportDialog({
         label={t('form.report')}
         description={t('form.reportText')}
         checked={report}
-        onChange={setReport}
+        onChange={(v) => setReport(v)}
       />
       {topic === 'pay' && (
         <p data-text-style="body-sm" className="muted">

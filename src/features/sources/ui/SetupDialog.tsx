@@ -17,7 +17,7 @@ import { CITIES } from '@/shared/model/dictionaries';
 import type { Board } from '@/shared/model/types';
 import { useProfile } from '@/features/profile/model/store';
 import { boardOf, connect, INDEED_SITES, SETUP, useSetup } from '../model/sources';
-import type { Import } from '../model/sources';
+import type { BoardInfo, Import } from '../model/sources';
 import { SourceIcon } from './SourceIcon';
 
 type Step = 'login' | 'what' | 'done';
@@ -36,9 +36,13 @@ const COUNTRIES = [
 ];
 
 export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void }) {
+  const b = boardOf(id);
+  return b ? <Setup id={id} b={b} onClose={onClose} /> : null;
+}
+
+function Setup({ id, b, onClose }: { id: Board; b: BoardInfo; onClose: () => void }) {
   const { t } = useT('sources');
   const spec = SETUP[id];
-  const b = boardOf(id)!;
   const prev = useSetup(id);
   const profile = useProfile((p) => p);
   const ext = useExtension();
@@ -55,7 +59,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
   const name = t(`name.${id}`);
   const n = steps.indexOf(step) + 1;
 
-  const check = () => {
+  const onCheck = () => {
     setChecking(true);
     setTimeout(() => {
       setChecking(false);
@@ -91,7 +95,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
     toast(t('setup.connected', { name }), { tone: 'success' });
     onClose();
   };
-  const next = () => (step === 'done' ? finish() : setStep(steps[n]));
+  const onNext = () => (step === 'done' ? finish() : setStep(steps[n]));
 
   return (
     <Modal
@@ -115,7 +119,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
               {t('common:cancel')}
             </Button>
           )}
-          <Button size="md" disabled={(step === 'login' && !signed) || !ready} onClick={next}>
+          <Button size="md" disabled={(step === 'login' && !signed) || !ready} onClick={onNext}>
             {step === 'done' ? t('setup.connect') : t('setup.next')}
           </Button>
         </>
@@ -152,7 +156,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
               </span>
               <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
                 <span data-text-style="body">{t('setup.login.three')}</span>
-                <Button kind="ghost" icon="check" loading={checking} onClick={check}>
+                <Button kind="ghost" icon="check" loading={checking} onClick={onCheck}>
                   {t('setup.login.check')}
                 </Button>
               </div>
@@ -183,7 +187,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
             <CheckRows<Import>
               label={t('setup.what.label')}
               value={imports}
-              onChange={setImports}
+              onChange={(v) => setImports(v)}
               items={spec.imports.map((k) => ({
                 value: k,
                 title: t(`setup.import.${k}`),
@@ -196,7 +200,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
               label={t('setup.site')}
               hint={t('setup.siteHint')}
               value={site}
-              onChange={setSite}
+              onChange={(v) => setSite(v)}
               options={INDEED_SITES.map((s) => ({ value: s, label: s }))}
             />
           )}
@@ -205,7 +209,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
               label={t('setup.city')}
               hint={t('setup.cityHint', { site: b.site })}
               value={place}
-              onChange={setPlace}
+              onChange={(v) => setPlace(v)}
               options={CITIES}
               multi
             />
@@ -215,7 +219,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
               label={t('setup.location')}
               hint={t('setup.locationHint')}
               value={place}
-              onChange={setPlace}
+              onChange={(v) => setPlace(v)}
               options={COUNTRIES}
               multi
             />
@@ -257,7 +261,7 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
                 label={t('setup.channels.keywords')}
                 hint={t('setup.channels.keywordsHint')}
                 value={keywords}
-                onChange={setKeywords}
+                onChange={(v) => setKeywords(v)}
                 options={profile.roles}
                 multi
               />

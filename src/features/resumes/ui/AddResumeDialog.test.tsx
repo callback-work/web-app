@@ -34,8 +34,8 @@ const ndjson = (content: string) =>
   new Response(`${JSON.stringify({ message: { content } })}\n${JSON.stringify({ done: true })}\n`);
 
 function ollama(content: string) {
-  const fn = vi.fn(async (url: RequestInfo | URL) =>
-    String(url).endsWith('/api/chat') ? ndjson(content) : new Response('{}', { status: 404 }),
+  const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) =>
+    url.endsWith('/api/chat') ? ndjson(content) : new Response('{}', { status: 404 }),
   );
   vi.stubGlobal('fetch', fn);
   return fn;
@@ -44,12 +44,20 @@ function ollama(content: string) {
 async function openTextForm() {
   const view = await renderApp('/resumes');
   const { user } = view;
-  await user.click((await screen.findAllByRole('button', { name: 'Добавить резюме' }))[0]);
+  const [add] = await screen.findAllByRole('button', { name: 'Добавить резюме' });
+  await user.click(add);
   const dialog = await screen.findByRole('dialog', { name: 'Добавить резюме' });
   await user.click(within(dialog).getByRole('button', { name: /Вставить текст/ }));
   await user.click(within(dialog).getByLabelText('Текст резюме'));
   await user.paste(TEXT);
   return { ...view, dialog };
+}
+
+async function acceptConsentIfAsked(user: Awaited<ReturnType<typeof renderApp>>['user']) {
+  const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
+  if (consent) {
+    await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
+  }
 }
 
 beforeEach(async () => {
@@ -71,9 +79,7 @@ describe('AddResumeDialog', () => {
     await expect(
       screen.findByRole('heading', { name: 'Разбираем резюме' }),
     ).resolves.toBeInTheDocument();
-    const sent = JSON.parse(
-      String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
-    );
+    const sent = JSON.parse(fetch.mock.calls[0][1]?.body as string);
     expect(sent.messages[1].content).not.toMatch(/ivan|999|Петров/);
     expect(sent.stream).toBe(true);
 
@@ -94,10 +100,7 @@ describe('AddResumeDialog', () => {
     ollama(JSON.stringify(PARSED));
     const { user, dialog } = await openTextForm();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent) {
-      await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    }
+    await acceptConsentIfAsked(user);
     await expect(
       screen.findByRole('heading', { name: 'Проверьте разбор резюме' }, { timeout: 5000 }),
     ).resolves.toBeInTheDocument();
@@ -111,10 +114,7 @@ describe('AddResumeDialog', () => {
     ollama('{"role": "аналитик", "experience": [');
     const { user, dialog, router } = await openTextForm();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent) {
-      await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    }
+    await acceptConsentIfAsked(user);
     await expect(
       within(dialog).findByText(/Модель не разобрала резюме/),
     ).resolves.toBeInTheDocument();
@@ -131,10 +131,7 @@ describe('AddResumeDialog', () => {
       ),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent) {
-      await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    }
+    await acceptConsentIfAsked(user);
     await waitFor(() =>
       expect(within(dialog).getAllByText(/Для этого нужна модель/)).toHaveLength(1),
     );

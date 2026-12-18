@@ -16,7 +16,7 @@ const KEY: ApiKey = {
   status: 'ok',
   models: [{ id: 'gpt-5-mini', name: 'GPT-5 mini' }],
 };
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 const ollama = (content: string) => json({ message: { content } });
 const openai = (content: string) => json({ choices: [{ message: { content } }] });
 const base = (p: Partial<Ask> = {}): Ask => ({
@@ -28,19 +28,19 @@ const base = (p: Partial<Ask> = {}): Ask => ({
 });
 const fetchWith = (...answers: Array<Response | Error | DOMException>) => {
   const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
-  answers.forEach((a) =>
+  for (const a of answers) {
     fn.mockImplementationOnce(async () => {
       if (!(a instanceof Response)) {
         throw a;
       }
       return a;
-    }),
-  );
+    });
+  }
   vi.stubGlobal('fetch', fn);
   return fn;
 };
 const sent = (fn: ReturnType<typeof fetchWith>, n = 0) =>
-  JSON.parse(String(fn.mock.calls[n][1]?.body));
+  JSON.parse(fn.mock.calls[n][1]?.body as string);
 const fail = async (p: Promise<unknown>) => {
   try {
     await p;
@@ -48,6 +48,10 @@ const fail = async (p: Promise<unknown>) => {
     return error as ApiError;
   }
   throw new Error('no error');
+};
+const codeOf = async (p: Promise<unknown>) => {
+  const e = await fail(p);
+  return e.code;
 };
 
 beforeEach(() => {
@@ -66,7 +70,7 @@ describe('ask without a model', () => {
 
   it('throws nomodel when asked for the local model that is not connected', async () => {
     modelsStore.set({ ...EMPTY, keys: [KEY] });
-    expect((await fail(ask(base({ via: 'local' })))).code).toBe('nomodel');
+    await expect(codeOf(ask(base({ via: 'local' })))).resolves.toBe('nomodel');
   });
 });
 
@@ -88,19 +92,20 @@ describe('ask the local model', () => {
 
   it('parses a JSON reply', async () => {
     fetchWith(ollama('{"score": 80}'));
-    expect((await ask(base({ schema: { type: 'object' }, maxTokens: 50 }))).data).toStrictEqual({
-      score: 80,
-    });
+    const a = await ask(base({ schema: { type: 'object' }, maxTokens: 50 }));
+    expect(a.data).toStrictEqual({ score: 80 });
   });
 
   it('parses JSON inside a code fence', async () => {
     fetchWith(ollama('```json\n{"a": [1, 2]}\n```'));
-    expect((await ask(base({ schema: {} }))).data).toStrictEqual({ a: [1, 2] });
+    const a = await ask(base({ schema: {} }));
+    expect(a.data).toStrictEqual({ a: [1, 2] });
   });
 
   it('parses JSON wrapped in prose', async () => {
     fetchWith(ollama('Вот ответ: {"ok": true} — готово'));
-    expect((await ask(base({ schema: {} }))).data).toStrictEqual({ ok: true });
+    const a = await ask(base({ schema: {} }));
+    expect(a.data).toStrictEqual({ ok: true });
   });
 
   it.each([
@@ -116,12 +121,12 @@ describe('ask the local model', () => {
 
   it('turns a missing Ollama into network', async () => {
     fetchWith(new TypeError('Failed to fetch'));
-    expect((await fail(ask(base()))).code).toBe('network');
+    await expect(codeOf(ask(base()))).resolves.toBe('network');
   });
 
   it('turns a timeout into timeout', async () => {
     fetchWith(new DOMException('slow', 'TimeoutError'));
-    expect((await fail(ask(base()))).code).toBe('timeout');
+    await expect(codeOf(ask(base()))).resolves.toBe('timeout');
   });
 
   it('does not log local requests to the outbox', async () => {
@@ -154,9 +159,9 @@ describe('ask through a key', () => {
       local: false,
     });
     expect(fn.mock.calls[0][0]).toBe('https://api.openai.com/v1/chat/completions');
-    expect((fn.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe(
-      'Bearer sk-test-0000',
-    );
+    expect(
+      (fn.mock.calls[0][1]?.headers as Record<string, string> | undefined)?.Authorization,
+    ).toBe('Bearer sk-test-0000');
     const prompt = sent(fn).messages[1].content;
     expect(prompt).toBe('[имя], [почта], [телефон], [ссылка]');
     expect(outbox.get().list[0]).toMatchObject({
@@ -165,8 +170,13 @@ describe('ask through a key', () => {
       sent: prompt,
       vars: { company: 'Альфа' },
     });
-    expect(outbox.get().list[0].removed.sort()).toStrictEqual(['email', 'links', 'name', 'phone']);
-    expect(modelsStore.get().keys[0].lastUsed).toBeTruthy();
+    expect(outbox.get().list[0].removed.toSorted()).toStrictEqual([
+      'email',
+      'links',
+      'name',
+      'phone',
+    ]);
+    expect(modelsStore.get().keys[0].lastUsed?.length).toBeGreaterThan(0);
   });
 
   it('uses the model named in the route', async () => {
@@ -180,7 +190,7 @@ describe('ask through a key', () => {
   it('throws denied and marks the key invalid when the secret is missing', async () => {
     modelsStore.set({ ...EMPTY, keys: [{ ...KEY, id: 'lost' }] });
     const fn = fetchWith();
-    expect((await fail(ask(base()))).code).toBe('denied');
+    await expect(codeOf(ask(base()))).resolves.toBe('denied');
     expect(modelsStore.get().keys[0].status).toBe('invalid');
     expect(fn).not.toHaveBeenCalled();
   });
@@ -200,8 +210,8 @@ describe('ask through a key', () => {
 
   it('maps a timeout and a network failure', async () => {
     fetchWith(new DOMException('slow', 'TimeoutError'), new TypeError('offline'));
-    expect((await fail(ask(base()))).code).toBe('timeout');
-    expect((await fail(ask(base()))).code).toBe('network');
+    await expect(codeOf(ask(base()))).resolves.toBe('timeout');
+    await expect(codeOf(ask(base()))).resolves.toBe('network');
   });
 });
 
@@ -226,19 +236,19 @@ describe('fallback chain', () => {
 
   it('throws the last error when every model fails', async () => {
     fetchWith(new Response('down', { status: 503 }), new TypeError('offline'));
-    expect((await fail(ask(base()))).code).toBe('network');
+    await expect(codeOf(ask(base()))).resolves.toBe('network');
   });
 
   it('does not switch without auto switch', async () => {
     modelsStore.set({ ...modelsStore.get(), autoSwitch: false });
     const fn = fetchWith(new Response('down', { status: 503 }), ollama('x'));
-    expect((await fail(ask(base()))).code).toBe('server');
+    await expect(codeOf(ask(base()))).resolves.toBe('server');
     expect(fn).toHaveBeenCalledOnce();
   });
 
   it('does not switch when a model is picked explicitly', async () => {
     const fn = fetchWith(new Response('down', { status: 503 }), ollama('x'));
-    expect((await fail(ask(base({ via: 'key:openai-1' })))).code).toBe('server');
+    await expect(codeOf(ask(base({ via: 'key:openai-1' })))).resolves.toBe('server');
     expect(fn).toHaveBeenCalledOnce();
   });
 
@@ -246,7 +256,7 @@ describe('fallback chain', () => {
     const stop = new AbortController();
     stop.abort();
     const fn = fetchWith(new DOMException('stopped', 'AbortError'), ollama('x'));
-    expect((await fail(ask(base({ signal: stop.signal })))).code).toBe('timeout');
+    await expect(codeOf(ask(base({ signal: stop.signal })))).resolves.toBe('timeout');
     expect(fn).toHaveBeenCalledOnce();
   });
 });

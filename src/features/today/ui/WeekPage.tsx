@@ -162,7 +162,7 @@ export function WeekPage() {
               stretch
               label={t('weekPage.pace')}
               value={pace}
-              onChange={setPace}
+              onChange={(v) => setPace(v)}
               items={(['calm', 'normal', 'hard'] as const).map((v) => ({
                 value: v,
                 label: t(`profile:paces.${v}`, { n: WEEK_PLAN[v] }),

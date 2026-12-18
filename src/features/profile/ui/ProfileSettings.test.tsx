@@ -8,17 +8,23 @@ async function open(path: string, sample = true) {
   if (sample) {
     window.localStorage.setItem('callback:space', 'sample');
   }
-  await (await import('@/app/data')).openData();
+  const { openData } = await import('@/app/data');
+  await openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
 }
 
-const profile = async () => (await import('@/features/profile/model/store')).profileStore.get();
+const profile = async () => {
+  const { profileStore } = await import('@/features/profile/model/store');
+  return profileStore.get();
+};
 
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Promise.reject(new Error('offline'))),
+    vi.fn(async () => {
+      throw new Error('offline');
+    }),
   );
 });
 
@@ -44,14 +50,18 @@ describe('ProfileSettings', () => {
     await user.click(
       within(card).getByRole('button', { name: 'Убрать роль Продуктовый аналитик' }),
     );
-    await waitFor(async () => expect((await profile()).roles).toStrictEqual(['Аналитик данных']));
+    await waitFor(async () => {
+      const p = await profile();
+      expect(p.roles).toStrictEqual(['Аналитик данных']);
+    });
     await user.click(await within(card).findByRole('button', { name: 'Добавить роль' }));
     const input = await within(card).findByRole('combobox', { name: 'Добавить роль' });
     await user.type(input, 'BI-аналитик');
     await user.click(within(card).getByRole('button', { name: 'Сохранить' }));
-    await waitFor(async () =>
-      expect((await profile()).roles).toStrictEqual(['Аналитик данных', 'BI-аналитик']),
-    );
+    await waitFor(async () => {
+      const p = await profile();
+      expect(p.roles).toStrictEqual(['Аналитик данных', 'BI-аналитик']);
+    });
     expect(within(card).getByText('BI-аналитик')).toBeInTheDocument();
     const { readStored } = await import('@/shared/lib/storage');
     expect(readStored<{ roles: string[] }>('profile', { roles: [] }).roles).toStrictEqual([
@@ -79,23 +89,23 @@ describe('ProfileSettings', () => {
         { name: 'Много, 10' },
       ),
     );
-    await waitFor(
-      async () =>
-        await expect(profile()).resolves.toMatchObject({
-          format: 'remote',
-          level: 'middle',
-          pace: 'hard',
-        }),
-    );
+    await waitFor(async () => {
+      await expect(profile()).resolves.toMatchObject({
+        format: 'remote',
+        level: 'middle',
+        pace: 'hard',
+      });
+    });
     expect(
-      (within(card).getByLabelText('Зарплата от') as HTMLInputElement).value.replaceAll(/\s/g, ''),
+      within(card).getByLabelText<HTMLInputElement>('Зарплата от').value.replaceAll(/\s/g, ''),
     ).toBe('80000');
     await user.type(within(card).getByLabelText('До'), '50000');
     await user.tab();
     await expect(
       within(card).findByText('Верхняя граница меньше нижней'),
     ).resolves.toBeInTheDocument();
-    expect((await profile()).salaryTo).toBe(50_000);
+    const saved = await profile();
+    expect(saved.salaryTo).toBe(50_000);
   });
 
   it('stops hiding former employers', async () => {
@@ -105,7 +115,8 @@ describe('ProfileSettings', () => {
     expect(toggle).toBeChecked();
     await user.click(toggle);
     await waitFor(() => expect(within(card).queryByText('Ритейл Медиа')).not.toBeInTheDocument());
-    expect((await profile()).hideEmployers).toBe(false);
+    const saved = await profile();
+    expect(saved.hideEmployers).toBe(false);
   });
 });
 
@@ -130,7 +141,8 @@ describe('AutosearchPage', () => {
     await expect(
       screen.findByText('Ждём первое письмо автопоиска hh. Обычно оно приходит в течение часа.'),
     ).resolves.toBeInTheDocument();
-    expect((await profile()).autosearch).toBe('waiting');
+    const saved = await profile();
+    expect(saved.autosearch).toBe('waiting');
     const { setDemo } = await import('@/shared/lib/demo');
     setDemo({ screen: 'error' });
     await expect(
@@ -145,6 +157,7 @@ describe('AutosearchPage', () => {
     const { user } = await open('/profile/autosearch');
     await user.click(await screen.findByRole('button', { name: 'Не пользуюсь hh' }));
     await expect(screen.findByText('Хорошо')).resolves.toBeInTheDocument();
-    expect((await profile()).autosearch).toBe('off');
+    const saved = await profile();
+    expect(saved.autosearch).toBe('off');
   });
 });

@@ -44,20 +44,29 @@ function nextFriday(now: Date): Date {
 }
 
 const since = (a: Application) =>
-  [a.history[a.history.length - 1]?.at, a.remindedAt].filter(Boolean).sort().at(-1);
+  [a.history.at(-1)?.at, a.remindedAt]
+    .filter((x): x is string => Boolean(x))
+    .toSorted((x, y) => Number(x > y) - Number(x < y))
+    .at(-1);
 
 export function upcomingReminders(
   apps: Application[],
   p: NotifyPrefs,
-  t: TFunction,
-  time: (d: Date) => string,
+  { t, time }: { t: TFunction; time: (d: Date) => string },
   now = new Date(),
 ): Reminder[] {
   const out: Reminder[] = [];
-  const add = (id: string, when: Date, until: Date, title: string, body: string, path: string) => {
+  const add = (when: Date, until: Date, r: Omit<Reminder, 'at' | 'until'>) => {
     const at = afterQuiet(when, p);
     if (at > now && at < until && at.getTime() - now.getTime() < AHEAD) {
-      out.push({ id, at: at.toISOString(), until: until.toISOString(), title, body, path });
+      out.push({
+        id: r.id,
+        at: at.toISOString(),
+        until: until.toISOString(),
+        title: r.title,
+        body: r.body,
+        path: r.path,
+      });
     }
   };
   for (const a of apps) {
@@ -68,36 +77,30 @@ export function upcomingReminders(
     const who = [a.company, a.title].filter(Boolean).join(' · ');
     if (p.deadlines && a.testTask?.due && a.status === 'test_task') {
       const due = new Date(a.testTask.due);
-      add(
-        `${a.id}:test:${a.testTask.due}`,
-        new Date(due.getTime() - DAY),
-        due,
-        t('notifications:remind.test'),
-        who,
+      add(new Date(due.getTime() - DAY), due, {
+        id: `${a.id}:test:${a.testTask.due}`,
+        title: t('notifications:remind.test'),
+        body: who,
         path,
-      );
+      });
     }
     if (p.deadlines && a.offer?.deadline && a.status === 'offer') {
       const due = new Date(a.offer.deadline);
-      add(
-        `${a.id}:offer:${a.offer.deadline}`,
-        new Date(due.getTime() - DAY),
-        due,
-        t('notifications:remind.offer'),
-        who,
+      add(new Date(due.getTime() - DAY), due, {
+        id: `${a.id}:offer:${a.offer.deadline}`,
+        title: t('notifications:remind.offer'),
+        body: who,
         path,
-      );
+      });
     }
     if (p.deadlines && a.interview?.at && ['invited', 'interview'].includes(a.status)) {
       const at = new Date(a.interview.at);
-      add(
-        `${a.id}:interview:${a.interview.at}`,
-        new Date(at.getTime() - 2 * HOUR),
-        at,
-        t('notifications:remind.interview', { time: time(at) }),
-        who,
+      add(new Date(at.getTime() - 2 * HOUR), at, {
+        id: `${a.id}:interview:${a.interview.at}`,
+        title: t('notifications:remind.interview', { time: time(at) }),
+        body: who,
         path,
-      );
+      });
     }
     const from = since(a);
     if (
@@ -109,31 +112,27 @@ export function upcomingReminders(
       (!a.next || ['wait', 'remind'].includes(a.next.kind))
     ) {
       const when = new Date(new Date(from).getTime() + p.silenceDays * DAY);
-      add(
-        `${a.id}:silence:${from}`,
-        when,
-        new Date(when.getTime() + 2 * DAY),
-        t('notifications:remind.silence', {
+      add(when, new Date(when.getTime() + 2 * DAY), {
+        id: `${a.id}:silence:${from}`,
+        title: t('notifications:remind.silence', {
           company: a.company,
           days: t('common:days', { count: p.silenceDays }),
         }),
-        t('notifications:remind.silenceBody'),
+        body: t('notifications:remind.silenceBody'),
         path,
-      );
+      });
     }
   }
   if (p.week) {
     const fri = nextFriday(now);
-    add(
-      `week:${fri.toISOString().slice(0, 10)}`,
-      fri,
-      new Date(fri.getTime() + 12 * HOUR),
-      t('notifications:remind.week'),
-      t('notifications:remind.weekBody'),
-      '/week',
-    );
+    add(fri, new Date(fri.getTime() + 12 * HOUR), {
+      id: `week:${fri.toISOString().slice(0, 10)}`,
+      title: t('notifications:remind.week'),
+      body: t('notifications:remind.weekBody'),
+      path: '/week',
+    });
   }
-  return out.sort((x, y) => x.at.localeCompare(y.at));
+  return out.toSorted((x, y) => x.at.localeCompare(y.at));
 }
 
 export function currentReminders(now = new Date()): Reminder[] {
@@ -144,8 +143,7 @@ export function currentReminders(now = new Date()): Reminder[] {
   return upcomingReminders(
     db.applications,
     notifyPrefs.get(),
-    i18next.t.bind(i18next) as TFunction,
-    (d) => fmt.format(d),
+    { t: i18next.t.bind(i18next), time: (d) => fmt.format(d) },
     now,
   );
 }

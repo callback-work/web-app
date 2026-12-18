@@ -128,7 +128,7 @@ export async function checkKey(provider: Provider, key: string) {
   }
 }
 
-export function defaultModel(k: ApiKey, task: TaskId): string {
+export function defaultModel(k: Pick<ApiKey, 'models'>, task: TaskId): string {
   const ids = k.models.map((m) => m.id);
   const first = (re: RegExp) => ids.find((id) => re.test(id));
   const fast = first(/haiku|flash(?!.*lite)|(?<!ge)mini|fast/i);
@@ -139,16 +139,26 @@ export function defaultModel(k: ApiKey, task: TaskId): string {
 export async function saveKey(
   provider: Provider,
   key: string,
-  masked: string,
-  models: ModelInfo[],
-  status: ApiKey['status'],
-  main: boolean,
-  model?: string,
+  {
+    masked,
+    models,
+    status,
+    main,
+    model,
+  }: {
+    masked: string;
+    models: ModelInfo[];
+    status: ApiKey['status'];
+    main: boolean;
+    model?: string;
+  },
 ) {
   const id = `${provider}-${crypto.randomUUID().slice(0, 6)}`;
   await saveSecret(id, key.trim());
   const replaced = modelsStore.get().keys.filter((k) => k.provider === provider);
-  replaced.forEach((k) => dropSecret(k.id));
+  for (const k of replaced) {
+    dropSecret(k.id);
+  }
   set((s) => {
     const ref = `key:${id}`;
     const rest = s.fallback.filter((f) => !replaced.some((k) => f === `key:${k.id}`));
@@ -248,13 +258,14 @@ export function routeFor(task: TaskId, s = modelsStore.get()): string | null {
       return false;
     }
     if (ref.startsWith('local:')) {
-      return !!s.local;
+      return Boolean(s.local);
     }
     const k = s.keys.find((x) => ref.startsWith(`key:${x.id}`));
-    return !!k && k.status !== 'invalid';
+    return k !== undefined && k.status !== 'invalid';
   };
-  if (usable(s.tasks[task])) {
-    return s.tasks[task]!;
+  const chosen = s.tasks[task];
+  if (chosen && usable(chosen)) {
+    return chosen;
   }
   const key = s.keys.find((k) => k.status !== 'invalid');
   const keyRef = key ? `key:${key.id}:${defaultModel(key, task)}` : null;

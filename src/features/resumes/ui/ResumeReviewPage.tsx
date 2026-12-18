@@ -38,6 +38,7 @@ import {
   SummaryEditor,
 } from './ResumeEditors';
 import { educationLine, educationsOf } from '../model/education';
+import { withKeys } from '../model/keys';
 
 export function ResumeReviewPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -46,10 +47,7 @@ export function ResumeReviewPage() {
   const q = useResume(id);
   const [stage, setStage] = useState(search.parsed ? 0 : 4);
   useEffect(() => {
-    if (stage >= 4) {
-      return;
-    }
-    const h = setTimeout(() => setStage((s) => s + 1), 700);
+    const h = stage < 4 ? setTimeout(() => setStage((s) => s + 1), 700) : undefined;
     return () => clearTimeout(h);
   }, [stage]);
   if (q.isError) {
@@ -75,7 +73,7 @@ export function ResumeReviewPage() {
       </Card>
     );
   }
-  return <Review key={q.data.id} r={q.data} stage={stage} fresh={!!search.parsed} />;
+  return <Review key={q.data.id} r={q.data} stage={stage} fresh={Boolean(search.parsed)} />;
 }
 
 function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean }) {
@@ -86,9 +84,9 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   const [edit, setEdit] = useState<string | null>(null);
   const [skill, setSkill] = useState('');
   const suggest = useSuggest();
-  const addSkill = (s: string) => {
+  const onAddSkill = (s: string) => {
     if (s.trim() && !d.skills.includes(s.trim())) {
-      save({ skills: [...d.skills, s.trim()] });
+      onSave({ skills: [...d.skills, s.trim()] });
     }
     setSkill('');
   };
@@ -97,15 +95,22 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   const all = useResumes().data ?? [];
   const mainTitle = all.find((x) => x.main && x.id !== r.id)?.title;
   const makeMain = () => {
-    all.forEach(
-      (x) => x.main && x.id !== r.id && update.mutate({ id: x.id, patch: { main: false } }),
-    );
+    for (const x of all) {
+      if (x.main && x.id !== r.id) {
+        update.mutate({ id: x.id, patch: { main: false } });
+      }
+    }
     update.mutate(
       { id: r.id, patch: { main: true } },
       {
         onSuccess: () =>
           toast(t('madeMainRescore', { title: d.title }), {
-            action: { label: t('toVacancies'), onClick: () => void navigate({ to: '/vacancies' }) },
+            action: {
+              label: t('toVacancies'),
+              onClick: () => {
+                void navigate({ to: '/vacancies' });
+              },
+            },
           }),
       },
     );
@@ -118,7 +123,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
     unsaved.current = {};
     update.mutate({ id: r.id, patch });
   });
-  const save = (patch: Partial<Resume>) => {
+  const onSave = (patch: Partial<Resume>) => {
     setD({ ...d, ...patch });
     unsaved.current = { ...unsaved.current, ...patch };
     persist(undefined);
@@ -132,7 +137,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
       {edit === block ? t('review.done') : t('review.edit')}
     </Button>
   );
-  const confirm = () => {
+  const onConfirm = () => {
     toast(t('review.confirmed'), { tone: 'success' });
     if (fresh) {
       setProfile(true);
@@ -155,7 +160,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
                 <Button
                   size="md"
                   onClick={() => {
-                    save({
+                    onSave({
                       experience: [
                         { company: '', role: '', from: new Date().toISOString(), bullets: [''] },
                       ],
@@ -188,7 +193,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
               {t('review.loading.cancel')}
             </Button>
           ) : (
-            <Button size="md" icon="check" onClick={confirm}>
+            <Button size="md" icon="check" onClick={onConfirm}>
               {t('review.confirm')}
             </Button>
           )
@@ -209,7 +214,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
           label={t('review.name')}
           value={d.title}
           onChange={(e) => setD({ ...d, title: e.target.value })}
-          onBlur={() => save({ title: d.title })}
+          onBlur={() => onSave({ title: d.title })}
         />
       )}
       <div className="split split-even">
@@ -221,7 +226,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
               aside={editBtn('summary')}
             >
               {edit === 'summary' ? (
-                <SummaryEditor value={d.summary} onChange={(summary) => save({ summary })} />
+                <SummaryEditor value={d.summary} onChange={(summary) => onSave({ summary })} />
               ) : (
                 <p data-text-style="body" className={d.summary ? undefined : 'muted'}>
                   {d.summary || t('review.noSummary')}
@@ -242,7 +247,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
             ) : edit === 'exp' ? (
               <ExperienceEditor
                 list={d.experience}
-                onChange={(experience) => save({ experience })}
+                onChange={(experience) => onSave({ experience })}
                 roles={suggest.roles}
               />
             ) : (
@@ -258,7 +263,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
               {edit === 'projects' ? (
                 <ProjectsEditor
                   list={d.projects ?? []}
-                  onChange={(projects) => save({ projects })}
+                  onChange={(projects) => onSave({ projects })}
                 />
               ) : (
                 <ProjectsView list={d.projects ?? []} />
@@ -279,7 +284,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
               <EducationEditor
                 list={educationsOf(d)}
                 onChange={(educations) =>
-                  save({ educations, education: educationLine(educations) })
+                  onSave({ educations, education: educationLine(educations) })
                 }
               />
             ) : (
@@ -299,7 +304,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
                 <Skeleton w="70%" h={12} mt={8} />
               </>
             ) : edit === 'contacts' ? (
-              <ContactsEditor r={d} onChange={save} />
+              <ContactsEditor r={d} onChange={onSave} />
             ) : (
               <div>
                 <InfoRow
@@ -318,13 +323,13 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
                   text={t('review.city')}
                   last={!d.links?.length}
                 />
-                {d.links?.map((x, i) => (
+                {withKeys(d.links ?? [], (x) => x.url).map(({ key, item: x }, i, links) => (
                   <InfoRow
-                    key={i}
+                    key={key}
                     icon="link"
                     title={x.label || x.url}
                     text={x.url}
-                    last={i === d.links!.length - 1}
+                    last={i === links.length - 1}
                   />
                 ))}
               </div>
@@ -341,7 +346,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
                     label={t('review.skills')}
                     values={d.skills}
                     removeLabel={(s) => t('review.removeSkill', { skill: s })}
-                    onRemove={(s) => save({ skills: d.skills.filter((x) => x !== s) })}
+                    onRemove={(s) => onSave({ skills: d.skills.filter((x) => x !== s) })}
                   />
                 ) : (
                   <div className="row-wrap">
@@ -358,7 +363,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
                     style={{ alignItems: 'flex-end' }}
                     onSubmit={(e) => {
                       e.preventDefault();
-                      addSkill(skill);
+                      onAddSkill(skill);
                     }}
                   >
                     <div style={{ flex: 1 }}>
@@ -366,8 +371,8 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
                         label={t('review.addSkill')}
                         placeholder={t('review.skillPh')}
                         value={skill}
-                        onChange={setSkill}
-                        onPick={addSkill}
+                        onChange={(next) => setSkill(next)}
+                        onPick={onAddSkill}
                         options={suggest.skills.filter((s) => !d.skills.includes(s))}
                       />
                     </div>
@@ -386,7 +391,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
               aside={editBtn('extra')}
             >
               {edit === 'extra' ? (
-                <ExtraEditor list={d.extra ?? []} onChange={(extra) => save({ extra })} />
+                <ExtraEditor list={d.extra ?? []} onChange={(extra) => onSave({ extra })} />
               ) : (
                 <ExtraView list={d.extra ?? []} />
               )}

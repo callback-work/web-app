@@ -14,16 +14,17 @@ export interface Loaded {
 
 let conn: IDBDatabase | null = null;
 
+const failure = (error: DOMException | null) => error ?? new Error('IndexedDB request failed');
 const done = async <T>(r: IDBRequest<T>) =>
-  new Promise<T>((ok, fail) => {
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => fail(r.error);
+  new Promise<T>((resolve, reject) => {
+    r.addEventListener('success', () => resolve(r.result));
+    r.addEventListener('error', () => reject(failure(r.error)));
   });
 const committed = async (tx: IDBTransaction) =>
-  new Promise<void>((ok, fail) => {
-    tx.oncomplete = () => ok();
-    tx.onerror = () => fail(tx.error);
-    tx.onabort = () => fail(tx.error);
+  new Promise<void>((resolve, reject) => {
+    tx.addEventListener('complete', () => resolve());
+    tx.addEventListener('error', () => reject(failure(tx.error)));
+    tx.addEventListener('abort', () => reject(failure(tx.error)));
   });
 
 export function currentSpace(): Space {
@@ -83,7 +84,7 @@ export async function loadSpace(space: Space): Promise<Loaded> {
     done(kv.getAll()),
     ...ROW_STORES.map(async (s) => done(tx.objectStore(s).getAll())),
   ]);
-  const map = new Map(keys.map((k, i) => [String(k), values[i]]));
+  const map = new Map(keys.map((k, i) => [k as string, values[i]]));
   return {
     kv: map,
     rows: Object.fromEntries(ROW_STORES.map((s, i) => [s, rows[i]])) as Loaded['rows'],
@@ -92,15 +93,15 @@ export async function loadSpace(space: Space): Promise<Loaded> {
 }
 
 export async function writeIdb(ops: {
-  kv?: Array<[string, unknown | undefined]>;
+  kv?: Array<[string, unknown]>;
   rows?: Partial<Record<RowStore, { put: unknown[]; del: string[] }>>;
 }) {
   if (!conn) {
-    return Promise.resolve();
+    return;
   }
   const names = [...(ops.kv?.length ? ['kv'] : []), ...Object.keys(ops.rows ?? {})];
   if (names.length === 0) {
-    return Promise.resolve();
+    return;
   }
   const tx = conn.transaction(names, 'readwrite');
   for (const [k, v] of ops.kv ?? []) {
@@ -112,10 +113,18 @@ export async function writeIdb(ops: {
   }
   for (const [s, { put, del }] of Object.entries(ops.rows ?? {})) {
     const store = tx.objectStore(s);
-    put.forEach((x) => store.put(x));
-    del.forEach((id) => store.delete(id));
+    for (const x of put) {
+      store.put(x);
+    }
+    for (const id of del) {
+      store.delete(id);
+    }
   }
-  return committed(tx).catch((error) => console.error('[callback] local write failed', error));
+  try {
+    await committed(tx);
+  } catch (error: unknown) {
+    console.error('[callback] local write failed', error);
+  }
 }
 
 export async function readRows(): Promise<Loaded['rows'] | null> {
@@ -132,14 +141,19 @@ export async function wipeIdb() {
     return;
   }
   const tx = conn.transaction(['kv', ...ROW_STORES], 'readwrite');
-  ['kv', ...ROW_STORES].forEach((s) => tx.objectStore(s).clear());
+  for (const s of ['kv', ...ROW_STORES]) {
+    tx.objectStore(s).clear();
+  }
   await committed(tx);
 }
 
 export async function dropSample() {
-  return new Promise<void>((ok) => {
+  return new Promise<void>((resolve) => {
     const r = indexedDB.deleteDatabase(DB_NAME.sample);
-    r.onsuccess = r.onerror = r.onblocked = () => ok();
+    const finish = () => resolve();
+    r.addEventListener('success', finish);
+    r.addEventListener('error', finish);
+    r.addEventListener('blocked', finish);
   });
 }
 

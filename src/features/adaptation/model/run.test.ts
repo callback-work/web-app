@@ -7,19 +7,22 @@ import type { Resume, Vacancy } from '@/shared/model/types';
 import { generatePackage } from './generate';
 import { startGenerate, stopGenerate, useRun } from './run';
 import { adaptationStore, getSession, saveSession } from './store';
+import { partial } from '@/test/partial';
 
-vi.mock('./generate', () => ({ generatePackage: vi.fn() }));
+vi.mock(import('./generate'), () => ({ generatePackage: vi.fn<typeof generatePackage>() }));
 const gen = vi.mocked(generatePackage);
 
-const V = { id: 'v1', company: 'Альфа Лаб' } as Vacancy;
-const R = { id: 'r1' } as Resume;
+const V = partial<Vacancy>({ id: 'v1', company: 'Альфа Лаб' });
+const R = partial<Resume>({ id: 'r1' });
 const MADE = { edits: [], dropped: [], texts: { cover: 'Письмо', message: '', about: '', qa: [] } };
 
 beforeEach(() => {
   gen.mockReset();
   adaptationStore.set({ sessions: {}, used: 0, month: '' });
   window.location.hash = '';
-  toastQueue.toasts.forEach((x) => toastQueue.close(x.key));
+  for (const x of toastQueue.toasts) {
+    toastQueue.close(x.key);
+  }
 });
 
 describe('startGenerate', () => {
@@ -30,8 +33,8 @@ describe('startGenerate', () => {
     let finish!: (x: typeof MADE) => void;
     gen.mockImplementation(async (_, __, ___, opts) => {
       progress = opts!.onProgress!;
-      return new Promise((ok) => {
-        finish = ok;
+      return new Promise((resolve) => {
+        finish = resolve;
       });
     });
     const { result } = renderHook(() => useRun('v1'));
@@ -93,16 +96,18 @@ describe('startGenerate', () => {
   it('stops quietly', async () => {
     gen.mockImplementationOnce(
       async (_, __, ___, opts) =>
-        new Promise((_, fail) =>
-          opts!.signal!.addEventListener('abort', () => fail(new ApiError('timeout'))),
-        ),
+        new Promise((_resolve, reject) => {
+          opts!.signal!.addEventListener('abort', () => reject(new ApiError('timeout')));
+        }),
     );
     const { result } = renderHook(() => useRun('v1'));
     act(() => startGenerate(V, R));
     const signal = gen.mock.calls[0][3]!.signal!;
     act(() => stopGenerate('v1'));
     expect(signal.aborted).toBe(true);
-    await new Promise((ok) => setTimeout(ok, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect(result.current).toBeUndefined();
     gen.mockResolvedValueOnce(MADE);
     act(() => startGenerate(V, R));

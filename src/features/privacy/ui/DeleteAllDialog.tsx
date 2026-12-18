@@ -7,6 +7,12 @@ import { downloadBlob } from '@/shared/lib/docx';
 import { disconnect as disconnectMail } from '@/features/mail/model/store';
 import { backupName, makeBackup } from '../model/backup';
 
+const quietly = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch {}
+};
+
 export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('privacy');
   const plan = useDemo((s) => s.plan);
@@ -17,17 +23,20 @@ export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () 
       downloadBlob(await makeBackup(), backupName());
     }
     setStep(0);
-    const mailOff = disconnectMail().catch(() => {});
+    const mailOff = quietly(disconnectMail());
+    const wipe = async () => {
+      await mailOff;
+      await clearStored();
+      window.location.hash = '#/no-data';
+      window.location.reload();
+    };
     let i = 0;
     const id = setInterval(() => {
       i += 1;
       setStep(i);
       if (i >= steps.length) {
         clearInterval(id);
-        void mailOff.then(clearStored).then(() => {
-          window.location.hash = '#/no-data';
-          window.location.reload();
-        });
+        void wipe();
       }
     }, 700);
   };
@@ -54,10 +63,23 @@ export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () 
       alert
       footer={
         <div className="stack-8" style={{ width: '100%' }}>
-          <Button size="md" fullWidth onClick={() => void run(true)}>
+          <Button
+            size="md"
+            fullWidth
+            onClick={() => {
+              void run(true);
+            }}
+          >
             {t('del.withBackup')}
           </Button>
-          <Button size="md" kind="negative" fullWidth onClick={() => void run(false)}>
+          <Button
+            size="md"
+            kind="negative"
+            fullWidth
+            onClick={() => {
+              void run(false);
+            }}
+          >
             {t('del.without')}
           </Button>
           <Button size="md" kind="transparent" fullWidth onClick={onClose}>

@@ -32,7 +32,7 @@ const money = (s: string) => {
 };
 
 export function parseOffer(text: string): OfferTerms {
-  const t = text.replaceAll('\xA0', ' ');
+  const t = text.replaceAll('\u00A0', ' ');
   const out: OfferTerms = { text };
   const sal = t.match(
     /(?:оклад|зарплат[а-яё]*|заработн[а-яё]* плат[а-яё]*|доход)[^0-9]{0,40}?(\d[\d\s]{2,}(?:[.,]\d+)?\s*(?:тыс\.?|k|к)?)/i,
@@ -43,7 +43,7 @@ export function parseOffer(text: string): OfferTerms {
       Math.max(0, (sal.index ?? 0) - 40),
       (sal.index ?? 0) + sal[0].length + 60,
     );
-    out.gross = /на руки|чист|после (?:вычета|уплаты) налог|net/i.test(around) ? false : true;
+    out.gross = !/на руки|чист|после (?:вычета|уплаты) налог|net/i.test(around);
   }
   const bonus = t.match(/(?:преми[а-яё]*|бонус[а-яё]*)[^.%\n]{0,60}?(\d{1,3})\s*%/i);
   if (bonus) {
@@ -78,18 +78,18 @@ export function parseOffer(text: string): OfferTerms {
   } else if (/трудов[а-яё]* договор|по тк|трудовому кодексу/i.test(t)) {
     out.contract = 'tk';
   }
-  const date = (re: RegExp) => {
-    const m = t.match(re);
-    if (!m) {
-      return;
-    }
+  const toDate = (m: RegExpMatchArray) => {
     const [d, mo, y] = [
       num(m[1]),
       num(m[2]),
       m[3] ? num(m[3].length === 2 ? `20${m[3]}` : m[3]) : new Date().getFullYear(),
     ];
-    const dt = new Date(y, mo - 1, d, 12);
-    return isNaN(dt.getTime()) ? undefined : dt.toISOString();
+    return new Date(y, mo - 1, d, 12);
+  };
+  const date = (re: RegExp) => {
+    const m = t.match(re);
+    const dt = m && toDate(m);
+    return dt && !Number.isNaN(dt.getTime()) ? dt.toISOString() : undefined;
   };
   out.start = date(
     /(?:выход[а-яё]*|начал[а-яё]* работы|приступ[а-яё]*)[^0-9\n]{0,30}(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/i,

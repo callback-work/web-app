@@ -15,13 +15,11 @@ const runs = createStore<Record<string, Run>>({});
 const stops = new Map<string, AbortController>();
 const set = (id: string, run: Run | null) =>
   runs.set((st) => {
-    const next = { ...st };
     if (run) {
-      next[id] = run;
-    } else {
-      delete next[id];
+      return { ...st, [id]: run };
     }
-    return next;
+    const { [id]: _gone, ...rest } = st;
+    return rest;
   });
 
 export const useRun = (vacancyId: string) => useStore(runs, (st) => st[vacancyId]);
@@ -34,8 +32,13 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
   stops.set(v.id, stop);
   set(v.id, { step: 0, edits: 0 });
   const s = getSession(v.id, r.id);
-  generatePackage(v, r, s, { via, signal: stop.signal, onProgress: (p) => set(v.id, p) })
-    .then((made) => {
+  const go = async () => {
+    try {
+      const made = await generatePackage(v, r, s, {
+        via,
+        signal: stop.signal,
+        onProgress: (p) => set(v.id, p),
+      });
       saveSession({
         ...getSession(v.id, r.id),
         ...made,
@@ -56,8 +59,7 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
           },
         });
       }
-    })
-    .catch((error) => {
+    } catch (error: unknown) {
       if (stop.signal.aborted) {
         set(v.id, null);
         return;
@@ -67,8 +69,11 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
         edits: 0,
         error: error instanceof ApiError ? error.code : 'server',
       });
-    })
-    .finally(() => stops.delete(v.id));
+    } finally {
+      stops.delete(v.id);
+    }
+  };
+  void go();
 }
 
 export function stopGenerate(vacancyId: string) {

@@ -3,11 +3,11 @@ import { act, renderHook } from '@testing-library/react';
 import { useMedia, useOnline, usePhone, useReducedMotion } from './media';
 
 function fakeMatchMedia(initial: Record<string, boolean>) {
-  const state = { ...initial };
+  const state: Record<string, boolean | undefined> = { ...initial };
   const subs = new Map<string, Set<() => void>>();
-  const mm = vi.fn((query: string) => ({
+  const mql = (query: string) => ({
     get matches() {
-      return !!state[query];
+      return state[query] === true;
     },
     media: query,
     addEventListener: (_: string, cb: () => void) => {
@@ -17,12 +17,15 @@ function fakeMatchMedia(initial: Record<string, boolean>) {
       subs.get(query)!.add(cb);
     },
     removeEventListener: (_: string, cb: () => void) => subs.get(query)?.delete(cb),
-  }));
+  });
+  const mm = vi.fn<typeof mql>(mql);
   vi.stubGlobal('matchMedia', mm);
   return {
     set: (q: string, v: boolean) => {
       state[q] = v;
-      subs.get(q)?.forEach((cb) => cb());
+      for (const cb of subs.get(q) ?? []) {
+        cb();
+      }
     },
     subs,
     mm,

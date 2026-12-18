@@ -107,6 +107,6 @@ export function profileFit(v: Vacancy, p: Profile): { delta: number; reasons: Fi
 }
 
 export const excluded = (v: Vacancy, p?: Profile) =>
-  !!p && profileFit(v, p).reasons.some((r) => r === 'stop' || r === 'employer');
+  p !== undefined && profileFit(v, p).reasons.some((r) => r === 'stop' || r === 'employer');
 
 export const rank = (v: Vacancy, p?: Profile) => (p ? v.score + profileFit(v, p).delta : v.score);

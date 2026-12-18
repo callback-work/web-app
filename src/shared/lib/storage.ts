@@ -14,7 +14,9 @@ interface Message {
 }
 
 export function fillStored(kv: Map<string, unknown>) {
-  kv.forEach((v, k) => cache.set(k, v));
+  for (const [k, v] of kv) {
+    cache.set(k, v);
+  }
 }
 
 export function readStored<T>(key: string, fallback: T): T {
@@ -29,7 +31,7 @@ export function readStored<T>(key: string, fallback: T): T {
   return cache.has(key) ? structuredClone(cache.get(key) as T) : fallback;
 }
 
-export function writeStored<T>(key: string, value: T): void {
+export function writeStored(key: string, value: unknown): void {
   if (DEVICE.has(key)) {
     try {
       window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
@@ -46,7 +48,7 @@ export function writeStored<T>(key: string, value: T): void {
   channel?.postMessage({ type: 'kv', space, key, value: copy } satisfies Message);
 }
 
-export function onStoredChange<T>(key: string, cb: (value: T | undefined) => void): void {
+export function onStoredChange(key: string, cb: (value: unknown) => void): void {
   try {
     if (DEVICE.has(key)) {
       window.addEventListener('storage', (e) => {
@@ -54,7 +56,7 @@ export function onStoredChange<T>(key: string, cb: (value: T | undefined) => voi
           return;
         }
         try {
-          cb(e.newValue == null ? undefined : (JSON.parse(e.newValue) as T));
+          cb(e.newValue == null ? undefined : (JSON.parse(e.newValue) as unknown));
         } catch {}
       });
       return;
@@ -68,7 +70,7 @@ export function onStoredChange<T>(key: string, cb: (value: T | undefined) => voi
       } else {
         cache.set(key, e.data.value);
       }
-      cb(e.data.value as T | undefined);
+      cb(e.data.value);
     });
   } catch {}
 }
@@ -79,9 +81,9 @@ export async function clearStored(): Promise<void> {
   cache.clear();
   await wipeIdb();
   try {
-    Object.keys(window.localStorage)
-      .filter((k) => k.startsWith(PREFIX))
-      .forEach((k) => window.localStorage.removeItem(k));
+    for (const k of Object.keys(window.localStorage).filter((x) => x.startsWith(PREFIX))) {
+      window.localStorage.removeItem(k);
+    }
   } catch {}
 }
 

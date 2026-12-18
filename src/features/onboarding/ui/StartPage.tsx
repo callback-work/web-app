@@ -25,7 +25,7 @@ export function StartPage() {
       startSample();
       return;
     }
-    void navigate({ to: next.to, search: next.search as never });
+    void navigate({ to: next.to, search: next.search });
   };
   const start = (next: Next) => (consent || next === 'sample' ? go(next) : setAsk(next));
   return (
@@ -85,7 +85,7 @@ export function StartPage() {
         </Button>
       </div>
       <ConsentDialog
-        open={!!ask}
+        open={ask !== null}
         onClose={() => setAsk(null)}
         onSample={() => {
           setAsk(null);

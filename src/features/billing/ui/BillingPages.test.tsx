@@ -5,18 +5,25 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string, plan: 'free' | 'pro' = 'free') {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  await (await import('@/app/data')).openData();
-  (await import('@/shared/lib/demo')).setDemo({ plan });
+  const { openData } = await import('@/app/data');
+  await openData();
+  const { setDemo } = await import('@/shared/lib/demo');
+  setDemo({ plan });
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
 }
 
-const demo = async () => (await import('@/shared/lib/demo')).demoStore.get();
+const plan = async () => {
+  const { demoStore } = await import('@/shared/lib/demo');
+  return demoStore.get().plan;
+};
 
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Promise.reject(new Error('offline'))),
+    vi.fn(async () => {
+      throw new Error('offline');
+    }),
   );
 });
 
@@ -29,7 +36,7 @@ describe('PlansPage', () => {
     await user.click(screen.getByRole('button', { name: 'Попробовать 7 дней' }));
     await expect(screen.findByText('Пробный Pro включён на 7 дней')).resolves.toBeInTheDocument();
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/plan'));
-    expect((await demo()).plan).toBe('pro');
+    await expect(plan()).resolves.toBe('pro');
     await expect(
       screen.findByRole('region', { name: 'Callback Pro' }),
     ).resolves.toBeInTheDocument();
@@ -46,7 +53,8 @@ describe('PlansPage', () => {
 
   it('disables buying while offline', async () => {
     const { router } = await open('/today');
-    (await import('@/shared/lib/demo')).setDemo({ screen: 'offline' });
+    const { setDemo } = await import('@/shared/lib/demo');
+    setDemo({ screen: 'offline' });
     await router.navigate({ to: '/plans' });
     await expect(
       screen.findByText(/Оплата сейчас недоступна: нет сети/),
@@ -69,12 +77,12 @@ describe('PlansPage', () => {
     await user.type(within(dialog).getByLabelText('Код из письма'), '000000');
     await user.click(submit);
     await expect(within(dialog).findByText(/Код устарел/)).resolves.toBeInTheDocument();
-    expect((await demo()).plan).toBe('free');
+    await expect(plan()).resolves.toBe('free');
     await user.clear(within(dialog).getByLabelText('Код из письма'));
     await user.type(within(dialog).getByLabelText('Код из письма'), '482913');
     await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
     await expect(screen.findByText('Вы вошли')).resolves.toBeInTheDocument();
-    expect((await demo()).plan).toBe('pro');
+    await expect(plan()).resolves.toBe('pro');
   });
 });
 
@@ -98,7 +106,7 @@ describe('PayPage', () => {
     });
     expect(router.state.location.search).toMatchObject({ paid: true });
     await expect(screen.findByText(/^Оплата прошла. Pro включён до/)).resolves.toBeInTheDocument();
-    expect((await demo()).plan).toBe('pro');
+    await expect(plan()).resolves.toBe('pro');
   });
 
   it('shows a declined payment for test cards starting with 4000', async () => {
@@ -108,7 +116,7 @@ describe('PayPage', () => {
     await expect(
       screen.findByText('Банк отклонил оплату: недостаточно средств.', {}, { timeout: 3000 }),
     ).resolves.toBeInTheDocument();
-    expect((await demo()).plan).toBe('free');
+    await expect(plan()).resolves.toBe('free');
     await user.click(screen.getByRole('button', { name: 'Попробовать снова' }));
     await waitFor(() =>
       expect(
@@ -155,6 +163,6 @@ describe('PlanSettings', () => {
     await expect(
       screen.findByRole('region', { name: 'Бесплатный тариф' }),
     ).resolves.toBeInTheDocument();
-    expect((await demo()).plan).toBe('free');
+    await expect(plan()).resolves.toBe('free');
   });
 });

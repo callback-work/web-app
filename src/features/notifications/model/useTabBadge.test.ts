@@ -10,18 +10,26 @@ beforeEach(() => {
   vi.stubGlobal(
     'Image',
     class {
-      onload: null | (() => void) = null;
+      listeners = new Map<string, () => void>();
+      addEventListener(type: string, listener: () => void) {
+        this.listeners.set(type, listener);
+      }
+      #src = '';
+      get src() {
+        return this.#src;
+      }
       set src(v: string) {
+        this.#src = v;
         drawn.push(v);
-        queueMicrotask(() => this.onload?.());
+        queueMicrotask(() => this.listeners.get('load')?.());
       }
     },
   );
   const ctx = {
-    drawImage: vi.fn(),
-    beginPath: vi.fn(),
-    arc: vi.fn(),
-    fill: vi.fn(),
+    drawImage: vi.fn<() => void>(),
+    beginPath: vi.fn<() => void>(),
+    arc: vi.fn<() => void>(),
+    fill: vi.fn<() => void>(),
     fillStyle: '',
   };
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -31,7 +39,10 @@ beforeEach(() => {
 });
 
 const link = () => document.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
-const flush = async () => new Promise((r) => setTimeout(r, 0));
+const flush = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 describe('useTabBadge', () => {
   it('keeps the base icon without a count', async () => {

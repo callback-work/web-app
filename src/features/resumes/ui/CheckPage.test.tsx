@@ -4,7 +4,7 @@ import { renderApp } from '@/test/app';
 
 describe('CheckPage', () => {
   it('checks pasted resume text in the browser and explains each finding', async () => {
-    const fetch = vi.fn();
+    const fetch = vi.fn<() => Promise<Response>>();
     vi.stubGlobal('fetch', fetch);
     const { user } = await renderApp('/check');
     await expect(

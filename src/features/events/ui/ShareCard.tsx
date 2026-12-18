@@ -24,8 +24,13 @@ export function ShareCard({ n }: { n: ShareNumbers }) {
     t('finish.share.offers', { count: n.offers }),
   ].join(' · ');
   const text = `${title}. ${line}. ${t('finish.share.with', { link })}`;
+  const shareText = async () => {
+    try {
+      await navigator.share({ text });
+    } catch {}
+  };
 
-  const image = () => {
+  const onImage = () => {
     const c = document.createElement('canvas');
     c.width = 1200;
     c.height = 630;
@@ -76,7 +81,7 @@ export function ShareCard({ n }: { n: ShareNumbers }) {
         {t('finish.share.note')}
       </p>
       <div className="row-wrap">
-        <Button kind="ghost" icon="download" onClick={image}>
+        <Button kind="ghost" icon="download" onClick={onImage}>
           {t('finish.share.image')}
         </Button>
         <Button
@@ -94,7 +99,9 @@ export function ShareCard({ n }: { n: ShareNumbers }) {
           <Button
             kind="transparent"
             icon="link"
-            onClick={() => void navigator.share({ text }).catch(() => {})}
+            onClick={() => {
+              void shareText();
+            }}
           >
             {t('finish.share.native')}
           </Button>

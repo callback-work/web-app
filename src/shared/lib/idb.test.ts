@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
+import { partial } from '@/test/partial';
 
 const fresh = async () => {
   vi.resetModules();
   return import('./idb');
 };
-const dbNames = async () => (await indexedDB.databases()).map((d) => d.name).sort();
+const dbNames = async () => {
+  const list = await indexedDB.databases();
+  return list.map((d) => d.name).toSorted((a, b) => String(a).localeCompare(String(b)));
+};
 
 beforeEach(() => {
   indexedDB = new IDBFactory();
@@ -25,7 +29,8 @@ describe('space', () => {
 
   it('treats unknown values as own', async () => {
     localStorage.setItem('callback:space', 'weird');
-    expect((await fresh()).currentSpace()).toBe('own');
+    const m = await fresh();
+    expect(m.currentSpace()).toBe('own');
   });
 });
 
@@ -69,7 +74,7 @@ describe('loadSpace', () => {
   it('returns empty data when the database cannot open', async () => {
     const m = await fresh();
     vi.spyOn(indexedDB, 'open').mockImplementation(() => {
-      const r = {} as IDBOpenDBRequest;
+      const r = partial<IDBOpenDBRequest>({});
       queueMicrotask(() => (r.onerror as () => void)?.());
       return r;
     });
@@ -136,11 +141,11 @@ describe('readRows and wipeIdb', () => {
 
 describe('dropSample', () => {
   it('deletes only the sample database', async () => {
-    await new Promise<void>((ok) => {
+    await new Promise<void>((resolve) => {
       const r = indexedDB.open('callback-sample', 1);
       r.onsuccess = () => {
         r.result.close();
-        ok();
+        resolve();
       };
     });
     const m = await fresh();

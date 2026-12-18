@@ -158,12 +158,12 @@ function ManageDialog({
   const { t } = useT('sources');
   const f = useFormat();
   const s = useSetup(id);
-  const b = BOARDS.find((x) => x.id === id)!;
+  const b = BOARDS.find((x) => x.id === id);
   const name = t(`name.${id}`);
-  if (!s) {
+  if (!s || !b) {
     return null;
   }
-  const off = () => {
+  const onOff = () => {
     disconnect(id);
     toast(t('setup.off', { name }), {
       action: { label: t('common:undo'), onClick: () => reconnect(id) },
@@ -217,7 +217,7 @@ function ManageDialog({
             kind="transparent"
             tone="negative"
             size="md"
-            onClick={off}
+            onClick={onOff}
             style={{ marginInlineEnd: 'auto' }}
           >
             {t('manage.off')}

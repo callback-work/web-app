@@ -13,7 +13,9 @@ function fakeMedia(dark: boolean) {
   return {
     set: (v: boolean) => {
       m.matches = v;
-      listeners.forEach((l) => l());
+      for (const l of listeners) {
+        l();
+      }
     },
   };
 }

@@ -9,7 +9,10 @@ async function boot(path: string) {
   return renderApp(path);
 }
 
-const settle = async () => new Promise((r) => setTimeout(r, 50));
+const settle = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
 const app = (id: string, company: string): Application => ({
   id,
   company,
@@ -26,13 +29,16 @@ describe('local-first persistence', () => {
     globalThis.indexedDB = new IDBFactory();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Promise.reject(new Error('offline'))),
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
     );
   });
 
   it('keeps data across a reload', async () => {
     let view = await boot('/targets');
-    await view.user.click((await screen.findAllByRole('button', { name: 'Добавить компанию' }))[0]);
+    const [add] = await screen.findAllByRole('button', { name: 'Добавить компанию' });
+    await view.user.click(add);
     const dialog = await screen.findByRole('dialog', { name: 'Новая цель' });
     await view.user.type(within(dialog).getByLabelText('Компания'), 'Яндекс');
     await view.user.click(within(dialog).getByRole('button', { name: 'Добавить компанию' }));

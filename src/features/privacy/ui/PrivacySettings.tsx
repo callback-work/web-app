@@ -16,13 +16,14 @@ export function PrivacySettings() {
   const f = useFormat();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { backup?: 'save' | 'restore'; delete?: boolean };
-  const setSearch = (p: Record<string, unknown>) =>
+  const setSearch = (p: Record<string, unknown>) => {
     void navigate({
       to: '/settings/privacy',
-      search: { ...search, ...p } as never,
+      search: { ...search, ...p },
       replace: true,
       resetScroll: false,
     });
+  };
   const [stats, setStats] = useState<boolean | null>(() =>
     readStored<boolean | null>('stats', null),
   );
@@ -30,15 +31,34 @@ export function PrivacySettings() {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const last = lastBackup();
   useEffect(() => {
-    navigator.storage
-      ?.estimate?.()
-      .then((e) => setUsage(e.usage ?? null))
-      .catch(() => {});
-    navigator.storage
-      ?.persisted?.()
-      .then(setPersisted)
-      .catch(() => {});
+    const readUsage = async () => {
+      try {
+        const e = await navigator.storage?.estimate?.();
+        if (e) {
+          setUsage(e.usage ?? null);
+        }
+      } catch {}
+    };
+    const readPersisted = async () => {
+      try {
+        const p = await navigator.storage?.persisted?.();
+        if (p !== undefined) {
+          setPersisted(p);
+        }
+      } catch {}
+    };
+    void readUsage();
+    void readPersisted();
   }, []);
+  const persist = async () => {
+    const ok = await navigator.storage.persist();
+    setPersisted(ok);
+    toast(ok ? t('data.persisted') : t('data.persistDenied'));
+  };
+  const revoke = async () => {
+    await disconnect();
+    toast(t('mail:settings.disconnected'), { icon: 'lock' });
+  };
   const decide = (v: boolean) => {
     setStats(v);
     writeStored('stats', v);
@@ -104,11 +124,9 @@ export function PrivacySettings() {
           tone="info"
           action={{
             label: t('data.persist'),
-            onClick: () =>
-              void navigator.storage.persist().then((ok) => {
-                setPersisted(ok);
-                toast(ok ? t('data.persisted') : t('data.persistDenied'));
-              }),
+            onClick: () => {
+              void persist();
+            },
           }}
         >
           {t('data.notPersistent')}
@@ -123,11 +141,9 @@ export function PrivacySettings() {
             right={
               <Button
                 kind="transparent"
-                onClick={() =>
-                  void disconnect().then(() =>
-                    toast(t('mail:settings.disconnected'), { icon: 'lock' }),
-                  )
-                }
+                onClick={() => {
+                  void revoke();
+                }}
               >
                 {t('access.revoke')}
               </Button>
@@ -185,12 +201,15 @@ export function PrivacySettings() {
         </div>
       </Card>
       <BackupDialog
-        open={!!search.backup}
+        open={Boolean(search.backup)}
         initial={search.backup ?? 'save'}
         key={search.backup}
         onClose={() => setSearch({ backup: undefined })}
       />
-      <DeleteAllDialog open={!!search.delete} onClose={() => setSearch({ delete: undefined })} />
+      <DeleteAllDialog
+        open={Boolean(search.delete)}
+        onClose={() => setSearch({ delete: undefined })}
+      />
     </>
   );
 }

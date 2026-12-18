@@ -89,7 +89,7 @@ function Body({ r }: { r: Resume }) {
   const fmt = FORMAT[s.country];
   const lang: Lang = fmt.langs.includes(s.lang) ? s.lang : fmt.langs[0];
   const [busy, setBusy] = useState(false);
-  const done = !!s.done[lang];
+  const done = Boolean(s.done[lang]);
   const lines = translate(r, lang, s.edits);
   const tr = (key: string) => lines.find((l) => l.key === key);
   const d = DOC[lang];
@@ -149,7 +149,7 @@ function Body({ r }: { r: Resume }) {
         { kind: 'company', text: company?.text ?? x.company, ...td(company?.todo) },
         ...x.bullets
           .map((_, j) => tr(`exp${i}.b${j}`))
-          .filter((l): l is Line => !!l)
+          .filter((l): l is Line => Boolean(l))
           .map((l): SheetBlock => ({ kind: 'bullet', text: l.text, ...td(l.todo) })),
       ];
     }),
@@ -173,7 +173,7 @@ function Body({ r }: { r: Resume }) {
   );
   const pages = pagesOf(size);
   const todo = lines.filter((l) => l.todo).length;
-  const run = () => {
+  const onRun = () => {
     setBusy(true);
     setTimeout(() => {
       setRelocate(r.id, { done: { ...s.done, [lang]: new Date().toISOString() } });
@@ -306,7 +306,7 @@ function Body({ r }: { r: Resume }) {
               {t('relocate.start.text', { count: lines.length, lang: t(`relocate.lang.${lang}`) })}
             </p>
             <div className="row">
-              <Button size="md" icon="globe" loading={busy} onClick={run}>
+              <Button size="md" icon="globe" loading={busy} onClick={onRun}>
                 {t('relocate.start.run', { lang: t(`relocate.lang.${lang}`) })}
               </Button>
             </div>

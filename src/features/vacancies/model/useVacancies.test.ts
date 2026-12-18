@@ -124,8 +124,8 @@ describe('analyzeOnce', () => {
     let done!: (v: Vacancy) => void;
     const spy = vi.spyOn(vacanciesApi, 'analyze').mockImplementation(
       async () =>
-        new Promise((ok) => {
-          done = ok;
+        new Promise((resolve) => {
+          done = resolve;
         }),
     );
     const a = analyzeOnce('v1');

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { copyText, downloadIcs, openMail } from './calendar';
 
-let blobs: Blob[] = [];
-let clicked: HTMLAnchorElement[] = [];
+let blobs: Blob[];
+let clicked: HTMLAnchorElement[];
 
 beforeEach(() => {
   blobs = [];
@@ -12,11 +12,11 @@ beforeEach(() => {
   vi.stubGlobal(
     'URL',
     Object.assign(URL, {
-      createObjectURL: vi.fn((b: Blob) => {
+      createObjectURL: vi.fn<(b: Blob) => string>((b) => {
         blobs.push(b);
         return 'blob:ics';
       }),
-      revokeObjectURL: vi.fn(),
+      revokeObjectURL: vi.fn<(url: string) => void>(),
     }),
   );
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
@@ -60,7 +60,8 @@ describe('downloadIcs', () => {
 
   it('defaults to an hour and skips empty optional lines', async () => {
     downloadIcs({ title: 'Встреча', start: '2026-12-20T12:00:00.000Z' });
-    const lines = (await blobs[0].text()).split('\r\n');
+    const text = await blobs[0].text();
+    const lines = text.split('\r\n');
     expect(lines).toContain('DTEND:20261220T130000Z');
     expect(lines.some((l) => l.startsWith('URL:'))).toBe(false);
     expect(lines.filter((l) => l.startsWith('DESCRIPTION:'))).toStrictEqual([
@@ -76,16 +77,17 @@ describe('downloadIcs', () => {
 
 describe('copyText', () => {
   it('writes to the clipboard', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
     await expect(copyText('hi')).resolves.toBe(true);
     expect(writeText).toHaveBeenCalledWith('hi');
   });
 
   it('returns false when the clipboard fails', async () => {
     vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      clipboard: {
+        writeText: vi.fn<(text: string) => Promise<void>>().mockRejectedValue(new Error('denied')),
+      },
     });
     await expect(copyText('hi')).resolves.toBe(false);
   });

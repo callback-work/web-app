@@ -34,7 +34,7 @@ export function BackupDialog({
   const [error, setError] = useState<'broken' | 'password' | 'wrong' | null>(null);
   const [fileText, setFileText] = useState<string | null>(null);
 
-  const save = async () => {
+  const onSave = async () => {
     setBusy(true);
     const name = backupName();
     downloadBlob(await makeBackup(password || undefined), name);
@@ -74,7 +74,7 @@ export function BackupDialog({
             <Button kind="ghost" size="md" onClick={onClose}>
               {t('common:cancel')}
             </Button>
-            <Button size="md" icon="download" loading={busy} onClick={save}>
+            <Button size="md" icon="download" loading={busy} onClick={onSave}>
               {t('backup.submit')}
             </Button>
           </>
@@ -86,7 +86,11 @@ export function BackupDialog({
             <Button
               size="md"
               loading={busy}
-              onClick={() => fileText && tryRestore(fileText, password)}
+              onClick={() => {
+                if (fileText) {
+                  void tryRestore(fileText, password);
+                }
+              }}
             >
               {t('backup.open')}
             </Button>
@@ -120,7 +124,7 @@ export function BackupDialog({
             autoComplete="new-password"
             placeholder={t('backup.passwordPh')}
             value={password}
-            onChange={setPassword}
+            onChange={(v) => setPassword(v)}
             hint={t('backup.passwordHint')}
           />
         </TabPanel>
@@ -131,7 +135,7 @@ export function BackupDialog({
               label={t('backup.needPassword')}
               autoComplete="current-password"
               value={password}
-              onChange={setPassword}
+              onChange={(v) => setPassword(v)}
               error={error === 'wrong' ? t('backup.wrongPassword') : undefined}
             />
           )}
@@ -142,7 +146,9 @@ export function BackupDialog({
               title={t('backup.drop')}
               hint={t('backup.dropHint')}
               pickLabel={error ? t('backup.another') : t('backup.pick')}
-              onFile={(f) => void pick(f)}
+              onFile={(f) => {
+                void pick(f);
+              }}
               onReject={() => setError('broken')}
             />
           )}

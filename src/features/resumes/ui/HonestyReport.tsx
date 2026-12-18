@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Badge, InfoRow } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import type { HonestyFinding, HonestyKind } from '../model/honesty';
+import { withKeys } from '../model/keys';
 
 const ICON = {
   number: 'chart',
@@ -19,15 +20,18 @@ function marked(line: string, words: string[]): ReactNode[] {
     `(${words.map((w) => w.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)).join('|')})`,
     'giu',
   );
-  return line.split(re).map((part, i) =>
-    i % 2 ? (
-      <mark key={i} className="cb-hl">
+  let at = 0;
+  return line.split(re).map((part, i) => {
+    const start = at;
+    at += part.length;
+    return i % 2 ? (
+      <mark key={start} className="cb-hl">
         {part}
       </mark>
     ) : (
       part
-    ),
-  );
+    );
+  });
 }
 
 export function HonestyReport({ findings }: { findings: HonestyFinding[] }) {
@@ -37,7 +41,7 @@ export function HonestyReport({ findings }: { findings: HonestyFinding[] }) {
   }
   return (
     <div>
-      {findings.map((x, i) => {
+      {withKeys(findings, (x) => x.line).map(({ key, item: x }, i) => {
         const kinds = [...new Set(x.hits.map((h) => h.kind))] as HonestyKind[];
         const skill = SKILL.includes(kinds[0]);
         const ask = kinds
@@ -53,7 +57,7 @@ export function HonestyReport({ findings }: { findings: HonestyFinding[] }) {
           .join(' ');
         return (
           <InfoRow
-            key={`${x.line}${i}`}
+            key={key}
             icon={ICON[kinds[0]]}
             title={
               skill

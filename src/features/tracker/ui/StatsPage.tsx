@@ -76,9 +76,12 @@ function compute(apps: Application[]) {
     (x) => x.n,
   );
   const replied = apps.filter((a) => a.history.some((h) => h.source === 'mail'));
-  const waits = replied.map((a) => {
-    const first = a.history.find((h) => h.source === 'mail')!;
-    return (new Date(first.at).getTime() - new Date(firstSent(a)!).getTime()) / 86_400_000;
+  const waits = replied.flatMap((a) => {
+    const first = a.history.find((h) => h.source === 'mail');
+    const sentAt = firstSent(a);
+    return first && sentAt
+      ? [(new Date(first.at).getTime() - new Date(sentAt).getTime()) / 86_400_000]
+      : [];
   });
   const avgWait = waits.length > 0 ? waits.reduce((x, y) => x + y, 0) / waits.length : 0;
   const minWait = waits.length > 0 ? Math.min(...waits) : 0;
@@ -92,18 +95,21 @@ function compute(apps: Application[]) {
     const first = (a: Application, ss: AppStatus[]) =>
       a.history.find((h) => ss.includes(h.status))?.at;
     const n: Record<Series, number> = {
-      sent: apps.filter((a) => inWeek(firstSent(a)!)).length,
+      sent: apps.filter((a) => {
+        const x = firstSent(a);
+        return x !== undefined && inWeek(x);
+      }).length,
       answers: apps.filter((a) => {
         const x = first(a, ANSWER);
-        return !!x && inWeek(x);
+        return x !== undefined && inWeek(x);
       }).length,
       invites: apps.filter((a) => {
         const x = first(a, ['invited', 'interview']);
-        return !!x && inWeek(x);
+        return x !== undefined && inWeek(x);
       }).length,
     };
     return { start: new Date(start), n };
-  }).reverse();
+  }).toReversed();
   const answeredBy = (src: Source) =>
     apps.filter((a) => a.source === src && a.history.some((h) => ANSWER.includes(h.status))).length;
   return {
@@ -160,7 +166,8 @@ function Charts({ apps }: { apps: Application[] }) {
   const s = useMemo(() => compute(apps), [apps]);
   const total = apps.length;
   const sent = s.weeks.map((w) => w.n.sent);
-  const delta = sent[sent.length - 1] - sent[sent.length - 2];
+  const thisWeek = sent.at(-1) ?? 0;
+  const delta = thisWeek - (sent.at(-2) ?? 0);
   const days = (n: number) => Math.round(n);
   return (
     <>
@@ -174,8 +181,7 @@ function Charts({ apps }: { apps: Application[] }) {
           value={f.number(total)}
           badge={
             <Badge variant={delta > 0 ? 'success' : delta < 0 ? 'warning' : 'gray'}>
-              {delta > 0 ? '↑' : delta < 0 ? '↓' : '→'}{' '}
-              {t('kpi.week', { n: sent[sent.length - 1] })}
+              {delta > 0 ? '↑' : delta < 0 ? '↓' : '→'} {t('kpi.week', { n: thisWeek })}
             </Badge>
           }
           chart={<SparkBars values={sent} />}
@@ -302,7 +308,10 @@ function WeeksCard({ weeks }: { weeks: Array<{ start: Date; n: Record<Series, nu
   const { t } = useT('stats');
   const f = useFormat();
   const [key, setKey] = useState<Series>('sent');
-  const color = SERIES.find((x) => x.key === key)!.color;
+  const color = SERIES.find((x) => x.key === key)?.color;
+  const metricStyle: CSSProperties & Record<'--metric', string | undefined> = {
+    '--metric': color,
+  };
   const vals = weeks.map((w) => w.n[key]);
   const max = Math.max(1, ...vals);
   const avg = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
@@ -314,7 +323,7 @@ function WeeksCard({ weeks }: { weeks: Array<{ start: Date; n: Record<Series, nu
         <Segmented<Series>
           label={t('weeks')}
           value={key}
-          onChange={setKey}
+          onChange={(next) => setKey(next)}
           items={SERIES.map((x) => ({ value: x.key, label: t(`series.${x.key}`) }))}
         />
       }
@@ -330,7 +339,7 @@ function WeeksCard({ weeks }: { weeks: Array<{ start: Date; n: Record<Series, nu
           </span>
         </div>
       </div>
-      <div className="cb-weeks" style={{ '--metric': color } as CSSProperties} aria-hidden="true">
+      <div className="cb-weeks" style={metricStyle} aria-hidden="true">
         <div className="cb-weeks-plot">
           <span className="cb-weeks-avg" style={{ bottom: `calc((100% - 22px) * ${avg / max})` }} />
           {weeks.map((w, i) => (
@@ -369,7 +378,7 @@ function WeeksCard({ weeks }: { weeks: Array<{ start: Date; n: Record<Series, nu
           </TableRow>
         </TableHead>
         <TableBody>
-          {[...weeks].reverse().map((w) => (
+          {weeks.toReversed().map((w) => (
             <TableRow key={w.start.toISOString()}>
               <TableHeading scope="row">{f.dayShort(w.start)}</TableHeading>
               {SERIES.map((x) => (

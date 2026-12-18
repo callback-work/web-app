@@ -4,7 +4,7 @@ import { readStored, storedKeys, writeStored } from '@/shared/lib/storage';
 import type { Application } from '@/shared/model/types';
 import { applyBackup, backupName, lastBackup, makeBackup, markBackup, readBackup } from './backup';
 
-const app = {
+const app: Application = {
   id: 'a1',
   company: 'Альфа',
   title: 'Аналитик',
@@ -13,10 +13,23 @@ const app = {
   status: 'sent',
   archived: false,
   history: [],
-} as Application;
+};
+const backupText = async (password?: string) => {
+  const blob = await makeBackup(password);
+  return blob.text();
+};
+const restored = async (text: string, password?: string) => {
+  const r = await readBackup(text, password);
+  if (!r.ok) {
+    throw new Error(r.reason);
+  }
+  return r.backup;
+};
 
 beforeEach(() => {
-  storedKeys().forEach((k) => writeStored(k, undefined));
+  for (const k of storedKeys()) {
+    writeStored(k, undefined);
+  }
   replaceDb({ version: 3, applications: [app], vacancies: [], resumes: [] });
   writeStored('profile', { roles: ['Аналитик'] });
   writeStored('models', { mode: 'keys', keys: [{ id: 'k1' }] });
@@ -28,17 +41,17 @@ beforeEach(() => {
 
 describe('makeBackup / readBackup', () => {
   it('writes a plain backup without service keys and api keys', async () => {
-    const text = await (await makeBackup()).text();
+    const text = await backupText();
     const parsed = JSON.parse(text);
     expect(parsed).toMatchObject({ app: 'callback', version: 1, db: { applications: [app] } });
-    expect(Object.keys(parsed.stores).sort()).toStrictEqual(['models', 'profile']);
+    expect(Object.keys(parsed.stores).toSorted()).toStrictEqual(['models', 'profile']);
     expect(parsed.stores.models).toStrictEqual({ mode: 'keys', keys: [] });
-    const r = await readBackup(text);
-    expect(r.ok && r.backup.stores.profile).toStrictEqual({ roles: ['Аналитик'] });
+    const backup = await restored(text);
+    expect(backup.stores.profile).toStrictEqual({ roles: ['Аналитик'] });
   });
 
   it('seals with a password, keeping api keys', async () => {
-    const text = await (await makeBackup('secret')).text();
+    const text = await backupText('secret');
     expect(text).not.toContain('Альфа');
     expect(JSON.parse(text).sealed).toStrictEqual({
       salt: expect.any(String),
@@ -47,14 +60,9 @@ describe('makeBackup / readBackup', () => {
     });
     await expect(readBackup(text)).resolves.toStrictEqual({ ok: false, reason: 'password' });
     await expect(readBackup(text, 'wrong')).resolves.toStrictEqual({ ok: false, reason: 'wrong' });
-    const r = await readBackup(text, 'secret');
-    expect(r.ok).toBe(true);
-    if (r.ok) {
-      expect(r.backup.stores.models).toStrictEqual({ mode: 'keys', keys: [{ id: 'k1' }] });
-      expect((r.backup.db as { applications: Application[] }).applications[0].company).toBe(
-        'Альфа',
-      );
-    }
+    const backup = await restored(text, 'secret');
+    expect(backup.stores.models).toStrictEqual({ mode: 'keys', keys: [{ id: 'k1' }] });
+    expect((backup.db as { applications: Application[] }).applications[0].company).toBe('Альфа');
   });
 
   it('rejects broken files', async () => {
@@ -75,15 +83,12 @@ describe('makeBackup / readBackup', () => {
 
 describe('applyBackup', () => {
   it('restores rows and stores, skipping service keys and empty values', async () => {
-    const r = await readBackup(await (await makeBackup()).text());
-    if (!r.ok) {
-      throw new Error('backup');
-    }
+    const backup = await restored(await backupText());
     replaceDb({ version: 3, applications: [], vacancies: [], resumes: [] });
     writeStored('profile', { roles: [] });
     applyBackup({
-      ...r.backup,
-      stores: { ...r.backup.stores, demo: { plan: 'pro' }, empty: null, theme2: 1 },
+      ...backup,
+      stores: { ...backup.stores, demo: { plan: 'pro' }, empty: null, theme2: 1 },
     });
     expect(db.applications).toStrictEqual([app]);
     expect(readStored('profile', null)).toStrictEqual({ roles: ['Аналитик'] });

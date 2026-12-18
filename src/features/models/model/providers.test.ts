@@ -3,13 +3,15 @@ import { complete, completeLocal, listModels, ProviderError } from './providers'
 import type { Call } from './providers';
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  Response.json(body, { status, headers: { 'content-type': 'application/json' } });
 const stream = (lines: string[]) =>
   new Response(
     new ReadableStream({
       start(c) {
         const enc = new TextEncoder();
-        lines.forEach((l) => c.enqueue(enc.encode(l)));
+        for (const l of lines) {
+          c.enqueue(enc.encode(l));
+        }
         c.close();
       },
     }),
@@ -17,14 +19,14 @@ const stream = (lines: string[]) =>
   );
 const mockFetch = (...answers: Array<Response | Error | DOMException>) => {
   const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
-  answers.forEach((a) =>
+  for (const a of answers) {
     fn.mockImplementationOnce(async () => {
       if (!(a instanceof Response)) {
         throw a;
       }
       return a;
-    }),
-  );
+    });
+  }
   vi.stubGlobal('fetch', fn);
   return fn;
 };
@@ -36,7 +38,7 @@ const call = (p: Partial<Call> = {}): Call => ({
   ...p,
 });
 const body = (fn: ReturnType<typeof mockFetch>, n = 0) =>
-  JSON.parse(String(fn.mock.calls[n][1]?.body));
+  JSON.parse(fn.mock.calls[n][1]?.body as string);
 const headers = (fn: ReturnType<typeof mockFetch>, n = 0) =>
   fn.mock.calls[n][1]?.headers as Record<string, string>;
 const failOf = async (p: Promise<unknown>) => {
@@ -46,6 +48,10 @@ const failOf = async (p: Promise<unknown>) => {
     return error as ProviderError;
   }
   throw new Error('no error');
+};
+const codeOf = async (p: Promise<unknown>) => {
+  const e = await failOf(p);
+  return e.code;
 };
 
 describe('listModels', () => {
@@ -107,11 +113,8 @@ describe('listModels', () => {
         ],
       }),
     );
-    expect((await listModels('openai', 'sk-test-0000')).map((m) => m.id)).toStrictEqual([
-      'o3',
-      'gpt-5',
-      'gpt-4o',
-    ]);
+    const models = await listModels('openai', 'sk-test-0000');
+    expect(models.map((m) => m.id)).toStrictEqual(['o3', 'gpt-5', 'gpt-4o']);
     expect(fn.mock.calls[0][0]).toBe('https://api.openai.com/v1/models');
     expect(headers(fn)).toMatchObject({ Authorization: 'Bearer sk-test-0000' });
   });
@@ -150,7 +153,7 @@ describe('http errors', () => {
 
   it('maps a failed fetch to network', async () => {
     mockFetch(new TypeError('Failed to fetch'));
-    expect((await failOf(listModels('openai', 'k'))).code).toBe('network');
+    await expect(codeOf(listModels('openai', 'k'))).resolves.toBe('network');
   });
 
   it('maps a timeout and an abort to timeout', async () => {
@@ -158,8 +161,8 @@ describe('http errors', () => {
       new DOMException('took too long', 'TimeoutError'),
       new DOMException('stopped', 'AbortError'),
     );
-    expect((await failOf(listModels('openai', 'k'))).code).toBe('timeout');
-    expect((await failOf(listModels('openai', 'k'))).code).toBe('timeout');
+    await expect(codeOf(listModels('openai', 'k'))).resolves.toBe('timeout');
+    await expect(codeOf(listModels('openai', 'k'))).resolves.toBe('timeout');
   });
 });
 
@@ -212,11 +215,13 @@ describe('complete', () => {
 
   it('fails the stream on an error event', async () => {
     mockFetch(stream(['data: {"type":"error","error":{"type":"overloaded_error"}}\n']));
-    expect((await failOf(complete('anthropic', 'k', call({ onText: () => {} })))).code).toBe(
+    await expect(codeOf(complete('anthropic', 'k', call({ onText: () => {} })))).resolves.toBe(
       'server',
     );
     mockFetch(stream(['data: {"error":{"message":"bad request"}}\n']));
-    expect((await failOf(complete('anthropic', 'k', call({ onText: () => {} })))).code).toBe('bad');
+    await expect(codeOf(complete('anthropic', 'k', call({ onText: () => {} })))).resolves.toBe(
+      'bad',
+    );
   });
 
   it('calls Google generateContent with the schema in the system text', async () => {
@@ -320,7 +325,7 @@ describe('completeLocal', () => {
 
   it('does not retry on other errors', async () => {
     const fn = mockFetch(new TypeError('Failed to fetch'));
-    expect((await failOf(completeLocal('http://localhost:11434', call()))).code).toBe('network');
+    await expect(codeOf(completeLocal('http://localhost:11434', call()))).resolves.toBe('network');
     expect(fn).toHaveBeenCalledOnce();
   });
 

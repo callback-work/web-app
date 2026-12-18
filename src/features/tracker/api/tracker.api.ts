@@ -21,6 +21,14 @@ const NEXT_AFTER: Partial<Record<AppStatus, NextKind>> = {
   interview: 'wait',
 };
 
+const nextFor = (status: AppStatus, otherwise: Application['next']): Application['next'] => {
+  if (status === 'rejected') {
+    return undefined;
+  }
+  const kind = NEXT_AFTER[status];
+  return kind ? { kind } : otherwise;
+};
+
 export interface MailStatus {
   company: string;
   from: string;
@@ -163,12 +171,7 @@ export const trackerApi = {
         }
         a.status = status;
         a.needsReview = false;
-        a.next =
-          status === 'rejected'
-            ? undefined
-            : NEXT_AFTER[status]
-              ? { kind: NEXT_AFTER[status]! }
-              : a.next;
+        a.next = nextFor(status, a.next);
         if (status === 'rejected') {
           a.archived = true;
         }
@@ -220,12 +223,7 @@ export const trackerApi = {
           a.status = it.status;
           a.needsReview = false;
           a.history.push({ status: it.status, at, source: 'extension' });
-          a.next =
-            it.status === 'rejected'
-              ? undefined
-              : NEXT_AFTER[it.status]
-                ? { kind: NEXT_AFTER[it.status]! }
-                : a.next;
+          a.next = nextFor(it.status, a.next);
           if (it.status === 'rejected') {
             a.archived = true;
           }
@@ -241,13 +239,16 @@ export const trackerApi = {
     mutate(
       () => {
         const a = find(id);
-        const last = a.history[a.history.length - 1];
+        const last = a.history.at(-1);
         if (last?.source !== 'mail' || a.history.length < 2) {
           throw new ApiError('invalid');
         }
         a.history.pop();
         dropFieldsOf(a, last.status);
-        a.status = a.history[a.history.length - 1].status;
+        const prev = a.history.at(-1);
+        if (prev) {
+          a.status = prev.status;
+        }
         if (last.status === 'rejected') {
           a.archived = false;
         }
@@ -263,7 +264,7 @@ export const trackerApi = {
     mutate(
       () => {
         const a = find(id);
-        const last = a.history[a.history.length - 1];
+        const last = a.history.at(-1);
         if (last?.source !== 'mail') {
           throw new ApiError('invalid');
         }
@@ -274,12 +275,7 @@ export const trackerApi = {
         a.status = status;
         a.needsReview = false;
         a.archived = status === 'rejected';
-        a.next =
-          status === 'rejected'
-            ? undefined
-            : NEXT_AFTER[status]
-              ? { kind: NEXT_AFTER[status]! }
-              : { kind: 'wait' };
+        a.next = nextFor(status, { kind: 'wait' });
         persist();
         return a;
       },
@@ -324,20 +320,18 @@ export const trackerApi = {
   closeSearch: async (note: string) =>
     mutate(() => {
       const open = db.applications.filter((a) => !a.archived);
-      open.forEach((a) => {
+      for (const a of open) {
         a.archived = true;
         a.archiveNote ??= note;
-      });
+      }
       persist();
       return open.map((a) => a.id);
     }),
   reopen: async (ids: string[]) =>
     mutate(() => {
-      db.applications
-        .filter((a) => ids.includes(a.id))
-        .forEach((a) => {
-          a.archived = false;
-        });
+      for (const a of db.applications.filter((x) => ids.includes(x.id))) {
+        a.archived = false;
+      }
       persist();
       return ids;
     }),

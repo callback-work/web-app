@@ -29,7 +29,7 @@ export function PayPage() {
         return;
       }
       setDemo({ plan: 'pro' });
-      void navigate({ to: '/settings/plan', search: { paid: true } as never });
+      void navigate({ to: '/settings/plan', search: { paid: true } });
     }, 1500);
   };
   const fmt = (v: string) =>
@@ -80,7 +80,7 @@ export function PayPage() {
             label={t('pay.exp')}
             placeholder={t('pay.expPh')}
             value={exp}
-            onChange={setExp}
+            onChange={(v) => setExp(v)}
             min={new Date().toISOString().slice(0, 10)}
           />
           <Field

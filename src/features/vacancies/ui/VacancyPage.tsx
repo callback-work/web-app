@@ -40,7 +40,7 @@ import { scoredKey, textOf } from '../api/vacancies.api';
 import { profileFit } from '../model/rank';
 import type { FitReason } from '../model/rank';
 import { useProfile } from '@/features/profile/model/store';
-import { placeLine } from './VacanciesPage';
+import { placeLine } from '../model/placeLine';
 import { Score } from './Score';
 
 export function VacancyPage() {
@@ -90,17 +90,18 @@ export function VacancyPage() {
   }
   const v = q.data;
   const noResume = resumes.isSuccess && resumes.data.length === 0;
-  const analyzing = !!v && (analyze.isPending || isAnalyzing(v.id));
+  const analyzing = v !== undefined && (analyze.isPending || isAnalyzing(v.id));
   const main = resumes.data?.find((r) => r.main) ?? resumes.data?.[0];
   const stale =
-    !!v &&
+    v !== undefined &&
     !v.quick &&
-    !!textOf(v) &&
-    !!v.scoredWith &&
-    !!main &&
+    Boolean(textOf(v)) &&
+    Boolean(v.scoredWith) &&
+    main !== undefined &&
     v.scoredWith !== scoredKey(main) &&
     !analyzing;
-  const recheck = !!v && !v.quick && !!textOf(v) && !noResume && ready && !analyzing && !stale;
+  const recheck =
+    v !== undefined && !v.quick && Boolean(textOf(v)) && !noResume && ready && !analyzing && !stale;
   const skip = (x: Vacancy) =>
     hide.mutate(
       { id: x.id, hidden: true },
@@ -178,7 +179,7 @@ export function VacancyPage() {
           {t('tags.closed')}
         </StatusLine>
       )}
-      {v?.quick && !!textOf(v) && !ready && <NoModelLine />}
+      {v?.quick && Boolean(textOf(v)) && !ready && <NoModelLine />}
       {stale && ready && (
         <StatusLine
           tone="info"
@@ -227,7 +228,7 @@ export function VacancyPage() {
                   }
                 />
               ) : (
-                <Verdict v={v} approx={!!v.quick} />
+                <Verdict v={v} approx={Boolean(v.quick)} />
               )
             ) : (
               <>
@@ -298,8 +299,8 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
   const critical = v.gaps.find((g) => g.critical);
   const inline = (s: string) =>
     /^[А-ЯЁA-Z][а-яёa-z]/.test(s) && !/^[A-Z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
-  const toClose = [...v.gaps]
-    .sort((x, y) => Number(!!y.critical) - Number(!!x.critical))
+  const toClose = v.gaps
+    .toSorted((x, y) => Number(Boolean(y.critical)) - Number(Boolean(x.critical)))
     .slice(0, 2)
     .map((g) => inline(g.text));
   const age = f.daysBetween(v.postedAt);
@@ -318,7 +319,7 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
   const level = misfit.includes('stop') || misfit.includes('employer') ? 'low' : verdict(v.score);
   const before = apps
     .filter((a) => a.company === v.company && a.id !== v.applicationId && a.vacancyId !== v.id)
-    .sort((x, y) => lastEvent(y).at.localeCompare(lastEvent(x).at));
+    .toSorted((x, y) => (lastEvent(y)?.at ?? '').localeCompare(lastEvent(x)?.at ?? ''));
   const last = before[0] && lastEvent(before[0]);
   const reasons: Array<{ key: string; text: string }> = [
     ...(level === 'mid' && toClose.length > 0
@@ -374,7 +375,8 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
   const scores = (useVacancies().data ?? [])
     .map((x) => x.score)
     .filter((x): x is number => typeof x === 'number');
-  const above = v.score == null ? 0 : scores.filter((x) => x > v.score!).length;
+  const { score } = v;
+  const above = score == null ? 0 : scores.filter((x) => x > score).length;
   const share =
     scores.length >= 4 && v.score != null
       ? Math.max(1, Math.ceil(((above + 1) / scores.length) * 100))
@@ -435,26 +437,24 @@ function Requirements({ v }: { v: Vacancy }) {
   };
   const icon = { have: 'check', partly: 'alert', missing: 'close', nice: 'alert' } as const;
   return (
-    <>
-      <ul className="clean-list">
-        {rows.map((r, i) => (
-          <li key={r.text} className="cb-req" data-last={i === rows.length - 1 || undefined}>
-            <TileIcon name={icon[r.state]} size="xs" color={tone[r.state]} />
-            <span className="cb-req-text">
-              <span data-text-style="body">{r.text}</span>
-              {v.evidence?.[r.text] && (
-                <span data-text-style="body-sm" className="muted">
-                  {v.evidence[r.text]}
-                </span>
-              )}
-            </span>
-            <span data-text-style="body-sm" className="muted">
-              {t(`detail.${r.state === 'nice' ? 'missing' : r.state}`)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul className="clean-list">
+      {rows.map((r, i) => (
+        <li key={r.text} className="cb-req" data-last={i === rows.length - 1 || undefined}>
+          <TileIcon name={icon[r.state]} size="xs" color={tone[r.state]} />
+          <span className="cb-req-text">
+            <span data-text-style="body">{r.text}</span>
+            {v.evidence?.[r.text] && (
+              <span data-text-style="body-sm" className="muted">
+                {v.evidence[r.text]}
+              </span>
+            )}
+          </span>
+          <span data-text-style="body-sm" className="muted">
+            {t(`detail.${r.state === 'nice' ? 'missing' : r.state}`)}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

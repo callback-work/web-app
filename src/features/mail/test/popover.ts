@@ -23,7 +23,7 @@ const toggle = (el: HTMLElement, open: boolean) => {
   );
 };
 
-const matches = Element.prototype.matches;
+const matches = Reflect.get(Element.prototype, 'matches');
 
 export function stubPopover() {
   vi.stubGlobal('ToggleEvent', Toggle);

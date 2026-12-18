@@ -8,7 +8,7 @@ import { settleExtension } from '@/features/extension/model/rpc';
 import { MailError, helper, mailErrorCode, mailErrorDetail, useHelper } from './helper';
 
 type Req = Record<string, unknown>;
-let reply: (m: Req) => unknown = () => ({ ok: true });
+let reply: (m: Req) => unknown;
 const sent: Req[] = [];
 
 function onMessage(e: MessageEvent) {
@@ -112,10 +112,11 @@ describe('helper calls', () => {
 
   it('unwraps a letter and the check count', async () => {
     markPresent('2.0.0', ['mail']);
-    reply = (m) =>
-      m.type === 'mailCheck'
-        ? { ok: true, letters: 3 }
-        : { ok: true, letter: { id: 'x1', subject: 'Hi' } };
+    const answers = {
+      mailCheck: { ok: true, letters: 3 },
+      mail: { ok: true, letter: { id: 'x1', subject: 'Hi' } },
+    };
+    reply = (m) => answers[m.type as keyof typeof answers];
     await expect(helper.get('a@b.example', 'x1')).resolves.toStrictEqual({
       id: 'x1',
       subject: 'Hi',
@@ -128,9 +129,10 @@ describe('helper calls', () => {
     window.removeEventListener('message', onMessage);
     vi.useFakeTimers();
     markPresent('2.0.0', ['mail']);
-    const p = helper.logout('a@b.example').catch((error: unknown) => error);
-    await vi.advanceTimersByTimeAsync(15_000);
-    await expect(p).resolves.toMatchObject({ code: 'timeout' });
+    await Promise.all([
+      expect(helper.logout('a@b.example')).rejects.toMatchObject({ code: 'timeout' }),
+      vi.advanceTimersByTimeAsync(15_000),
+    ]);
   });
 
   it('posts watch messages without waiting for an answer', async () => {

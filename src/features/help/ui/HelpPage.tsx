@@ -33,13 +33,14 @@ export function HelpPage() {
   const shown = needle
     ? items.filter((i) => `${i.q} ${i.s} ${i.a}`.toLowerCase().includes(needle))
     : items;
-  const setSupport = (v: boolean) =>
+  const setSupport = (v: boolean) => {
     void navigate({
       to: '/help',
-      search: { ...search, support: v || undefined } as never,
+      search: { ...search, support: v || undefined },
       replace: true,
       resetScroll: false,
     });
+  };
   return (
     <div className="stack-24">
       <PageHeader
@@ -84,7 +85,7 @@ export function HelpPage() {
         </Card>
       )}
       <SupportDialog
-        open={!!search.support}
+        open={Boolean(search.support)}
         onClose={() => setSupport(false)}
         question={shown.length === 0 ? q : ''}
       />

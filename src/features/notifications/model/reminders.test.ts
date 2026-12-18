@@ -33,8 +33,7 @@ describe('upcomingReminders', () => {
     const r = upcomingReminders(
       [app({ id: 'a', status: 'test_task', testTask: { due: iso(20, 18), brief: '' } })],
       P,
-      t,
-      time,
+      { t, time },
       NOW,
     );
     expect(r).toStrictEqual([
@@ -53,8 +52,7 @@ describe('upcomingReminders', () => {
     const r = upcomingReminders(
       [app({ id: 'a', status: 'offer', offer: { salary: 1, deadline: iso(20, 7) } })],
       P,
-      t,
-      time,
+      { t, time },
       NOW,
     );
     expect(r[0]).toMatchObject({
@@ -69,8 +67,7 @@ describe('upcomingReminders', () => {
       upcomingReminders(
         [app({ id: 'a', status: 'interview', interview: { at: iso(18, 23) } })],
         { ...P, from: '20:00' },
-        t,
-        time,
+        { t, time },
         NOW,
       ),
     ).toStrictEqual([]);
@@ -94,8 +91,7 @@ describe('upcomingReminders', () => {
         app({ id: 'c', status: 'offer', interview: { at: iso(18, 16) } }),
       ],
       P,
-      t,
-      time,
+      { t, time },
       NOW,
     );
     expect(r).toStrictEqual([
@@ -111,8 +107,7 @@ describe('upcomingReminders', () => {
     const r = upcomingReminders(
       [app({ id: 'a', history: [{ status: 'sent', at: iso(12, 12), source: 'manual' }] })],
       P,
-      t,
-      time,
+      { t, time },
       NOW,
     );
     expect(r).toStrictEqual([
@@ -133,8 +128,7 @@ describe('upcomingReminders', () => {
         }),
       ],
       P,
-      t,
-      time,
+      { t, time },
       NOW,
     );
     expect(later[0]).toMatchObject({ id: `a:silence:${iso(14, 12)}`, at: iso(21, 12) });
@@ -151,15 +145,15 @@ describe('upcomingReminders', () => {
       app({ id: 'n', ...base, next: { kind: 'test' } }),
       app({ id: 'x', ...base, archived: true }),
     ];
-    expect(upcomingReminders(apps, P, t, time, NOW)).toStrictEqual([]);
+    expect(upcomingReminders(apps, P, { t, time }, NOW)).toStrictEqual([]);
     expect(
-      upcomingReminders([app({ id: 'a', ...base })], { ...P, silence: false }, t, time, NOW),
+      upcomingReminders([app({ id: 'a', ...base })], { ...P, silence: false }, { t, time }, NOW),
     ).toStrictEqual([]);
   });
 
   it('skips deadline reminders when turned off and far ones', () => {
     const apps = [app({ id: 'a', status: 'test_task', testTask: { due: iso(20, 18), brief: '' } })];
-    expect(upcomingReminders(apps, { ...P, deadlines: false }, t, time, NOW)).toStrictEqual([]);
+    expect(upcomingReminders(apps, { ...P, deadlines: false }, { t, time }, NOW)).toStrictEqual([]);
     const far = [
       app({
         id: 'a',
@@ -167,12 +161,12 @@ describe('upcomingReminders', () => {
         testTask: { due: new Date(2027, 1, 1, 12).toISOString(), brief: '' },
       }),
     ];
-    expect(upcomingReminders(far, P, t, time, NOW)).toStrictEqual([]);
+    expect(upcomingReminders(far, P, { t, time }, NOW)).toStrictEqual([]);
   });
 
   it('adds the weekly summary on the next Friday evening', () => {
     const fri = at(18, 18);
-    expect(upcomingReminders([], { ...P, week: true }, t, time, NOW)).toStrictEqual([
+    expect(upcomingReminders([], { ...P, week: true }, { t, time }, NOW)).toStrictEqual([
       {
         id: `week:${fri.toISOString().slice(0, 10)}`,
         at: fri.toISOString(),
@@ -182,10 +176,10 @@ describe('upcomingReminders', () => {
         path: '/week',
       },
     ]);
-    expect(upcomingReminders([], { ...P, week: true }, t, time, at(18, 19))[0].at).toBe(
+    expect(upcomingReminders([], { ...P, week: true }, { t, time }, at(18, 19))[0].at).toBe(
       iso(25, 18),
     );
-    expect(upcomingReminders([], { ...P, week: true }, t, time, at(15, 10))[0].at).toBe(
+    expect(upcomingReminders([], { ...P, week: true }, { t, time }, at(15, 10))[0].at).toBe(
       iso(18, 18),
     );
   });
@@ -197,8 +191,7 @@ describe('upcomingReminders', () => {
         app({ id: 'b', status: 'interview', interview: { at: iso(18, 15) } }),
       ],
       { ...P, week: true },
-      t,
-      time,
+      { t, time },
       NOW,
     );
     expect(r.map((x) => x.id.split(':')[0])).toStrictEqual(['b', 'week', 'a']);

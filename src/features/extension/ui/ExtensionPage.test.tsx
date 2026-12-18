@@ -228,15 +228,13 @@ describe('ExtensionPage', () => {
 
   it('sends a real notification when allowed', async () => {
     const sent: unknown[] = [];
-    const Notice = Object.assign(
-      function Notice(this: unknown, title: string, opts: unknown) {
-        sent.push([title, opts]);
-      },
-      {
-        permission: 'default',
-        requestPermission: vi.fn(async () => 'granted'),
-      },
-    );
+    function notice(this: unknown, title: string, opts: unknown) {
+      sent.push([title, opts]);
+    }
+    const Notice = Object.assign(notice, {
+      permission: 'default',
+      requestPermission: vi.fn<() => Promise<NotificationPermission>>(async () => 'granted'),
+    });
     vi.stubGlobal('Notification', Notice);
     const { user } = await open('notify');
     expect(within(browser()).getByText('Приглашение на собеседование')).toBeInTheDocument();

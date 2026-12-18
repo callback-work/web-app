@@ -24,7 +24,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { copyText, openMail } from '../model/calendar';
 import { saveDebrief } from '../model/debrief';
 import { DebriefFields } from './DebriefFields';
-import type { DebriefDraft } from './DebriefFields';
+import type { DebriefDraft } from '../model/debrief';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 
 export function LetterDialog({
@@ -109,7 +109,7 @@ export function LetterDialog({
       <TextAreaField
         label={t('silence.body')}
         value={body}
-        onChange={setBody}
+        onChange={(v) => setBody(v)}
         rows={9}
         hint={t('silence.hint')}
       />
@@ -191,7 +191,7 @@ export function ChooseTimeDialog({
   const options = app.interview?.options ?? [];
   const [at, setAt] = useState(initial ?? options[0] ?? '');
   const name = (app.interview?.contact ?? app.contact ?? '').split(',')[0].trim();
-  const save = () =>
+  const onSave = () =>
     update.mutate(
       {
         id: app.id,
@@ -216,7 +216,7 @@ export function ChooseTimeDialog({
       open={open}
       onClose={onClose}
       title={t('choose.title')}
-      onSend={save}
+      onSend={onSave}
       draft={t(name ? 'choose.draft' : 'choose.draftNoName', {
         name,
         title: app.title,
@@ -226,7 +226,7 @@ export function ChooseTimeDialog({
       <RadioRows<string>
         label={t('choose.label')}
         value={at}
-        onChange={setAt}
+        onChange={(v) => setAt(v)}
         items={options.map((o) => ({ value: o, title: f.cap(f.dayTime(o)) }))}
       />
     </LetterDialog>
@@ -279,7 +279,7 @@ export function InvitedDialog({
   const [link, setLink] = useState(app.interview?.link ?? '');
   const [note, setNote] = useState('');
   const [tried, setTried] = useState(false);
-  const save = () => {
+  const onSave = () => {
     setTried(true);
     if (!date) {
       return;
@@ -320,7 +320,7 @@ export function InvitedDialog({
           <Button kind="ghost" size="md" onClick={onClose}>
             {t('common:cancel')}
           </Button>
-          <Button size="md" onClick={save} loading={update.isPending || change.isPending}>
+          <Button size="md" onClick={onSave} loading={update.isPending || change.isPending}>
             {t('common:save')}
           </Button>
         </>
@@ -330,14 +330,14 @@ export function InvitedDialog({
         <DateInput
           label={t('invited.date')}
           value={date}
-          onChange={setDate}
+          onChange={(v) => setDate(v)}
           min={new Date().toISOString().slice(0, 10)}
           hint={tried && !date ? t('invited.dateRequired') : undefined}
         />
         <TimeInput
           label={t('invited.time')}
           value={time}
-          onChange={setTime}
+          onChange={(v) => setTime(v)}
           hint={t('invited.timeHint')}
         />
       </div>
@@ -352,7 +352,7 @@ export function InvitedDialog({
       <TextAreaField
         label={t('invited.note')}
         value={note}
-        onChange={setNote}
+        onChange={(v) => setNote(v)}
         rows={3}
         placeholder={t('invited.notePh')}
       />
@@ -394,7 +394,10 @@ export function HowItWentDialog({
             disabled={!d.how}
             loading={update.isPending}
             onClick={() => {
-              const how = d.how!;
+              const { how } = d;
+              if (!how) {
+                return;
+              }
               const line = `${app.interview?.at ? `${f.day(app.interview.at)} · ` : ''}${t(`after.${how}`)}${d.asked.length > 0 ? `: ${d.asked.join(', ')}` : ''}`;
               saveDebrief({
                 appId: app.id,
@@ -416,11 +419,12 @@ export function HowItWentDialog({
                     toast(t('after.saved'), {
                       action: {
                         label: t('after.full'),
-                        onClick: () =>
+                        onClick: () => {
                           void navigate({
                             to: `/prep/${app.id}`,
-                            search: { tab: 'after' } as never,
-                          }),
+                            search: { tab: 'after' },
+                          });
+                        },
                       },
                     });
                     onClose();
@@ -434,7 +438,7 @@ export function HowItWentDialog({
         </>
       }
     >
-      <DebriefFields value={d} onChange={setD} v={v} />
+      <DebriefFields value={d} onChange={(v) => setD(v)} v={v} />
     </Modal>
   );
 }

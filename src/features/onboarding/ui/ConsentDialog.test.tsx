@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/app/i18n';
-import { useConsentGate } from './ConsentDialog';
+import { useConsentGate } from './useConsentGate';
 import { ExtensionTip } from './ExtensionTip';
 import { SampleBar } from './SampleBar';
 import { onboardingStore } from '../model/store';
@@ -12,7 +12,9 @@ function Gated({ run }: { run: () => void }) {
   const { gate, dialog } = useConsentGate();
   return (
     <>
-      <button onClick={() => gate(run)}>Действие</button>
+      <button type="button" onClick={() => gate(run)}>
+        Действие
+      </button>
       {dialog}
     </>
   );
@@ -21,7 +23,7 @@ function Gated({ run }: { run: () => void }) {
 describe('useConsentGate', () => {
   it('runs the action only after consent and then without asking', async () => {
     onboardingStore.set({ consent: false, extTip: 'show' });
-    const run = vi.fn();
+    const run = vi.fn<() => void>();
     render(<Gated run={run} />);
     await userEvent.click(screen.getByRole('button', { name: 'Действие' }));
     const dialog = await screen.findByRole('dialog', { name: 'Перед началом' });
@@ -40,7 +42,7 @@ describe('useConsentGate', () => {
 
   it('drops the action when the dialog is dismissed', async () => {
     onboardingStore.set({ consent: false, extTip: 'show' });
-    const run = vi.fn();
+    const run = vi.fn<() => void>();
     render(<Gated run={run} />);
     await userEvent.click(screen.getByRole('button', { name: 'Действие' }));
     await userEvent.click(

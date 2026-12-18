@@ -143,10 +143,20 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const items = needle
     ? all.filter((i) => `${i.label} ${i.sub ?? ''}`.toLowerCase().includes(needle))
     : all.filter((i) => i.group !== 'vacancies' && i.group !== 'companies').slice(0, 12);
-  useEffect(() => setActive(0), [q]);
-  useEffect(() => {
+  const [activeFor, setActiveFor] = useState(q);
+  if (activeFor !== q) {
+    setActiveFor(q);
+    setActive(0);
+  }
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setQ('');
+    }
+  }
+  useEffect(() => {
+    if (open) {
       requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open]);
@@ -157,7 +167,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       return;
     }
     onClose();
-    void navigate({ to: i.to, search: i.search as never });
+    void navigate({ to: i.to, search: i.search });
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') {

@@ -1,5 +1,6 @@
 export { vacanciesI18n } from './constants/i18n';
-export { VacanciesPage, placeLine } from './ui/VacanciesPage';
+export { VacanciesPage } from './ui/VacanciesPage';
+export { placeLine } from './model/placeLine';
 export { VacancyPage } from './ui/VacancyPage';
 export { CompetitionCard } from './ui/CompetitionCard';
 export { AddVacancyDialog } from './ui/AddVacancyDialog';

@@ -2,18 +2,20 @@ import { useSyncExternalStore } from 'react';
 import { onStoredChange, readStored, writeStored } from './storage';
 
 export interface Store<T> {
-  get(): T;
-  set(next: T | ((prev: T) => T)): void;
-  subscribe(listener: () => void): () => void;
+  get: () => T;
+  set: (next: T | ((prev: T) => T)) => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 export function createStore<T>(initial: T, persistKey?: string): Store<T> {
   let state = persistKey ? { ...initial, ...readStored<Partial<T>>(persistKey, {}) } : initial;
   const listeners = new Set<() => void>();
   if (persistKey) {
-    onStoredChange<Partial<T>>(persistKey, (v) => {
-      state = { ...initial, ...v };
-      listeners.forEach((l) => l());
+    onStoredChange(persistKey, (v) => {
+      state = { ...initial, ...(v as Partial<T> | undefined) };
+      for (const l of listeners) {
+        l();
+      }
     });
   }
   return {
@@ -23,7 +25,9 @@ export function createStore<T>(initial: T, persistKey?: string): Store<T> {
       if (persistKey) {
         writeStored(persistKey, state);
       }
-      listeners.forEach((l) => l());
+      for (const l of listeners) {
+        l();
+      }
     },
     subscribe(listener) {
       listeners.add(listener);

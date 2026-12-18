@@ -6,9 +6,9 @@ export interface DocBlock {
 const enc = new TextEncoder();
 const CRC = (() => {
   const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
+  for (let n = 0; n < 256; n += 1) {
     let c = n;
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < 8; k += 1) {
       c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
     }
     t[n] = c >>> 0;

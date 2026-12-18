@@ -14,9 +14,9 @@ export function useNavigator(apps: Application[], vacancies: Vacancy[], pace: Pa
   const { facts } = useFacts();
   const exp = useExperiment();
   const tally = useAdviceTally();
-  const diag = diagnose(apps, vacancies, debriefs, (s) => factsFor(facts, s).length > 0).filter(
-    (d) => d.kind !== exp?.diag,
-  );
+  const diag = diagnose(apps, vacancies, debriefs, {
+    backed: (s) => factsFor(facts, s).length > 0,
+  }).filter((d) => d.kind !== exp?.diag);
   const base = advise(apps, vacancies, pace);
   if (base[0]?.kind === 'overload') {
     return base;

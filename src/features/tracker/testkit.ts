@@ -11,7 +11,9 @@ export const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toIS
 export const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 
 export async function resetData() {
-  toastQueue.toasts.forEach((t) => toastQueue.close(t.key));
+  for (const t of toastQueue.toasts) {
+    toastQueue.close(t.key);
+  }
   await clearStored();
   globalThis.indexedDB = new IDBFactory();
 }
@@ -19,7 +21,9 @@ export async function resetData() {
 export async function openAt(path: string) {
   const r = await renderApp(path);
   const pathname = path.split('?')[0];
-  await new Promise((ok) => setTimeout(ok, 0));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
   await waitFor(() => expect(r.router.state.location.pathname).toBe(pathname));
   return r;
 }
@@ -29,7 +33,7 @@ export async function goTo(
   to: string,
   search?: Record<string, unknown>,
 ) {
-  await router.navigate({ to, search: search as never });
+  await router.navigate({ to, search });
   await waitFor(() => expect(router.state.location.pathname).toBe(to));
 }
 
@@ -42,15 +46,18 @@ export async function seedApps(apps: Array<NewApplication & { patch?: Partial<Ap
   return out;
 }
 
-export const menuItem = (menu: string, item: string) =>
-  within(
-    document.getElementById(
-      screen.getByRole('button', { name: menu }).getAttribute('aria-controls')!,
-    )!,
-  ).getByText(item);
+export const menuItem = (menu: string, item: string) => {
+  const id = screen.getByRole('button', { name: menu }).getAttribute('aria-controls');
+  const list = document.getElementById(id ?? '');
+  if (!list) {
+    throw new Error(`No menu for ${menu}`);
+  }
+  return within(list).getByText(item);
+};
 
 export async function toastAction(text: string, action: string) {
-  const el = (await screen.findByText(text)).closest('.cb-toast') as HTMLElement;
+  const found = await screen.findByText(text);
+  const el = found.closest('.cb-toast') as HTMLElement;
   return within(el).getByText(action);
 }
 

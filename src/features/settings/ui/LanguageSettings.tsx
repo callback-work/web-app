@@ -13,7 +13,7 @@ export function LanguageSettings() {
         <SelectField<Locale>
           label={t('language.label')}
           value={i18n.language as Locale}
-          onChange={setLocale}
+          onChange={(l) => setLocale(l)}
           options={[
             { value: 'ru', label: t('language.ru') },
             { value: 'en', label: t('language.en') },

@@ -48,6 +48,60 @@ import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon } from '@vega-ui/icons'
 import { Icon, Spinner } from './primitives';
 import type { ControlSize } from './primitives';
 import type { IconName } from './icons';
+import {
+  CalendarContent,
+  CalendarDays,
+  CalendarDaysScroller,
+  CalendarHeader,
+  CalendarHeading,
+  CalendarMonthLabel,
+  CalendarMonths,
+  CalendarNextButton,
+  CalendarPrevButton,
+  CalendarViewButton,
+  CalendarWeekday,
+  CalendarWeekdays,
+  CalendarYearLabel,
+  CalendarYears,
+  CalendarYearsScroller,
+  DateField,
+  DateFieldCalendar,
+  DateFieldInput,
+  DateFieldTrigger,
+  DayPickerCell,
+  DayPickerScrollerContent,
+  DayPickerScrollerLayout,
+  MonthPickerCell,
+  MonthPickerLayout,
+  YearPickerCell,
+  YearPickerScrollerContent,
+  YearPickerScrollerLayout,
+  MonthFieldCalendar,
+  MonthFieldTrigger,
+  Popover as VPopover,
+  PopoverContent as VPopoverContent,
+  PopoverTrigger as VPopoverTrigger,
+  MonthField,
+  MonthFieldInput,
+  NumberField,
+  NumberFieldInput,
+  PasswordField,
+  PasswordFieldHiddenIcon,
+  PasswordFieldInput,
+  PasswordFieldShownIcon,
+  PasswordFieldToggle,
+  PinField,
+  PinFieldInput,
+  PinFieldSlot,
+  TimeField,
+  TimeFieldColumn,
+  TimeFieldInput,
+  TimeFieldOption,
+  TimeFieldTrigger,
+  WheelPicker,
+  WheelPickerFace,
+} from '@vega-ui/react';
+import { useTranslation } from 'react-i18next';
 
 interface FieldBase {
   label?: ReactNode;
@@ -250,23 +304,23 @@ export function ComboField({
   const { t } = useTranslation('common');
   const ref = useRef<HTMLInputElement>(null);
   const parts = multi ? value.split(',') : [value];
-  const query = parts[parts.length - 1].trim().toLowerCase();
+  const query = (parts.at(-1) ?? '').trim().toLowerCase();
   const taken = new Set(parts.slice(0, -1).map((x) => x.trim().toLowerCase()));
   const shown = [...new Set(options)]
     .filter((o) => {
       const l = o.toLowerCase();
       return l !== query && !taken.has(l) && (!query || l.includes(query));
     })
-    .sort(
+    .toSorted(
       (a, b) =>
         Number(b.toLowerCase().startsWith(query)) - Number(a.toLowerCase().startsWith(query)),
     )
     .slice(0, limit);
-  const own = multi || !!onPick;
+  const own = multi || Boolean(onPick);
   useEffect(() => {
     const el = ref.current;
     if (!el || !own) {
-      return;
+      return () => {};
     }
     const keep = (e: InputEvent) => {
       if (e.inputType === 'insertReplacementText') {
@@ -276,7 +330,7 @@ export function ComboField({
     el.addEventListener('beforeinput', keep);
     return () => el.removeEventListener('beforeinput', keep);
   }, [own]);
-  const pick = (v: string | null) => {
+  const onChosen = (v: string | null) => {
     if (v == null) {
       return;
     }
@@ -301,7 +355,7 @@ export function ComboField({
           {label}
         </Label>
       )}
-      <Combobox<string> size="md" value={null} onChangeValue={pick}>
+      <Combobox<string> size="md" value={null} onChangeValue={onChosen}>
         <TextField size="md" className="cb-input">
           <ComboboxInput
             ref={ref}
@@ -733,61 +787,6 @@ export function CheckRows<V extends string>({
     </fieldset>
   );
 }
-
-import {
-  CalendarContent,
-  CalendarDays,
-  CalendarDaysScroller,
-  CalendarHeader,
-  CalendarHeading,
-  CalendarMonthLabel,
-  CalendarMonths,
-  CalendarNextButton,
-  CalendarPrevButton,
-  CalendarViewButton,
-  CalendarWeekday,
-  CalendarWeekdays,
-  CalendarYearLabel,
-  CalendarYears,
-  CalendarYearsScroller,
-  DateField,
-  DateFieldCalendar,
-  DateFieldInput,
-  DateFieldTrigger,
-  DayPickerCell,
-  DayPickerScrollerContent,
-  DayPickerScrollerLayout,
-  MonthPickerCell,
-  MonthPickerLayout,
-  YearPickerCell,
-  YearPickerScrollerContent,
-  YearPickerScrollerLayout,
-  MonthFieldCalendar,
-  MonthFieldTrigger,
-  Popover as VPopover,
-  PopoverContent as VPopoverContent,
-  PopoverTrigger as VPopoverTrigger,
-  MonthField,
-  MonthFieldInput,
-  NumberField,
-  NumberFieldInput,
-  PasswordField,
-  PasswordFieldHiddenIcon,
-  PasswordFieldInput,
-  PasswordFieldShownIcon,
-  PasswordFieldToggle,
-  PinField,
-  PinFieldInput,
-  PinFieldSlot,
-  TimeField,
-  TimeFieldColumn,
-  TimeFieldInput,
-  TimeFieldOption,
-  TimeFieldTrigger,
-  WheelPicker,
-  WheelPickerFace,
-} from '@vega-ui/react';
-import { useTranslation } from 'react-i18next';
 
 export function DateInput({
   label,

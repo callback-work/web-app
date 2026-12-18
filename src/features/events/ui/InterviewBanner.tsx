@@ -24,21 +24,23 @@ export function InterviewBanner({ app, onReply }: { app: Application; onReply?: 
   const { t } = useT('events');
   const f = useFormat();
   const iv = app.interview;
-  const choosing = app.next?.kind === 'choose_time' && iv?.options?.length;
+  const options = app.next?.kind === 'choose_time' ? iv?.options : undefined;
+  const choosing = Boolean(options?.length);
   const contact = iv?.contact ?? app.contact;
   const where = iv?.link
     ? t('banner.where', { service: service(iv.link) })
     : contact
       ? t('banner.linkInMail', { contact })
       : t('banner.noLink');
-  const today = !!iv?.at && new Date(iv.at).toDateString() === new Date().toDateString();
-  const addToCalendar = () => {
+  const today = iv?.at ? new Date(iv.at).toDateString() === new Date().toDateString() : false;
+  const onAddToCalendar = () => {
     if (!iv?.at) {
       return;
     }
+    const { at } = iv;
     const ok = downloadIcs({
       title: t('banner.title', { company: app.company }),
-      start: iv.at,
+      start: at,
       url: iv.link,
       description: app.title,
     });
@@ -49,7 +51,9 @@ export function InterviewBanner({ app, onReply }: { app: Application; onReply?: 
         tone: 'error',
         action: {
           label: t('banner.copyDate'),
-          onClick: () => void copyText(`${f.dayTime(iv.at!)} ${iv.link ?? ''}`),
+          onClick: () => {
+            void copyText(`${f.dayTime(at)} ${iv.link ?? ''}`);
+          },
         },
       });
     }
@@ -71,7 +75,7 @@ export function InterviewBanner({ app, onReply }: { app: Application; onReply?: 
         </h2>
         <div data-text-style="body">
           {choosing
-            ? t('banner.chooseWhen', { options: f.list(iv!.options!.map((o) => f.dayTime(o))) })
+            ? t('banner.chooseWhen', { options: f.list((options ?? []).map((o) => f.dayTime(o))) })
             : iv?.at
               ? f.cap(f.dayTime(iv.at))
               : ''}
@@ -92,7 +96,7 @@ export function InterviewBanner({ app, onReply }: { app: Application; onReply?: 
                 {t('banner.join')}
               </Button>
             ) : (
-              <Button size="md" icon="calendar" onClick={addToCalendar}>
+              <Button size="md" icon="calendar" onClick={onAddToCalendar}>
                 {t('banner.addCalendar')}
               </Button>
             )}

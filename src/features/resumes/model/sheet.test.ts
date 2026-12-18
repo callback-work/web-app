@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Resume } from '@/shared/model/types';
 import { sheetOf, sheetText, toDocBlocks } from './sheet';
-import type { SheetLabels } from './sheet';
+import type { SheetBlock, SheetLabels } from './sheet';
 import { educationLine, educationsOf } from './education';
 
 const L: SheetLabels = {
@@ -61,6 +61,13 @@ const R: Resume = {
   doubts: [],
 };
 
+const markOf = (text: string): Pick<SheetBlock, 'mark' | 'id'> | undefined =>
+  text === 'Собирал отчёты'
+    ? { mark: 'edit', id: 'e1' }
+    : text === 'SQL, Python'
+      ? { mark: 'todo' }
+      : undefined;
+
 describe('sheetOf', () => {
   it('lays out a full resume', () => {
     expect(sheetOf(R, L)).toStrictEqual([
@@ -112,13 +119,7 @@ describe('sheetOf', () => {
   });
 
   it('marks blocks by their text, and skills by the comma list', () => {
-    const marked = sheetOf(R, L, (text) =>
-      text === 'Собирал отчёты'
-        ? { mark: 'edit', id: 'e1' }
-        : text === 'SQL, Python'
-          ? { mark: 'todo' }
-          : undefined,
-    );
+    const marked = sheetOf(R, L, markOf);
     expect(marked.find((b) => b.text === 'Собирал отчёты')).toMatchObject({
       mark: 'edit',
       id: 'e1',

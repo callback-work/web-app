@@ -18,7 +18,7 @@ describe('onboarding store', () => {
   });
 
   it('gives consent and asks for persistent storage', async () => {
-    const persist = vi.fn(async () => Promise.resolve(true));
+    const persist = vi.fn<() => Promise<boolean>>(async () => true);
     Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true });
     const { giveConsent, useOnboarding } = await load();
     const { result } = renderHook(() => useOnboarding((s) => s.consent));

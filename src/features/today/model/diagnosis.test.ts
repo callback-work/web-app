@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { AppStatus, Application, Vacancy } from '@/shared/model/types';
 import type { Debrief } from '@/features/events/model/debrief';
 import { called, diagnose, interviewed, mature, seen } from './diagnosis';
+import { partial } from '@/test/partial';
 
 const DAY = 86_400_000;
 const NOW = new Date('2026-12-18T12:00:00.000Z').getTime();
@@ -13,7 +14,7 @@ const app = (id: string, path: AppStatus[], p: Partial<Application> = {}): Appli
   title: 't',
   city: '',
   source: 'hh',
-  status: path[path.length - 1],
+  status: path.at(-1)!,
   archived: false,
   history: path.map((status, i) => ({ status, at: ago(10 - i), source: 'manual' as const })),
   ...p,
@@ -57,34 +58,37 @@ describe('reach helpers', () => {
 
 describe('diagnose', () => {
   it('finds nothing with little data', () => {
-    expect(diagnose(many(5, ['sent'], 'a'), [], [], none, NOW)).toStrictEqual([]);
+    expect(diagnose(many(5, ['sent'], 'a'), [], [], { backed: none, now: NOW })).toStrictEqual([]);
   });
 
   it('finds unseen resumes', () => {
     const apps = [...many(6, ['sent'], 'a'), app('seen', ['sent', 'viewed'])];
-    expect(diagnose(apps, [], [], none, NOW)).toStrictEqual([{ kind: 'unseen', n: 1, of: 7 }]);
+    expect(diagnose(apps, [], [], { backed: none, now: NOW })).toStrictEqual([
+      { kind: 'unseen', n: 1, of: 7 },
+    ]);
   });
 
   it('finds views without invitations', () => {
     const apps = [...many(5, ['sent', 'viewed'], 'v'), app('x', ['sent'])];
-    expect(diagnose(apps, [], [], none, NOW)).toStrictEqual([{ kind: 'noInvite', n: 0, of: 5 }]);
+    expect(diagnose(apps, [], [], { backed: none, now: NOW })).toStrictEqual([
+      { kind: 'noInvite', n: 0, of: 5 },
+    ]);
     expect(
-      diagnose(
-        [...many(4, ['sent', 'viewed'], 'v'), app('i', ['sent', 'invited'])],
-        [],
-        [],
-        none,
-        NOW,
-      ),
+      diagnose([...many(4, ['sent', 'viewed'], 'v'), app('i', ['sent', 'invited'])], [], [], {
+        backed: none,
+        now: NOW,
+      }),
     ).toStrictEqual([]);
   });
 
   it('finds rejections after interviews unless there is an offer', () => {
     const lost = many(2, ['sent', 'interview', 'rejected'], 'l');
-    expect(diagnose([...lost, app('i', ['sent', 'interview'])], [], [], none, NOW)).toStrictEqual([
-      { kind: 'afterInterview', n: 2, of: 3 },
-    ]);
-    expect(diagnose([...lost, app('o', ['sent', 'offer'])], [], [], none, NOW)).toStrictEqual([]);
+    expect(
+      diagnose([...lost, app('i', ['sent', 'interview'])], [], [], { backed: none, now: NOW }),
+    ).toStrictEqual([{ kind: 'afterInterview', n: 2, of: 3 }]);
+    expect(
+      diagnose([...lost, app('o', ['sent', 'offer'])], [], [], { backed: none, now: NOW }),
+    ).toStrictEqual([]);
   });
 
   it('finds a repeated gap across vacancies and debriefs unless backed', () => {
@@ -95,7 +99,7 @@ describe('diagnose', () => {
       app('s', ['saved'], { vacancyId: 'v1' }),
     ];
     const debriefs = [
-      {
+      partial<Debrief>({
         appId: 'a',
         company: 'a',
         at: '',
@@ -103,12 +107,14 @@ describe('diagnose', () => {
         asked: '',
         stuck: 'SQL\nКейсы',
         next: '',
-      } as Debrief,
+      }),
     ];
-    expect(diagnose(apps, vs, debriefs, none, NOW)).toStrictEqual([
+    expect(diagnose(apps, vs, debriefs, { backed: none, now: NOW })).toStrictEqual([
       { kind: 'gap', n: 3, of: 2, skill: 'SQL' },
     ]);
-    expect(diagnose(apps, vs, debriefs, (s) => s === 'SQL', NOW)).toStrictEqual([]);
-    expect(diagnose(apps, vs, [], none, NOW)).toStrictEqual([]);
+    expect(diagnose(apps, vs, debriefs, { backed: (s) => s === 'SQL', now: NOW })).toStrictEqual(
+      [],
+    );
+    expect(diagnose(apps, vs, [], { backed: none, now: NOW })).toStrictEqual([]);
   });
 });

@@ -46,25 +46,35 @@ export const isFact = (text: string) => (text.match(/\p{L}{2,}/gu) ?? []).length
 
 export function collectFacts(
   r: Resume | undefined,
-  sessions: Record<string, Session>,
-  vacancies: Vacancy[],
-  debriefs: Debrief[],
-  own: Fact[],
-  known: string[],
+  {
+    sessions,
+    vacancies,
+    debriefs,
+    own,
+    known,
+  }: {
+    sessions: Record<string, Session>;
+    vacancies: Vacancy[];
+    debriefs: Debrief[];
+    own: Fact[];
+    known: string[];
+  },
 ): Fact[] {
   const out: Fact[] = [...own];
-  r?.experience.forEach((x, i) =>
-    x.bullets.forEach((b, j) =>
-      out.push({
-        id: `r-${i}-${j}`,
-        text: b,
-        source: 'resume',
-        origin: `${x.role}, ${x.company}`,
-        at: r.updatedAt,
-        skills: skillsIn(b, known),
-      }),
-    ),
-  );
+  if (r) {
+    for (const [i, x] of r.experience.entries()) {
+      for (const [j, b] of x.bullets.entries()) {
+        out.push({
+          id: `r-${i}-${j}`,
+          text: b,
+          source: 'resume',
+          origin: `${x.role}, ${x.company}`,
+          at: r.updatedAt,
+          skills: skillsIn(b, known),
+        });
+      }
+    }
+  }
   for (const s of Object.values(sessions)) {
     const v = vacancies.find((x) => x.id === s.vacancyId);
     for (const [gap, ans] of Object.entries(s.answers)) {
@@ -82,7 +92,7 @@ export function collectFacts(
     }
   }
   for (const d of debriefs) {
-    lines(d.asked).forEach((q, i) =>
+    for (const [i, q] of lines(d.asked).entries()) {
       out.push({
         id: `d-${d.appId}-${i}`,
         text: q,
@@ -90,8 +100,8 @@ export function collectFacts(
         origin: d.company,
         at: d.at,
         skills: skillsIn(q, known),
-      }),
-    );
+      });
+    }
   }
   return out.filter((f) => isFact(f.text));
 }

@@ -36,14 +36,15 @@ export function TrackerPage() {
   const tab: TrackerTab = search.tab === 'archive' ? 'archive' : 'active';
   const [q, setQ] = useState('');
   const [statusFor, setStatusFor] = useState<Application | null>(null);
-  const addOpen = !!search.add;
-  const setAdd = (v: boolean) =>
+  const addOpen = Boolean(search.add);
+  const setAdd = (v: boolean) => {
     void navigate({
       to: '/tracker',
-      search: { ...search, add: v || undefined } as never,
+      search: { ...search, add: v || undefined },
       replace: true,
       resetScroll: false,
     });
+  };
   const mail = useMail((s) => s.status);
   const pro = useIsPro();
   const apps = useApplications();
@@ -60,13 +61,13 @@ export function TrackerPage() {
       />
       <Tabs<TrackerTab>
         value={tab}
-        onChange={(v) =>
+        onChange={(v) => {
           void navigate({
             to: '/tracker',
-            search: { tab: v === 'archive' ? 'archive' : undefined } as never,
+            search: { tab: v === 'archive' ? 'archive' : undefined },
             resetScroll: false,
-          })
-        }
+          });
+        }}
       >
         <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
           <TabList<TrackerTab>
@@ -135,7 +136,12 @@ export function TrackerPage() {
             }
           >
             {(data) => (
-              <ActiveGroups apps={data} q={q} onReset={() => setQ('')} onStatus={setStatusFor} />
+              <ActiveGroups
+                apps={data}
+                q={q}
+                onReset={() => setQ('')}
+                onStatus={(next) => setStatusFor(next)}
+              />
             )}
           </QueryView>
         </TabPanel>

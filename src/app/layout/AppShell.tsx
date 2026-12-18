@@ -19,12 +19,12 @@ export function AppShell() {
   const phone = usePhone();
   const search = useSearch({ strict: false }) as { palette?: boolean };
   const navigate = useNavigate();
-  const [paletteState, setPalette] = useState(false);
-  const palette = paletteState || !!search.palette;
-  const closePalette = () => {
-    setPalette(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const palette = paletteOpen || Boolean(search.palette);
+  const onClosePalette = () => {
+    setPaletteOpen(false);
     if (search.palette) {
-      void navigate({ to: '.', search: {} as never, replace: true, resetScroll: false });
+      void navigate({ to: '.', search: {}, replace: true, resetScroll: false });
     }
   };
   const attention = useAttentionCount();
@@ -35,7 +35,7 @@ export function AppShell() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setPalette((v) => !v);
+        setPaletteOpen((v) => !v);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -56,8 +56,8 @@ export function AppShell() {
           {t('skip')}
         </a>
       </ButtonBase>
-      {!phone && <Sidebar badges={badges} onSearch={() => setPalette(true)} />}
-      {phone && <TopBar onSearch={() => setPalette(true)} />}
+      {!phone && <Sidebar badges={badges} onSearch={() => setPaletteOpen(true)} />}
+      {phone && <TopBar onSearch={() => setPaletteOpen(true)} />}
       <main id="content" tabIndex={-1} className="cb-main">
         <div className="cb-main-inner">
           <SampleBar />
@@ -65,8 +65,8 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
-      {phone && <BottomDock badges={badges} onSearch={() => setPalette(true)} />}
-      <CommandPalette open={palette} onClose={closePalette} />
+      {phone && <BottomDock badges={badges} onSearch={() => setPaletteOpen(true)} />}
+      <CommandPalette open={palette} onClose={onClosePalette} />
       {import.meta.env.DEV && !phone && <DemoPanel />}
     </div>
   );

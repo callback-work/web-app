@@ -3,8 +3,9 @@ import { db } from '@/shared/api/db';
 import type { Resume, Vacancy } from '@/shared/model/types';
 import { ask } from '@/features/models/model/llm';
 import { sameUrl, scoredKey, textOf, vacanciesApi } from './vacancies.api';
+import { partial } from '@/test/partial';
 
-vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
+vi.mock(import('@/features/models/model/llm'), () => ({ ask: vi.fn<typeof ask<any>>() }));
 const askMock = vi.mocked(ask);
 const reply = (data: unknown) =>
   askMock.mockResolvedValueOnce({ data, model: 'm', ref: 'local:m', local: true });
@@ -64,11 +65,11 @@ describe('scoredKey', () => {
 
 describe('textOf and sameUrl', () => {
   it('builds text from known requirements when there is no vacancy text', () => {
-    const v = {
+    const v = partial<Vacancy>({
       requirements: ['SQL'],
       matched: ['SQL', 'Excel'],
       gaps: [{ text: 'Python' }],
-    } as Vacancy;
+    });
     expect(textOf(v)).toBe('Требования:\nSQL\nExcel\nPython');
     expect(textOf({ ...v, text: 'полный текст' })).toBe('полный текст');
     expect(textOf({ requirements: [], matched: [], gaps: [] } as unknown as Vacancy)).toBe('');
@@ -117,11 +118,11 @@ describe('vacanciesApi.add', () => {
     await expect(codeOf(vacanciesApi.add('https://hh.ru/vacancy/123'))).resolves.toBe('noText');
     await expect(codeOf(vacanciesApi.add('привет, как дела'))).resolves.toBe('notVacancy');
     const v = await vacanciesApi.add(TEXT);
-    const dup = await vacanciesApi.add(TEXT).catch((error) => error);
+    const dup = await vacanciesApi.add(TEXT).catch((error: unknown) => error);
     expect(dup).toMatchObject({ message: 'duplicate', id: v.id });
     db.vacancies[0].url = 'https://hh.ru/vacancy/123';
     await expect(
-      vacanciesApi.add('hh.ru/vacancy/123').catch((error) => error),
+      vacanciesApi.add('hh.ru/vacancy/123').catch((error: unknown) => error),
     ).resolves.toMatchObject({
       message: 'duplicate',
       id: v.id,
@@ -237,7 +238,8 @@ describe('rescore on read', () => {
     const list = await vacanciesApi.list();
     expect(list[0]).toMatchObject({ quick: true, scoredWith: scoredKey(r), score: 0 });
     expect(list[1]).toMatchObject({ score: 90 });
-    expect((await vacanciesApi.get('v1')).score).toBe(0);
+    const v1 = await vacanciesApi.get('v1');
+    expect(v1.score).toBe(0);
   });
 
   it('hides hidden vacancies from the list', async () => {

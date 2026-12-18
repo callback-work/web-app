@@ -15,6 +15,7 @@ import {
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { FIELDS, UNIVERSITIES } from '@/shared/model/dictionaries';
+import { withKeys } from '../model/keys';
 import type {
   Degree,
   Education,
@@ -35,7 +36,12 @@ const DEGREES: Degree[] = [
 const month = (iso?: string) => (iso ? `${iso.slice(0, 7)}-01` : '');
 const thisMonth = () => `${new Date().toISOString().slice(0, 7)}-01`;
 
-function removeAt<T>(list: T[], i: number, onChange: (l: T[]) => void, msg: string, undo: string) {
+function removeAt<T>(
+  list: T[],
+  i: number,
+  onChange: (l: T[]) => void,
+  { msg, undo }: { msg: string; undo: string },
+) {
   const item = list[i];
   onChange(list.filter((_, k) => k !== i));
   toast(msg, {
@@ -102,13 +108,10 @@ export function ExperienceEditor({
             title={name(x, i)}
             removeLabel={t('review.remove', { name: name(x, i) })}
             onRemove={() =>
-              removeAt(
-                list,
-                i,
-                onChange,
-                t('review.removed', { name: name(x, i) }),
-                t('common:undo'),
-              )
+              removeAt(list, i, onChange, {
+                msg: t('review.removed', { name: name(x, i) }),
+                undo: t('common:undo'),
+              })
             }
           >
             <div className="split split-even">
@@ -210,13 +213,10 @@ export function EducationEditor({
             title={name(x, i)}
             removeLabel={t('review.remove', { name: name(x, i) })}
             onRemove={() =>
-              removeAt(
-                list,
-                i,
-                onChange,
-                t('review.removed', { name: name(x, i) }),
-                t('common:undo'),
-              )
+              removeAt(list, i, onChange, {
+                msg: t('review.removed', { name: name(x, i) }),
+                undo: t('common:undo'),
+              })
             }
           >
             <ComboField
@@ -346,13 +346,10 @@ export function ContactsEditor({
             icon="trash"
             aria-label={t('review.remove', { name: x.label || x.url })}
             onClick={() =>
-              removeAt(
-                links,
-                i,
-                (l) => onChange({ links: l }),
-                t('review.removed', { name: x.label || x.url }),
-                t('common:undo'),
-              )
+              removeAt(links, i, (l) => onChange({ links: l }), {
+                msg: t('review.removed', { name: x.label || x.url }),
+                undo: t('common:undo'),
+              })
             }
           />
         </div>
@@ -392,13 +389,10 @@ export function ProjectsEditor({
             title={name(x, i)}
             removeLabel={t('review.remove', { name: name(x, i) })}
             onRemove={() =>
-              removeAt(
-                list,
-                i,
-                onChange,
-                t('review.removed', { name: name(x, i) }),
-                t('common:undo'),
-              )
+              removeAt(list, i, onChange, {
+                msg: t('review.removed', { name: name(x, i) }),
+                undo: t('common:undo'),
+              })
             }
           >
             <div className="split split-even">
@@ -487,13 +481,10 @@ export function ExtraEditor({
             icon="trash"
             aria-label={t('review.remove', { name: x.label || x.text })}
             onClick={() =>
-              removeAt(
-                list,
-                i,
-                onChange,
-                t('review.removed', { name: x.label || x.text }),
-                t('common:undo'),
-              )
+              removeAt(list, i, onChange, {
+                msg: t('review.removed', { name: x.label || x.text }),
+                undo: t('common:undo'),
+              })
             }
           />
         </div>
@@ -522,9 +513,9 @@ export function EducationView({ list }: { list: Education[] }) {
   }
   return (
     <div>
-      {list.map((x, i) => (
+      {withKeys(list, (x) => JSON.stringify(x)).map(({ key, item: x }, i) => (
         <InfoRow
-          key={i}
+          key={key}
           icon="education"
           title={x.place}
           last={i === list.length - 1}
@@ -546,9 +537,9 @@ export function ExperienceView({ list }: { list: ResumeExperience[] }) {
   };
   return (
     <div>
-      {list.map((x, i) => (
+      {withKeys(list, (x) => JSON.stringify(x)).map(({ key, item: x }, i) => (
         <InfoRow
-          key={i}
+          key={key}
           icon="work"
           title={[x.role, x.company].filter(Boolean).join(', ') || t('review.jobN', { n: i + 1 })}
           last={i === list.length - 1}
@@ -570,9 +561,9 @@ export function ProjectsView({ list }: { list: ResumeProject[] }) {
   }
   return (
     <div>
-      {list.map((x, i) => (
+      {withKeys(list, (x) => JSON.stringify(x)).map(({ key, item: x }, i) => (
         <InfoRow
-          key={i}
+          key={key}
           icon="puzzle"
           title={x.role ? `${x.title} (${x.role})` : x.title || t('review.projectN', { n: i + 1 })}
           last={i === list.length - 1}
@@ -596,8 +587,8 @@ export function ExtraView({ list }: { list: NonNullable<Resume['extra']> }) {
   }
   return (
     <div>
-      {list.map((x, i) => (
-        <InfoRow key={i} icon="star" title={x.label} text={x.text} last={i === list.length - 1} />
+      {withKeys(list, (x) => JSON.stringify(x)).map(({ key, item: x }, i) => (
+        <InfoRow key={key} icon="star" title={x.label} text={x.text} last={i === list.length - 1} />
       ))}
     </div>
   );

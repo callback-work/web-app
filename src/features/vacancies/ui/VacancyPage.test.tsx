@@ -25,8 +25,10 @@ const ANALYSIS = {
   ],
 };
 
+const bodyOf = (init?: RequestInit) => (typeof init?.body === 'string' ? init.body : '');
+
 function ollama(reply: () => Response) {
-  const fn = vi.fn(async (url: RequestInfo | URL) =>
+  const fn = vi.fn<(url: string | URL, init?: RequestInit) => Promise<Response>>(async (url) =>
     String(url).endsWith('/api/chat') ? reply() : new Response('{}', { status: 404 }),
   );
   vi.stubGlobal('fetch', fn);
@@ -79,8 +81,8 @@ describe('VacancyPage', () => {
     let answer!: (r: Response) => void;
     const fetch = ollama(
       () =>
-        new Promise<Response>((ok) => {
-          answer = ok;
+        new Promise<Response>((resolve) => {
+          answer = resolve;
         }) as unknown as Response,
     );
     const view = await renderApp('/vacancies');
@@ -91,13 +93,11 @@ describe('VacancyPage', () => {
     ).resolves.toBeInTheDocument();
     expect(screen.queryByText(/Для этого нужна модель/)).not.toBeInTheDocument();
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-    const body = JSON.parse(
-      String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
-    );
+    const body = JSON.parse(bodyOf(fetch.mock.calls[0][1]));
     expect(body.messages[1].content).toContain('ВАКАНСИЯ:\nАналитик данных в маркетплейс');
     expect(body.messages[1].content).toContain('Должность: Junior аналитик данных');
     expect(body.messages[1].content).not.toContain('v.dodonov@mail.ru');
-    answer(new Response(JSON.stringify({ message: { content: JSON.stringify(ANALYSIS) } })));
+    answer(Response.json({ message: { content: JSON.stringify(ANALYSIS) } }));
     await expect(screen.findByText('Писал запросы к базе')).resolves.toBeInTheDocument();
     expect(screen.getByText('80')).toBeInTheDocument();
     expect(screen.queryByText('быстрая оценка')).not.toBeInTheDocument();
@@ -114,8 +114,8 @@ describe('VacancyPage', () => {
     await view.router.navigate({ to: `/vacancies/${v.id}` });
     const line = await screen.findByText(/Модель не разобрала вакансию/);
     expect(screen.getByText('быстрая оценка')).toBeInTheDocument();
-    fetch.mockImplementation(
-      async () => new Response(JSON.stringify({ message: { content: JSON.stringify(ANALYSIS) } })),
+    fetch.mockImplementation(async () =>
+      Response.json({ message: { content: JSON.stringify(ANALYSIS) } }),
     );
     await view.user.click(
       within(line.closest('[role=alert]')!).getByRole('button', { name: 'Повторить' }),

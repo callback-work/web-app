@@ -35,7 +35,9 @@ export function DiagnosisCard({ apps, vacancies }: { apps: Application[]; vacanc
   const debriefs = useDebriefs();
   const { facts } = useFacts();
   const exp = useExperiment();
-  const found = diagnose(apps, vacancies, debriefs, (s) => factsFor(facts, s).length > 0);
+  const found = diagnose(apps, vacancies, debriefs, {
+    backed: (s) => factsFor(facts, s).length > 0,
+  });
   const vars = (d: Diagnosis) => ({ n: d.n, of: d.of, skill: d.skill ?? '' });
   return (
     <Card title={t('nav2.title')} gap={12}>
@@ -58,7 +60,7 @@ export function DiagnosisCard({ apps, vacancies }: { apps: Application[]; vacanc
                   <Button
                     kind="ghost"
                     icon="flask"
-                    disabled={!!exp}
+                    disabled={Boolean(exp)}
                     onClick={() => {
                       startExperiment(d.kind, d.skill);
                       toast(t('nav2.started'), { tone: 'success' });
@@ -114,7 +116,8 @@ export function ExperimentCard({ apps, vacancies }: { apps: Application[]; vacan
       </Card>
     ) : null;
   }
-  const closed = exp.kind === 'closeGap' && !!exp.skill && factsFor(facts, exp.skill).length > 0;
+  const closed =
+    exp.kind === 'closeGap' && exp.skill ? factsFor(facts, exp.skill).length > 0 : false;
   const o = outcome(exp, apps, closed);
   const did = adherence(exp, apps, { sessions, vacancies, debriefs });
   const day = dayOf(exp);
@@ -249,8 +252,8 @@ export function TuningNote() {
       }}
     >
       {[
-        rest.length && t('tuning.rest', { list: names(rest) }),
-        liked.length && t('tuning.liked', { list: names(liked) }),
+        rest.length > 0 && t('tuning.rest', { list: names(rest) }),
+        liked.length > 0 && t('tuning.liked', { list: names(liked) }),
       ]
         .filter(Boolean)
         .join(' ')}

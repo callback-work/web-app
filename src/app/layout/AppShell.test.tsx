@@ -8,14 +8,19 @@ async function boot(path: string) {
   return renderApp(path);
 }
 
-const settle = async () => new Promise((r) => setTimeout(r, 50));
+const settle = async () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
 
 describe('app shell', () => {
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Promise.reject(new Error('offline'))),
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
     );
   });
 
@@ -78,7 +83,9 @@ describe('demo panel', () => {
     globalThis.indexedDB = new IDBFactory();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Promise.reject(new Error('offline'))),
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
     );
   });
 

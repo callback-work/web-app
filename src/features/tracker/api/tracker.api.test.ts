@@ -488,8 +488,10 @@ describe('trackerApi archive helpers', () => {
 
   it('archive toggles the flag', async () => {
     db.applications = [app({ id: 'a' })];
-    expect((await trackerApi.archive('a', true)).archived).toBe(true);
-    expect((await trackerApi.archive('a', false)).archived).toBe(false);
+    const archived = await trackerApi.archive('a', true);
+    expect(archived.archived).toBe(true);
+    const restored = await trackerApi.archive('a', false);
+    expect(restored.archived).toBe(false);
     await expect(trackerApi.archive('zz', true)).rejects.toBeInstanceOf(ApiError);
   });
 

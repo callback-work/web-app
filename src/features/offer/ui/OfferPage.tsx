@@ -105,14 +105,14 @@ export function OfferPage() {
         {a ? (
           <Tabs<OfferTab>
             value={tab}
-            onChange={(x) =>
+            onChange={(x) => {
               void navigate({
                 to: '.',
-                search: { tab: x } as never,
+                search: { tab: x },
                 replace: true,
                 resetScroll: false,
-              })
-            }
+              });
+            }}
           >
             <TabList<OfferTab>
               label={t('tabs.label')}
@@ -166,7 +166,7 @@ function Terms({ a }: { a: Application }) {
   const [letter, setLetter] = useState(false);
   const net = netOf(o);
   const asks = asksFor(o);
-  const read = () => {
+  const onRead = () => {
     const found = parseOffer(text);
     const n = FIELDS.filter((k) => found[k] !== undefined).length;
     save({ ...found, salary: found.salary ?? o.salary });
@@ -182,11 +182,11 @@ function Terms({ a }: { a: Application }) {
           label={t('text.label')}
           hint={t('text.hint')}
           value={text}
-          onChange={setText}
+          onChange={(v) => setText(v)}
           rows={5}
         />
         <div className="row">
-          <Button size="md" kind="ghost" disabled={!text.trim()} onClick={read}>
+          <Button size="md" kind="ghost" disabled={!text.trim()} onClick={onRead}>
             {t('text.read')}
           </Button>
         </div>
@@ -274,7 +274,11 @@ function Terms({ a }: { a: Application }) {
             />
             <div />
           </div>
-          <SwitchRow label={t('fields.dms')} checked={!!o.dms} onChange={(v) => save({ dms: v })} />
+          <SwitchRow
+            label={t('fields.dms')}
+            checked={Boolean(o.dms)}
+            onChange={(v) => save({ dms: v })}
+          />
         </Card>
         <div className="stack-24">
           <Card title={t('net.title')} gap={8}>
@@ -372,6 +376,7 @@ function Compare({ a }: { a: Application }) {
     (x) => !x.archived && x.id !== a.id && ['invited', 'interview', 'test_task'].includes(x.status),
   );
   const [letterFor, setLetterFor] = useState<Application>();
+  const none: OfferTerms = {};
   const cols = [
     ...[a, ...others].map((x) => {
       const o = x.offer ?? {};
@@ -383,7 +388,7 @@ function Compare({ a }: { a: Application }) {
           {
             id: 'current',
             name: t('compare.current'),
-            o: {} as OfferTerms,
+            o: none,
             net: prefs.current,
             year: prefs.current * 12,
           },
@@ -422,7 +427,8 @@ function Compare({ a }: { a: Application }) {
     { key: 'deadline', get: (o) => (o.deadline ? f.day(o.deadline) : undefined) },
   ];
   const best = (r: Row) => {
-    if (!r.score || cols.length < 2) {
+    const score = r.score;
+    if (!score || cols.length < 2) {
       return new Set<string>();
     }
     const vals = cols
@@ -431,7 +437,7 @@ function Compare({ a }: { a: Application }) {
         v:
           c.id === 'current' && r.key !== 'net' && r.key !== 'year'
             ? undefined
-            : r.score!(c.o, c.net, c.year),
+            : score(c.o, c.net, c.year),
       }))
       .filter((x) => x.v !== undefined) as Array<{ id: string; v: number }>;
     if (vals.length < 2) {
@@ -568,7 +574,7 @@ function Talk({ a }: { a: Application }) {
   const otherBest = Math.max(0, ...others.map((x) => x.offer?.salary ?? 0)) || undefined;
   const ask = counterAsk(o, { floor: profile.salary, rangeTop: v?.salaryTo, otherBest });
   const fact = (v?.matched ?? []).flatMap((s) => factsFor(facts, s))[0] ?? facts[0];
-  const anchors = [
+  const candidates: Array<{ key: string; value?: number; text?: string }> = [
     { key: 'offer', value: o.salary },
     { key: 'floor', value: profile.salary },
     {
@@ -580,7 +586,8 @@ function Talk({ a }: { a: Application }) {
     },
     { key: 'other', value: otherBest },
     { key: 'current', value: prefs.current },
-  ].filter((x) => x.value);
+  ];
+  const anchors = candidates.flatMap(({ value, ...x }) => (value ? [{ ...x, value }] : []));
   const script = ask
     ? t('talk.script', {
         title: a.title,
@@ -600,7 +607,7 @@ function Talk({ a }: { a: Application }) {
                 title={t(`talk.anchor.${x.key}`)}
                 text={t(`talk.anchorWhy.${x.key}`)}
                 last={i === anchors.length - 1}
-                right={<span data-text-style="label-lg">{x.text ?? f.rub(x.value!)}</span>}
+                right={<span data-text-style="label-lg">{x.text ?? f.rub(x.value)}</span>}
               />
             ))}
           </div>

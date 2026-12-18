@@ -2,12 +2,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Application, Resume } from '@/shared/model/types';
 import { db } from '@/shared/api/db';
 import { correctionsStore } from '@/features/tracker/model/corrections';
+import type { Ask, Answer } from '@/features/models/model/llm';
+import type { TaskId } from '@/features/models/model/store';
 import type { Letter } from './helper';
 
-const ask = vi.fn();
-const routeFor = vi.fn<(task: string) => string | null>(() => null);
-vi.mock('@/features/models/model/llm', () => ({ ask: (...a: unknown[]) => ask(...a) }));
-vi.mock('@/features/models/model/store', () => ({ routeFor: (t: string) => routeFor(t) }));
+const ask = vi.fn<(a: Ask) => Promise<Answer<unknown>>>();
+const routeFor = vi.fn<(task: TaskId) => string | null>(() => null);
+vi.mock(import('@/features/models/model/llm'), () => ({
+  ask: async <T>(a: Ask) => ask(a) as Promise<Answer<T>>,
+}));
+vi.mock(import('@/features/models/model/store'), () => ({
+  routeFor: (t: TaskId) => routeFor(t),
+}));
 
 const { processLetters } = await import('./process');
 const { reviewStore } = await import('./review');
@@ -19,17 +25,17 @@ const letter = (id: string, text: string, p: Partial<Letter> = {}): Letter => ({
   text,
   ...p,
 });
-const app = (company: string): Application =>
-  ({
-    id: `app-${company}`,
-    company,
-    title: 'Аналитик',
-    city: '',
-    source: 'site',
-    status: 'sent',
-    archived: false,
-    history: [],
-  }) as Application;
+const app = (company: string): Application => ({
+  id: `app-${company}`,
+  company,
+  title: 'Аналитик',
+  city: '',
+  source: 'site',
+  status: 'sent',
+  archived: false,
+  history: [],
+});
+const partialResume = (p: Partial<Resume>) => p as Resume;
 const answer = (data: Record<string, unknown>) => ({ data, model: 'm', ref: 'r', local: false });
 
 beforeEach(() => {
@@ -81,8 +87,8 @@ describe('processLetters', () => {
     routeFor.mockReturnValue('key:k1:m');
     db.applications = [app('Альфа Лаб')];
     db.resumes = [
-      { id: 'r1', name: 'Другая', main: false } as Resume,
-      { id: 'r2', name: 'Анна', main: true } as Resume,
+      partialResume({ id: 'r1', name: 'Другая', main: false }),
+      partialResume({ id: 'r2', name: 'Анна', main: true }),
     ];
     ask.mockResolvedValue(
       answer({

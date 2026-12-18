@@ -72,12 +72,12 @@ export function Sidebar({
     if (logoRef.current) {
       logoRef.current.style.opacity = clamp(1 - e.R.x * 2).toFixed(3);
     }
-    aside.querySelectorAll<HTMLElement>('[data-lb]').forEach((el, i) => {
+    for (const [i, el] of aside.querySelectorAll<HTMLElement>('[data-lb]').entries()) {
       const o = clamp(e.L[i]?.x ?? 1);
       el.style.opacity = o.toFixed(3);
       el.style.transform = `translateX(${((1 - o) * -10).toFixed(2)}px)`;
       el.style.visibility = o < 0.02 ? 'hidden' : 'visible';
-    });
+    }
     if (hlRef.current) {
       hlRef.current.style.transform = `translateY(${e.Y.x.toFixed(2)}px)`;
     }
@@ -92,13 +92,15 @@ export function Sidebar({
     const loop = (now: number) => {
       const dt = Math.min((now - last) / 1000, 1 / 30);
       last = now;
-      for (let i = e.timers.length - 1; i >= 0; i--) {
+      for (let i = e.timers.length - 1; i >= 0; i -= 1) {
         if ((e.timers[i].t -= dt) <= 0) {
           e.timers.splice(i, 1)[0].fn();
         }
       }
-      for (let k = 0; k < 4; k++) {
-        [e.W, e.R, e.Y, ...e.L].forEach((s) => step(s, dt / 4));
+      for (let k = 0; k < 4; k += 1) {
+        for (const s of [e.W, e.R, e.Y, ...e.L]) {
+          step(s, dt / 4);
+        }
       }
       paint();
       if ([e.W, e.R, e.Y, ...e.L].every(settled) && e.timers.length === 0) {
@@ -146,7 +148,7 @@ export function Sidebar({
     }
   }, [activeIndex]);
 
-  const toggle = () => {
+  const onToggle = () => {
     const e = engine.current;
     const next = !open;
     setOpen(next);
@@ -156,16 +158,18 @@ export function Sidebar({
     }
     e.W.t = next ? OPEN_W : CLOSED_W;
     e.R.t = next ? 0 : 1;
-    e.L.forEach((l, i) =>
-      next
-        ? e.timers.push({
-            t: 0.06 + i * 0.04,
-            fn: () => {
-              l.t = 1;
-            },
-          })
-        : (l.t = 0),
-    );
+    for (const [i, l] of e.L.entries()) {
+      if (next) {
+        e.timers.push({
+          t: 0.06 + i * 0.04,
+          fn: () => {
+            l.t = 1;
+          },
+        });
+      } else {
+        l.t = 0;
+      }
+    }
     run();
   };
 
@@ -173,7 +177,7 @@ export function Sidebar({
     const onKey = (ev: KeyboardEvent) => {
       if ((ev.metaKey || ev.ctrlKey) && ev.key === '\\') {
         ev.preventDefault();
-        toggle();
+        onToggle();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -249,7 +253,7 @@ export function Sidebar({
               kind="ghost"
               square
               className="cb-side-toggle"
-              onClick={toggle}
+              onClick={onToggle}
               aria-label={open ? t('nav.collapse') : t('nav.expand')}
               aria-expanded={open}
             >

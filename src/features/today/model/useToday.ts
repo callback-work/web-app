@@ -72,9 +72,15 @@ export function buildTasks(
   apps: Application[],
   hidden: string[],
   paused: boolean,
-  picks: Array<{ vacancy: Vacancy; score: number; ready?: boolean }> = [],
-  silenceDays?: number,
-  advice: Advice[] = [],
+  {
+    picks = [],
+    silenceDays,
+    advice = [],
+  }: {
+    picks?: Array<{ vacancy: Vacancy; score: number; ready?: boolean }>;
+    silenceDays?: number;
+    advice?: Advice[];
+  } = {},
 ): Task[] {
   const g = groupApplications(apps);
   const pool = [...g.attention, ...g.interviews, ...g.waiting];
@@ -86,7 +92,7 @@ export function buildTasks(
       }
       return { id: app.id, kind, app };
     })
-    .filter((x): x is AppTask => !!x)
+    .filter((x): x is AppTask => x !== null)
     .filter(
       (x) => !paused || x.kind === 'prepare' || x.kind === 'test' || x.kind === 'choose_time',
     );
@@ -101,14 +107,14 @@ export function buildTasks(
           id: `v:${p.vacancy.id}`,
           kind: 'apply',
           ...p,
-          ready: !!p.ready,
+          ready: Boolean(p.ready),
         })),
       );
     }
   }
   return tasks
     .filter((t) => !hidden.includes(t.id))
-    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
+    .toSorted((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
     .slice(0, 3);
 }
 
@@ -174,10 +180,10 @@ export function weekPlan(apps: Application[], pace: Pace, weekStart: Date): Plan
   const free = plan.filter(
     (d): d is PlanDay & { kind: 'apply'; count: number } => d.kind === 'apply',
   );
-  free.forEach((d, i) => {
+  for (const [i, d] of free.entries()) {
     d.count =
       Math.floor(WEEK_PLAN[pace] / free.length) + (i < WEEK_PLAN[pace] % free.length ? 1 : 0);
-  });
+  }
   return plan.map((d) =>
     d.kind === 'apply' && d.count === 0 ? { date: d.date, kind: 'rest' } : d,
   );

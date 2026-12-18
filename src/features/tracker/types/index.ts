@@ -29,4 +29,4 @@ export interface StatusChange {
   channel?: AnswerChannel;
 }
 
-export type { Application };
+export type { Application } from '@/shared/model/types';

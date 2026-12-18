@@ -36,13 +36,14 @@ const SETTLE_MS = 3000;
 
 function waiting(list: Vacancy[], key: string, s: Rescore) {
   const fit = (v: Vacancy) =>
-    v.scoredWith === key && v.quick && !v.hidden && !v.closed && !!textOf(v);
-  if (s.key === key && s.ids) {
-    return list.filter((v) => s.ids!.includes(v.id) && fit(v));
+    v.scoredWith === key && v.quick && !v.hidden && !v.closed && Boolean(textOf(v));
+  const { ids } = s;
+  if (s.key === key && ids) {
+    return list.filter((v) => ids.includes(v.id) && fit(v));
   }
   const ranked = list
     .filter((v) => v.scoredWith === key && !v.hidden && !v.closed && textOf(v))
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    .toSorted((a, b) => (b.score ?? 0) - (a.score ?? 0));
   const best = ranked.slice(0, TOP);
   const kept = ranked
     .slice(TOP)
@@ -52,7 +53,7 @@ function waiting(list: Vacancy[], key: string, s: Rescore) {
 }
 
 const settled = (s: Rescore, key: string) =>
-  s.key === key && !!(s.stopped || s.failed || s.finished);
+  s.key === key && Boolean(s.stopped || s.failed || s.finished);
 let mine = false;
 
 export function useRescoreAll() {
@@ -66,13 +67,15 @@ export function useRescoreAll() {
 
   const schedule = useEffectEvent(() => {
     if (!main || !model || !todo || mine || settled(s, key)) {
-      return;
+      return () => {};
     }
     const quit = new AbortController();
-    const timer = setTimeout(
-      () =>
-        void navigator.locks
-          .request(`callback-rescore:${currentSpace()}`, { signal: quit.signal }, async () => {
+    const run = async () => {
+      try {
+        await navigator.locks.request(
+          `callback-rescore:${currentSpace()}`,
+          { signal: quit.signal },
+          async () => {
             const was = store.get();
             if (settled(was, key)) {
               return;
@@ -112,8 +115,14 @@ export function useRescoreAll() {
             } finally {
               mine = false;
             }
-          })
-          .catch(() => {}),
+          },
+        );
+      } catch {}
+    };
+    const timer = setTimeout(
+      () => {
+        void run();
+      },
       s.key === key ? 0 : SETTLE_MS,
     );
     return () => {

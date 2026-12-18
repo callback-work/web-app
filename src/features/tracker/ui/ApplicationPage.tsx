@@ -18,7 +18,7 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import type { AppStatus } from '@/shared/model/types';
+import type { AppStatus, StatusEvent } from '@/shared/model/types';
 import {
   ChooseTimeDialog,
   HowItWentDialog,
@@ -50,6 +50,8 @@ import { StatusDialog } from './StatusDialog';
 import { ContactCard } from './ContactCard';
 import type { Application } from '../types';
 import { OpenLetterButton } from '@/features/mail/ui/LetterView';
+
+const statusBadge = (status: AppStatus) => <StageBadge status={status} />;
 
 export function ApplicationPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -91,6 +93,7 @@ export function ApplicationPage() {
     );
   }
   const a = q.data;
+  const sent = firstSent(a);
   return (
     <div className="stack-24">
       <PageHeader
@@ -128,7 +131,11 @@ export function ApplicationPage() {
                   label: t('menu.remove'),
                   danger: true,
                   onSelect: () =>
-                    remove.mutate(a.id, { onSuccess: () => void navigate({ to: '/tracker' }) }),
+                    remove.mutate(a.id, {
+                      onSuccess: () => {
+                        void navigate({ to: '/tracker' });
+                      },
+                    }),
                 },
               ]}
             />
@@ -144,9 +151,7 @@ export function ApplicationPage() {
       <PathCard
         a={a}
         since={
-          firstSent(a)
-            ? t('since', { date: f.day(firstSent(a)!) })
-            : t('savedOn', { date: f.day(a.history[0].at) })
+          sent ? t('since', { date: f.day(sent) }) : t('savedOn', { date: f.day(a.history[0].at) })
         }
       />
       <StatusDialog app={statusOpen ? a : null} onClose={() => setStatusOpen(false)} />
@@ -159,7 +164,7 @@ function NextMove({ a }: { a: Application }) {
   const f = useFormat();
   const [dialog, setDialog] = useState<'silence' | 'invited' | 'after' | 'choose' | null>(null);
   const [option, setOption] = useState<string>();
-  const close = () => setDialog(null);
+  const onCloseDialog = () => setDialog(null);
   let block: ReactNode = null;
 
   if (a.needsReview) {
@@ -254,10 +259,12 @@ function NextMove({ a }: { a: Application }) {
   return (
     <>
       {block}
-      {dialog === 'silence' && <SilenceDialog app={a} open onClose={close} />}
-      {dialog === 'invited' && <InvitedDialog app={a} open onClose={close} />}
-      {dialog === 'after' && <HowItWentDialog app={a} open onClose={close} />}
-      {dialog === 'choose' && <ChooseTimeDialog app={a} open onClose={close} initial={option} />}
+      {dialog === 'silence' && <SilenceDialog app={a} open onClose={onCloseDialog} />}
+      {dialog === 'invited' && <InvitedDialog app={a} open onClose={onCloseDialog} />}
+      {dialog === 'after' && <HowItWentDialog app={a} open onClose={onCloseDialog} />}
+      {dialog === 'choose' && (
+        <ChooseTimeDialog app={a} open onClose={onCloseDialog} initial={option} />
+      )}
     </>
   );
 }
@@ -273,12 +280,13 @@ const EXPECT: Partial<Record<AppStatus, true>> = {
 function PathCard({ a, since }: { a: Application; since: string }) {
   const { t } = useT('tracker');
   const f = useFormat();
-  const events = [...a.history].reverse();
+  const events = a.history.toReversed();
   const undo = useUndoMail();
   const update = useUpdateApplication();
   const [wrong, setWrong] = useState(false);
-  const latestFromMail = events[0]?.source === 'mail' && a.history.length > 1 && !a.needsReview;
-  const takeBack = () => {
+  const latest = events.at(0);
+  const latestFromMail = latest?.source === 'mail' && a.history.length > 1 && !a.needsReview;
+  const onTakeBack = () => {
     const before = {
       status: a.status,
       history: a.history,
@@ -292,7 +300,7 @@ function PathCard({ a, since }: { a: Application; since: string }) {
     undo.mutate(a.id, {
       onSuccess: (x) =>
         toast(t('mail.undone'), {
-          badge: <StageBadge status={x.status} />,
+          badge: statusBadge(x.status),
           detail: `${a.company} · ${a.title}`,
           action: {
             label: t('mail.redo'),
@@ -358,7 +366,7 @@ function PathCard({ a, since }: { a: Application; since: string }) {
               )}
               {i === 0 && latestFromMail && (
                 <div className="row-wrap">
-                  <Button kind="transparent" loading={undo.isPending} onClick={takeBack}>
+                  <Button kind="transparent" loading={undo.isPending} onClick={onTakeBack}>
                     {t('mail.undo')}
                   </Button>
                   <Button kind="transparent" onClick={() => setWrong(true)}>
@@ -370,7 +378,7 @@ function PathCard({ a, since }: { a: Application; since: string }) {
           </li>
         ))}
       </ol>
-      {wrong && <WrongDialog a={a} onClose={() => setWrong(false)} />}
+      {wrong && latest && <WrongDialog a={a} last={latest} onClose={() => setWrong(false)} />}
     </Card>
   );
 }
@@ -384,11 +392,18 @@ const MAIL_STATUSES: AppStatus[] = [
   'rejected',
 ];
 
-function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
+function WrongDialog({
+  a,
+  last,
+  onClose,
+}: {
+  a: Application;
+  last: StatusEvent;
+  onClose: () => void;
+}) {
   const { t } = useT('tracker');
   const correct = useCorrectMail();
   const undo = useUndoMail();
-  const last = a.history[a.history.length - 1];
   const [now, setNow] = useState<AppStatus | 'none'>(
     MAIL_STATUSES.find((s) => s !== last.status) ?? 'none',
   );
@@ -398,7 +413,7 @@ function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
     toast(t('mail.thanks'), { detail: share ? t('mail.sentQuote') : t('mail.sentStatuses') });
     onClose();
   };
-  const save = () =>
+  const onSave = () =>
     now === 'none'
       ? undo.mutate(a.id, { onSuccess: done })
       : correct.mutate({ id: a.id, status: now }, { onSuccess: done });
@@ -414,7 +429,7 @@ function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
           <Button kind="ghost" size="md" onClick={onClose}>
             {t('common:cancel')}
           </Button>
-          <Button size="md" loading={correct.isPending || undo.isPending} onClick={save}>
+          <Button size="md" loading={correct.isPending || undo.isPending} onClick={onSave}>
             {t('common:save')}
           </Button>
         </>
@@ -423,7 +438,7 @@ function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
       <RadioRows<AppStatus | 'none'>
         label={t('mail.wrongLabel')}
         value={now}
-        onChange={setNow}
+        onChange={(next) => setNow(next)}
         items={[
           ...MAIL_STATUSES.filter((s) => s !== last.status).map((s) => ({
             value: s,
@@ -437,7 +452,7 @@ function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
           label={t('mail.share')}
           description={t('mail.shareText')}
           checked={share}
-          onChange={setShare}
+          onChange={(next) => setShare(next)}
         />
       )}
     </Modal>
@@ -475,7 +490,7 @@ function QuickStatus({ a, onOther }: { a: Application; onOther: () => void }) {
         onSuccess: () =>
           toast(t('quick.done'), {
             tone: 'success',
-            badge: <StageBadge status={status} />,
+            badge: statusBadge(status),
             detail: `${a.company} · ${a.title}`,
             action: {
               label: t('common:undo'),
@@ -551,7 +566,7 @@ function NotesCard({ a }: { a: Application }) {
         </>
       )}
       {a.status === 'interview' && (
-        <SwitchRow label={t('card.remind')} checked={remind} onChange={setRemind} />
+        <SwitchRow label={t('card.remind')} checked={remind} onChange={(next) => setRemind(next)} />
       )}
       {open && <NotesDialog a={a} onClose={() => setOpen(false)} />}
     </Card>
@@ -562,7 +577,7 @@ function NotesDialog({ a, onClose }: { a: Application; onClose: () => void }) {
   const { t } = useT('tracker');
   const update = useUpdateApplication();
   const [notes, setNotes] = useState(a.notes ?? '');
-  const save = () =>
+  const onSave = () =>
     update.mutate(
       { id: a.id, patch: { notes: notes.trim() || undefined } },
       { onSuccess: onClose },
@@ -579,7 +594,7 @@ function NotesDialog({ a, onClose }: { a: Application; onClose: () => void }) {
           <Button kind="ghost" size="md" onClick={onClose}>
             {t('common:cancel')}
           </Button>
-          <Button size="md" loading={update.isPending} onClick={save}>
+          <Button size="md" loading={update.isPending} onClick={onSave}>
             {t('common:save')}
           </Button>
         </>
@@ -589,7 +604,7 @@ function NotesDialog({ a, onClose }: { a: Application; onClose: () => void }) {
         label={<span className="sr-only">{t('card.notes')}</span>}
         placeholder={t('card.notesPh')}
         value={notes}
-        onChange={setNotes}
+        onChange={(next) => setNotes(next)}
         rows={8}
       />
     </Modal>

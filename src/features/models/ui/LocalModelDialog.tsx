@@ -111,7 +111,7 @@ export function LocalModelDialog({
           <RadioRows
             label={t('local.model')}
             value={model}
-            onChange={setModel}
+            onChange={(v) => setModel(v)}
             items={find.data.map((m) => ({
               value: m.name,
               title: m.name,

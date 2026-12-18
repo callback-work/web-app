@@ -45,7 +45,7 @@ export function pullContacts(text: string): { contacts: Contacts; rest: string }
   const phoneRaw = text.match(PHONE)?.[0];
   const phone =
     phoneRaw && phoneRaw.replaceAll(/\D/g, '').length >= 10 ? phoneRaw.trim() : undefined;
-  const urls = [...new Set(text.match(URL) ?? [])].filter((u) => !EMAIL.test(u));
+  const urls = [...new Set(text.match(URL))].filter((u) => !EMAIL.test(u));
   const links = urls.map((u) => ({
     label: labelOf(u),
     url: u.startsWith('http') ? u : `https://${u}`,
@@ -57,9 +57,9 @@ export function pullContacts(text: string): { contacts: Contacts; rest: string }
   if (phone) {
     rest = rest.split(phone).join('[телефон]');
   }
-  urls.forEach((u) => {
+  for (const u of urls) {
     rest = rest.split(u).join('[ссылка]');
-  });
+  }
   return { contacts: { name, email, phone, links }, rest };
 }
 
@@ -202,7 +202,7 @@ interface Parsed {
 }
 
 const str = (s: unknown) => (typeof s === 'string' ? s.trim() : '');
-const list = <T>(a: unknown): T[] => (Array.isArray(a) ? a : []);
+const list = <T>(a: unknown): T[] => (Array.isArray(a) ? (a as T[]) : []);
 const day = (s: string) =>
   /^\d{4}-\d{2}$/.test(s)
     ? `${s}-01`

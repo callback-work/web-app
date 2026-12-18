@@ -3,7 +3,7 @@ import { db } from '@/shared/api/db';
 import { ask } from '@/features/models/model/llm';
 import { resumesApi } from './resumes.api';
 
-vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
+vi.mock(import('@/features/models/model/llm'), () => ({ ask: vi.fn<typeof ask>() as typeof ask }));
 const askMock = vi.mocked(ask);
 const PARSED = {
   role: 'аналитик данных',
@@ -117,10 +117,11 @@ describe('resumesApi edits', () => {
   it('lists, gets, updates, copies, removes and restores', async () => {
     const r = await resumesApi.parse({ kind: 'text', text: TEXT });
     await expect(resumesApi.list()).resolves.toHaveLength(1);
-    expect((await resumesApi.get(r.id)).title).toBe('Аналитик данных');
+    const got = await resumesApi.get(r.id);
+    expect(got.title).toBe('Аналитик данных');
     const upd = await resumesApi.update(r.id, { title: 'Основное' });
     expect(upd.title).toBe('Основное');
-    expect(upd.updatedAt >= r.updatedAt).toBe(true);
+    expect(Date.parse(upd.updatedAt)).toBeGreaterThanOrEqual(Date.parse(r.updatedAt));
     const copy = await resumesApi.copy(r.id);
     expect(copy).toMatchObject({ title: 'Основное (копия)', main: false });
     expect(copy.id).not.toBe(r.id);

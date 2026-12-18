@@ -15,7 +15,7 @@ import {
 import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { copyText } from '@/features/events/model/calendar';
-import { useConsentGate } from '@/features/onboarding/ui/ConsentDialog';
+import { useConsentGate } from '@/features/onboarding/ui/useConsentGate';
 import { inSample } from '@/features/onboarding/model/store';
 import { presenceStore, useExtension } from '@/features/extension/model/presence';
 import { helper, mailErrorCode, mailErrorDetail, useHelper } from '../model/helper';
@@ -86,14 +86,14 @@ function Frame({
   title,
   text,
   children,
-  back,
+  onBack,
   next,
 }: {
   step: Step;
   title: string;
   text?: string;
   children?: ReactNode;
-  back?: () => void;
+  onBack?: () => void;
   next?: ReactNode;
 }) {
   const { t } = useT('mailSetup');
@@ -124,8 +124,8 @@ function Frame({
       </div>
       {children}
       <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-        {back ? (
-          <Button size="md" kind="transparent" icon="back" onClick={back}>
+        {onBack ? (
+          <Button size="md" kind="transparent" icon="back" onClick={onBack}>
             {t('back')}
           </Button>
         ) : (
@@ -149,50 +149,46 @@ export function ConnectPage() {
     setStep(s);
     window.scrollTo({ top: 0 });
   };
-  switch (step) {
-    case 'intro': {
-      return <Intro onStart={() => go(firstOpen())} />;
-    }
-    case 'extension': {
-      return (
-        <ExtensionStep
-          ready={extReady}
-          installed={ext.installed}
-          version={ext.version}
-          back={() => go('intro')}
-          next={() => go(h.state === 'ready' ? 'address' : 'helper')}
-        />
-      );
-    }
-    case 'helper': {
-      return (
-        <HelperStep
-          state={h.state}
-          version={h.version}
-          back={() => go('extension')}
-          next={() => go('address')}
-        />
-      );
-    }
-    case 'address': {
-      return (
-        <AddressStep
-          address={address}
-          setAddress={setAddress}
-          back={() => go('helper')}
-          next={() => go('password')}
-        />
-      );
-    }
-    case 'password': {
-      return (
-        <PasswordStep address={address.trim()} back={() => go('address')} done={() => go('done')} />
-      );
-    }
-    default: {
-      return <DoneStep />;
-    }
+  if (step === 'intro') {
+    return <Intro onStart={() => go(firstOpen())} />;
   }
+  if (step === 'extension') {
+    return (
+      <ExtensionStep
+        ready={extReady}
+        installed={ext.installed}
+        version={ext.version}
+        onBack={() => go('intro')}
+        onNext={() => go(h.state === 'ready' ? 'address' : 'helper')}
+      />
+    );
+  }
+  if (step === 'helper') {
+    return (
+      <HelperStep
+        state={h.state}
+        version={h.version}
+        onBack={() => go('extension')}
+        onNext={() => go('address')}
+      />
+    );
+  }
+  if (step === 'address') {
+    return (
+      <AddressStep
+        address={address}
+        setAddress={setAddress}
+        onBack={() => go('helper')}
+        onNext={() => go('password')}
+      />
+    );
+  }
+  if (step === 'password') {
+    return (
+      <PasswordStep address={address.trim()} onBack={() => go('address')} done={() => go('done')} />
+    );
+  }
+  return <DoneStep />;
 }
 
 function Intro({ onStart }: { onStart: () => void }) {
@@ -270,14 +266,14 @@ function ExtensionStep({
   ready,
   installed,
   version,
-  back,
-  next,
+  onBack,
+  onNext,
 }: {
   ready: boolean;
   installed: boolean;
   version?: string;
-  back: () => void;
-  next: () => void;
+  onBack: () => void;
+  onNext: () => void;
 }) {
   const { t } = useT('mailSetup');
   const { t: te } = useT('extension');
@@ -287,9 +283,9 @@ function ExtensionStep({
       step="extension"
       title={t('extension.title')}
       text={t('extension.text')}
-      back={back}
+      onBack={onBack}
       next={
-        <Button size="md" disabled={!ready} onClick={next}>
+        <Button size="md" disabled={!ready} onClick={onNext}>
           {t('next')}
         </Button>
       }
@@ -319,13 +315,13 @@ function ExtensionStep({
 function HelperStep({
   state,
   version,
-  back,
-  next,
+  onBack,
+  onNext,
 }: {
   state: ReturnType<typeof useHelper>['state'];
   version?: string;
-  back: () => void;
-  next: () => void;
+  onBack: () => void;
+  onNext: () => void;
 }) {
   const { t } = useT('mailSetup');
   const d = useDownload();
@@ -353,7 +349,12 @@ function HelperStep({
             onFocus={(e) => e.currentTarget.select()}
           />
           <div className="row">
-            <Button icon="copy" onClick={() => void copy()}>
+            <Button
+              icon="copy"
+              onClick={() => {
+                void copy();
+              }}
+            >
               {t('helper.copy')}
             </Button>
           </div>
@@ -376,9 +377,9 @@ function HelperStep({
       step="helper"
       title={t('helper.title')}
       text={t('helper.text')}
-      back={back}
+      onBack={onBack}
       next={
-        <Button size="md" disabled={!ready} onClick={next}>
+        <Button size="md" disabled={!ready} onClick={onNext}>
           {t('next')}
         </Button>
       }
@@ -407,13 +408,13 @@ function HelperStep({
 function AddressStep({
   address,
   setAddress,
-  back,
-  next,
+  onBack,
+  onNext,
 }: {
   address: string;
   setAddress: (v: string) => void;
-  back: () => void;
-  next: () => void;
+  onBack: () => void;
+  onNext: () => void;
 }) {
   const { t } = useT('mailSetup');
   const { t: tm } = useT('mail');
@@ -426,7 +427,7 @@ function AddressStep({
       step="address"
       title={t('address.title')}
       text={t('address.text')}
-      back={back}
+      onBack={onBack}
       next={
         <Button size="md" disabled={!ok} type="submit" form="mail-address">
           {t('next')}
@@ -439,7 +440,7 @@ function AddressStep({
         onSubmit={(e) => {
           e.preventDefault();
           if (ok) {
-            next();
+            onNext();
           }
         }}
       >
@@ -470,11 +471,11 @@ function AddressStep({
 
 function PasswordStep({
   address,
-  back,
+  onBack,
   done,
 }: {
   address: string;
-  back: () => void;
+  onBack: () => void;
   done: () => void;
 }) {
   const { t } = useT('mailSetup');
@@ -488,7 +489,15 @@ function PasswordStep({
   const [error, setError] = useState<{ code: MailErrorCode; detail?: string } | null>(null);
   const items = t(`password.steps.${provider}`, { returnObjects: true }) as NumStep[];
   const links = LINKS[provider] ?? [];
-  const ready = !!password && (!needHost || !!host.trim());
+  const ready = password !== '' && (!needHost || host.trim() !== '');
+  const extra = (i: number) =>
+    items[i]?.link && links[i] ? (
+      <div className="row">
+        <Button kind="ghost" icon="link" href={links[i]}>
+          {items[i].link}
+        </Button>
+      </div>
+    ) : null;
   const login = async () => {
     if (!ready || busy) {
       return;
@@ -512,25 +521,14 @@ function PasswordStep({
       step="password"
       title={plain ? t('password.titlePlain') : t('password.title')}
       text={plain ? t('password.textPlain') : t('password.text')}
-      back={back}
+      onBack={onBack}
       next={
         <Button size="md" disabled={!ready} loading={busy} type="submit" form="mail-password">
           {busy ? t('password.connecting') : t('password.connect')}
         </Button>
       }
     >
-      <Steps
-        items={items}
-        extra={(i) =>
-          items[i]?.link && links[i] ? (
-            <div className="row">
-              <Button kind="ghost" icon="link" href={links[i]}>
-                {items[i].link}
-              </Button>
-            </div>
-          ) : null
-        }
-      />
+      <Steps items={items} extra={extra} />
       <form
         id="mail-password"
         className="stack-12"
@@ -589,7 +587,12 @@ function DoneStep() {
           <Button size="md" kind="transparent" to="/today">
             {t('done.later')}
           </Button>
-          <Button size="md" onClick={() => void navigate({ to: '/mail/collect' })}>
+          <Button
+            size="md"
+            onClick={() => {
+              void navigate({ to: '/mail/collect' });
+            }}
+          >
             {t('done.collect')}
           </Button>
         </div>

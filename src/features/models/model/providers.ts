@@ -17,11 +17,11 @@ export interface Call {
 
 export type FailCode = 'invalid' | 'limit' | 'network' | 'timeout' | 'server' | 'bad';
 export class ProviderError extends Error {
-  constructor(
-    public code: FailCode,
-    message: string = code,
-  ) {
+  code: FailCode;
+  constructor(code: FailCode, message: string = code) {
     super(message);
+    this.name = 'ProviderError';
+    this.code = code;
   }
 }
 
@@ -33,7 +33,8 @@ const OPENAI: Record<'openai' | 'xai', string> = {
 const GOOGLE = 'https://generativelanguage.googleapis.com/v1beta';
 
 async function http<T>(url: string, init: RequestInit): Promise<T> {
-  return (await send(url, init)).json() as Promise<T>;
+  const res = await send(url, init);
+  return res.json() as Promise<T>;
 }
 
 async function send(url: string, init: RequestInit): Promise<Response> {
@@ -122,7 +123,7 @@ export async function listModels(
         !/audio|realtime|transcribe|tts|image|search|embedding|instruct|vision/i.test(m.id),
     )
     .map((m) => ({ id: m.id, name: m.id }))
-    .sort((a, b) => b.id.localeCompare(a.id));
+    .toSorted((a, b) => b.id.localeCompare(a.id));
 }
 
 const withSchema = (c: Call) =>
@@ -131,7 +132,11 @@ const withSchema = (c: Call) =>
     : c.system;
 
 async function* lines(res: Response): AsyncGenerator<string> {
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  const { body } = res;
+  if (!body) {
+    throw new TypeError('Response body is null');
+  }
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = '';
   try {
     for (;;) {
@@ -161,9 +166,18 @@ async function* lines(res: Response): AsyncGenerator<string> {
   }
 }
 
+interface StreamEvent {
+  type?: string;
+  error?: unknown;
+  delta?: { partial_json?: string; text?: string };
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  choices?: Array<{ delta?: { content?: string | null } }>;
+  message?: { content?: string };
+}
+
 async function collect(
   res: Response,
-  piece: (event: any) => string | undefined,
+  piece: (event: StreamEvent) => string | undefined,
   onText: (soFar: string) => void,
   sse = true,
 ): Promise<string> {
@@ -176,9 +190,9 @@ async function collect(
     if (!data || data === '[DONE]') {
       continue;
     }
-    let event: any;
+    let event: StreamEvent;
     try {
-      event = JSON.parse(data);
+      event = JSON.parse(data) as StreamEvent;
     } catch {
       continue;
     }
@@ -257,8 +271,7 @@ export async function complete(provider: Provider, key: string, c: Call): Promis
       });
       return collect(
         res,
-        (e) =>
-          e.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join(''),
+        (e) => e.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join(''),
         c.onText,
       );
     }
@@ -315,7 +328,7 @@ export async function completeLocal(url: string, c: Call): Promise<unknown> {
   const body = (think: boolean) =>
     JSON.stringify({
       model: c.model,
-      stream: !!c.onText,
+      stream: Boolean(c.onText),
       ...(think ? {} : { think: false }),
       messages: [
         { role: 'system', content: withSchema(c) },
@@ -335,7 +348,8 @@ export async function completeLocal(url: string, c: Call): Promise<unknown> {
     if (c.onText) {
       return collect(await send(at, init), (e) => e.message?.content, c.onText, false);
     }
-    return (await http<{ message: { content: string } }>(at, init)).message.content;
+    const r = await http<{ message: { content: string } }>(at, init);
+    return r.message.content;
   };
   try {
     return await run(false);

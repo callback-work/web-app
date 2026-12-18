@@ -6,6 +6,7 @@ import { db } from '@/shared/api/db';
 import { CITIES, ROLES } from '@/shared/model/dictionaries';
 import type { Application, Vacancy } from '@/shared/model/types';
 import { useSuggest } from './suggest';
+import { partial } from '@/test/partial';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -14,7 +15,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 describe('useSuggest', () => {
   it('collects unique companies, titles, skills and cities', async () => {
     db.vacancies.push(
-      {
+      partial<Vacancy>({
         id: 'v1',
         company: 'Альфа',
         title: 'Аналитик BI',
@@ -28,8 +29,8 @@ describe('useSuggest', () => {
         duties: [],
         savedAt: '',
         postedAt: '',
-      } as Vacancy,
-      {
+      }),
+      partial<Vacancy>({
         id: 'v2',
         company: ' Бета ',
         title: 'Тестировщик',
@@ -43,18 +44,20 @@ describe('useSuggest', () => {
         duties: [],
         savedAt: '',
         postedAt: '',
-      } as Vacancy,
+      }),
     );
-    db.applications.push({
-      id: 'a1',
-      company: 'Альфа',
-      title: 'Стажёр',
-      city: '',
-      source: 'hh',
-      status: 'sent',
-      archived: false,
-      history: [],
-    } as Application);
+    db.applications.push(
+      partial<Application>({
+        id: 'a1',
+        company: 'Альфа',
+        title: 'Стажёр',
+        city: '',
+        source: 'hh',
+        status: 'sent',
+        archived: false,
+        history: [],
+      }),
+    );
     db.resumes.push({
       id: 'r1',
       title: '',

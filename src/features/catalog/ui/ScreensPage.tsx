@@ -19,7 +19,7 @@ export function ScreensPage() {
       setMailStatus(mail);
     }
     void qc.resetQueries();
-    void navigate({ to, search: (search ?? {}) as never });
+    void navigate({ to, search: search ?? {} });
   };
   return (
     <div className="stack-24">

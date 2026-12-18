@@ -70,7 +70,7 @@ export function AboutSettings() {
         </NavList>
       </Card>
       <Modal
-        open={!!doc}
+        open={Boolean(doc)}
         onClose={() => setDoc(undefined)}
         title={doc ? t(`about.${doc}`) : ''}
         width={520}

@@ -30,8 +30,14 @@ export function skillDemand(targets: Vacancy[], r: Resume, min = 2): Demand[] {
       ...v.gaps.map((g) => g.text),
       ...v.requirements.flatMap((x) => x.match(LATIN) ?? []),
     ].filter((w) => w.length <= 24 && !NOT_SKILL.test(w));
-    for (const w of new Set(words.map(low))) {
-      const c = count.get(w) ?? { skill: words.find((x) => low(x) === w)!, n: 0 };
+    const firsts = new Map<string, string>();
+    for (const x of words) {
+      if (!firsts.has(low(x))) {
+        firsts.set(low(x), x);
+      }
+    }
+    for (const [w, skill] of firsts) {
+      const c = count.get(w) ?? { skill, n: 0 };
       count.set(w, { ...c, n: c.n + 1 });
     }
   }
@@ -39,7 +45,7 @@ export function skillDemand(targets: Vacancy[], r: Resume, min = 2): Demand[] {
   const lines = r.experience.flatMap((e) => [e.role, ...e.bullets]);
   return [...count.values()]
     .filter((c) => c.n >= min)
-    .sort((a, b) => b.n - a.n)
+    .toSorted((a, b) => b.n - a.n)
     .map((c) => {
       if (skills.has(low(c.skill))) {
         return { ...c, has: 'skills' as const };
@@ -58,13 +64,13 @@ export function smartTips(vacancies: Vacancy[], r: Resume, p: Profile): SmartTip
   for (const v of targets) {
     titles.set(v.title, (titles.get(v.title) ?? 0) + 1);
   }
-  const [top, n] = [...titles].sort((a, b) => b[1] - a[1])[0] ?? [];
+  const [top, n] = [...titles].toSorted((a, b) => b[1] - a[1])[0] ?? [];
   const title = top && low(top) !== low(r.role) && n >= 2 ? { now: r.role, top, n } : undefined;
 
   const demand = skillDemand(targets, r);
-  const add = demand
-    .filter((d) => d.has === 'fact')
-    .map((d) => ({ skill: d.skill, n: d.n, fact: d.fact! }));
+  const add = demand.flatMap((d) =>
+    d.has === 'fact' && d.fact !== undefined ? [{ skill: d.skill, n: d.n, fact: d.fact }] : [],
+  );
   const missing = demand.filter((d) => d.has === 'none').map((d) => ({ skill: d.skill, n: d.n }));
   return {
     targets: targets.length,

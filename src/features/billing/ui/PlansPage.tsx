@@ -75,13 +75,19 @@ export function PlansPage() {
         <Button
           size="md"
           kind="transparent"
-          onClick={() =>
-            void navigate({ to: '/plans', search: { login: true } as never, resetScroll: false })
-          }
+          onClick={() => {
+            void navigate({ to: '/plans', search: { login: true }, resetScroll: false });
+          }}
         >
           {t('plans.login')}
         </Button>
-        <Button size="md" kind="transparent" onClick={() => void navigate({ to: '/today' })}>
+        <Button
+          size="md"
+          kind="transparent"
+          onClick={() => {
+            void navigate({ to: '/today' });
+          }}
+        >
           {t('plans.wait')}
         </Button>
         {plan === 'month' ? (
@@ -103,10 +109,10 @@ export function PlansPage() {
         )}
       </div>
       <LoginDialog
-        open={!!search.login}
-        onClose={() =>
-          void navigate({ to: '/plans', search: {} as never, replace: true, resetScroll: false })
-        }
+        open={Boolean(search.login)}
+        onClose={() => {
+          void navigate({ to: '/plans', search: {}, replace: true, resetScroll: false });
+        }}
       />
     </div>
   );

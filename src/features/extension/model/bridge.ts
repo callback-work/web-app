@@ -45,7 +45,10 @@ function letterOf(v: Vacancy): string | undefined {
     return undefined;
   }
   const list = new Intl.ListFormat(i18next.language, { style: 'long', type: 'conjunction' });
-  return packageTexts(v, r, s, i18next.getFixedT(null, 'adaptation'), (x) => list.format(x)).cover;
+  return packageTexts(v, r, s, {
+    t: i18next.getFixedT(null, 'adaptation'),
+    list: (x) => list.format(x),
+  }).cover;
 }
 
 function sendState(ask = false) {
@@ -79,65 +82,84 @@ function sendState(ask = false) {
   });
 }
 
-function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: boolean) {
+async function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: boolean) {
   if (currentSpace() === 'sample' || !Array.isArray(items)) {
     return;
   }
-  trackerApi
-    .fromBoard({ items, add })
-    .then(({ changed, added }) => {
-      post({ type: 'statusAck', qid, changed, added });
-      void qc.invalidateQueries();
-      if (changed + added > 0) {
-        toast(i18next.t('extension:statuses', { changed, added }), {
-          action: {
-            label: i18next.t('extension:openTracker'),
-            onClick: () => {
-              location.hash = '#/tracker';
-            },
+  try {
+    const { changed, added } = await trackerApi.fromBoard({ items, add });
+    post({ type: 'statusAck', qid, changed, added });
+    void qc.invalidateQueries();
+    if (changed + added > 0) {
+      toast(i18next.t('extension:statuses', { changed, added }), {
+        action: {
+          label: i18next.t('extension:openTracker'),
+          onClick: () => {
+            location.hash = '#/tracker';
           },
-        });
-      }
-    })
-    .catch(() => {});
+        },
+      });
+    }
+  } catch {}
 }
 
-function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter[]) {
+async function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter[]) {
   if (currentSpace() === 'sample') {
     return;
   }
-  takeLetters(address, letters)
-    .then((out) => {
-      post({ type: 'lettersAck', qid });
-      if (!out) {
-        return;
-      }
-      void qc.invalidateQueries();
-      const t = i18next.getFixedT(null, 'mail');
-      if (out.apps.length > 0) {
-        toast(t('incoming.updated', { count: out.apps.length }), {
-          icon: 'mail',
-          action: {
-            label: t('incoming.open'),
-            onClick: () => {
-              location.hash = out.apps.length === 1 ? `#/tracker/${out.apps[0]}` : '#/tracker';
-            },
+  try {
+    const out = await takeLetters(address, letters);
+    post({ type: 'lettersAck', qid });
+    if (!out) {
+      return;
+    }
+    void qc.invalidateQueries();
+    const t = i18next.getFixedT(null, 'mail');
+    if (out.apps.length > 0) {
+      toast(t('incoming.updated', { count: out.apps.length }), {
+        icon: 'mail',
+        action: {
+          label: t('incoming.open'),
+          onClick: () => {
+            location.hash = out.apps.length === 1 ? `#/tracker/${out.apps[0]}` : '#/tracker';
           },
-        });
-      }
-      if (out.review) {
-        toast(t('incoming.review', { count: out.review }), {
-          icon: 'mail',
-          action: {
-            label: t('incoming.check'),
-            onClick: () => {
-              location.hash = '#/mail/review';
-            },
+        },
+      });
+    }
+    if (out.review) {
+      toast(t('incoming.review', { count: out.review }), {
+        icon: 'mail',
+        action: {
+          label: t('incoming.check'),
+          onClick: () => {
+            location.hash = '#/mail/review';
           },
-        });
-      }
-    })
-    .catch(() => {});
+        },
+      });
+    }
+  } catch {}
+}
+
+async function takeVacancy(qc: QueryClient, qid: string, vacancy: Captured) {
+  try {
+    const { v, existed } = await vacanciesApi.capture(vacancy);
+    post({ type: 'ack', qid, id: v.id, score: v.score, existed });
+    void qc.invalidateQueries();
+    if (!existed) {
+      toast(i18next.t('extension:got', { title: v.title }), {
+        action: {
+          label: i18next.t('extension:open'),
+          onClick: () => {
+            location.hash = `#/vacancies/${v.id}`;
+          },
+        },
+      });
+    }
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.code === 'invalid') {
+      post({ type: 'refuse', qid, reason: 'invalid' });
+    }
+  }
 }
 
 let resumeShown: string | null = null;
@@ -173,11 +195,11 @@ export function startBridge(qc: QueryClient) {
       return;
     }
     if (m.type === 'letters') {
-      takeMail(qc, m.qid, m.address, m.letters);
+      void takeMail(qc, m.qid, m.address, m.letters);
       return;
     }
     if (m.type === 'statuses') {
-      takeStatuses(qc, m.qid, m.items, m.add);
+      void takeStatuses(qc, m.qid, m.items, m.add);
       return;
     }
     if (m.type === 'resume') {
@@ -191,45 +213,26 @@ export function startBridge(qc: QueryClient) {
       post({ type: 'refuse', qid: m.qid, reason: 'demo' });
       return;
     }
-    vacanciesApi
-      .capture(m.vacancy)
-      .then(({ v, existed }) => {
-        post({ type: 'ack', qid: m.qid, id: v.id, score: v.score, existed });
-        void qc.invalidateQueries();
-        if (!existed) {
-          toast(i18next.t('extension:got', { title: v.title }), {
-            action: {
-              label: i18next.t('extension:open'),
-              onClick: () => {
-                location.hash = `#/vacancies/${v.id}`;
-              },
-            },
-          });
-        }
-      })
-      .catch((error: unknown) => {
-        if (error instanceof ApiError && error.code === 'invalid') {
-          post({ type: 'refuse', qid: m.qid, reason: 'invalid' });
-        }
-      });
+    void takeVacancy(qc, m.qid, m.vacancy);
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => sendState(), 300);
+  };
   qc.getQueryCache().subscribe((ev) => {
-    const key = ev.query.queryKey[0];
+    const query: { queryKey: readonly unknown[] } = ev.query;
+    const key = query.queryKey[0];
     if (
       ev.type !== 'updated' ||
       (key !== 'resumes' && key !== 'vacancies' && key !== 'applications')
     ) {
       return;
     }
-    clearTimeout(timer);
-    timer = setTimeout(() => sendState(), 300);
+    schedule();
   });
   for (const store of [adaptationStore, notifyPrefs]) {
-    store.subscribe(() => {
-      clearTimeout(timer);
-      timer = setTimeout(() => sendState(), 300);
-    });
+    store.subscribe(schedule);
   }
   sendState(true);
 }

@@ -18,6 +18,7 @@ import {
   usePastExperiments,
 } from './experiment';
 import type { Experiment } from './experiment';
+import { partial } from '@/test/partial';
 
 const DAY = 86_400_000;
 const START = new Date('2026-12-10T12:00:00.000Z');
@@ -107,7 +108,7 @@ describe('experiment store', () => {
   });
 
   it('keeps the last ten past experiments', () => {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 12; i += 1) {
       act(() => {
         startExperiment('unseen');
         endExperiment('same');
@@ -147,7 +148,7 @@ describe('rate', () => {
 });
 
 describe('adherence', () => {
-  const sessions = { v1: { exportedAt: 'x' } as Session, v2: {} as Session };
+  const sessions = { v1: partial<Session>({ exportedAt: 'x' }), v2: partial<Session>({}) };
   const vacancies = [
     { id: 'v1', score: 75 },
     { id: 'v2', score: 60 },
@@ -181,7 +182,7 @@ describe('adherence', () => {
       app('c', -5, [], { interview: { at: at(6) } }),
       app('d', -9, [], { interview: { at: at(-1) } }),
     ];
-    const debriefs = [{ appId: 'a' } as Debrief];
+    const debriefs = [partial<Debrief>({ appId: 'a' })];
     expect(
       adherence(exp({ kind: 'prepEach' }), apps, { sessions, vacancies, debriefs }),
     ).toStrictEqual({
@@ -210,9 +211,10 @@ describe('outcome', () => {
     expect(o).toStrictEqual({ before: { n: 1, of: 4 }, during: { n: 1, of: 1 }, verdict: 'few' });
   });
 
+  const during = (seen: number) =>
+    Array.from({ length: 4 }, (_, i) => app(`d${i}`, 1 + i, i < seen ? ['viewed'] : []));
+
   it('compares shares before and during', () => {
-    const during = (seen: number) =>
-      Array.from({ length: 4 }, (_, i) => app(`d${i}`, 1 + i, i < seen ? ['viewed'] : []));
     expect(outcome(exp(), [...before, ...during(3)], false, end).verdict).toBe('better');
     expect(outcome(exp(), [...before, ...during(1)], false, end).verdict).toBe('same');
     expect(

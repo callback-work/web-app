@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import i18next from 'i18next';
+import { createInstance } from 'i18next';
 import type { TFunction } from 'i18next';
 import { readStored } from '@/shared/lib/storage';
 import { targetsI18n } from '../constants/i18n';
@@ -26,7 +26,9 @@ const NOW = new Date('2026-12-18T10:00:00Z');
 const all = () => readStored<{ list: Target[] }>('targets', { list: [] }).list;
 
 beforeEach(() => {
-  all().forEach((x) => removeTarget(x.id));
+  for (const x of all()) {
+    removeTarget(x.id);
+  }
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -74,7 +76,7 @@ describe('targets store', () => {
   });
 
   it('isDue compares nextAt with now', () => {
-    const base = { id: 'x', company: 'A', tier: 'good', people: [], addedAt: '' } as Target;
+    const base: Target = { id: 'x', company: 'A', tier: 'good', people: [], addedAt: '' };
     expect(isDue(base)).toBe(false);
     expect(isDue({ ...base, nextAt: '2026-12-18T09:00:00Z' }, NOW.getTime())).toBe(true);
     expect(isDue({ ...base, nextAt: NOW.toISOString() }, NOW.getTime())).toBe(true);
@@ -105,7 +107,7 @@ describe('targets store', () => {
 });
 
 describe('draftMessage', () => {
-  const i18n = i18next.createInstance();
+  const i18n = createInstance();
   void i18n.init({
     lng: 'ru',
     resources: { ru: { targets: targetsI18n.ru }, en: { targets: targetsI18n.en } },

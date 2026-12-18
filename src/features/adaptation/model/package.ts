@@ -17,14 +17,13 @@ export function packageTexts(
   v: Vacancy,
   r: Resume,
   s: Session,
-  t: TFunction,
-  list: (x: string[]) => string,
+  { t, list }: { t: TFunction; list: (x: string[]) => string },
 ) {
   const doc = applyEdits(r, s.edits);
   const made = s.texts;
   const fact = doc.experience[0]?.bullets[0] ?? '';
   const links = coverLinks(v, doc, s);
-  const backed = links.filter((l) => l.fact);
+  const backed = links.flatMap((l) => (l.fact ? [{ req: l.req, fact: l.fact }] : []));
   const named = links.filter((l) => l.source === 'skills').map((l) => l.req);
   const gap = links.find((l) => l.source === 'none' && v.gaps.some((g) => g.text === l.req));
   const cover =
@@ -32,7 +31,7 @@ export function packageTexts(
     [
       t('pkg.coverHello'),
       t('pkg.coverIntro', { title: v.title, company: v.company }),
-      backed.length > 0 ? backed.map((l) => `— ${l.req}: ${dot(inline(l.fact!))}`).join('\n') : '',
+      backed.length > 0 ? backed.map((l) => `— ${l.req}: ${dot(inline(l.fact))}`).join('\n') : '',
       named.length > 0 ? t('pkg.coverNamed', { list: list(named) }) : '',
       gap ? t('pkg.coverGap', { gap: gap.req }) : '',
       t('pkg.coverBye'),
@@ -65,7 +64,7 @@ export function usePackageTexts(vacancyId: string) {
   const s = useAdaptation((st) => st.sessions[vacancyId]);
   const r = resumes?.find((x) => x.id === s?.resumeId);
   return useMemo(
-    () => (v && r && s?.generatedAt ? packageTexts(v, r, s, t, f.list) : null),
+    () => (v && r && s?.generatedAt ? packageTexts(v, r, s, { t, list: f.list }) : null),
     [v, r, s, t, f.list],
   );
 }

@@ -22,7 +22,7 @@ import {
   PROVIDER_NAME,
   saveKey,
 } from '../model/store';
-import type { ApiKey, Provider } from '../model/store';
+import type { Provider } from '../model/store';
 
 export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('models');
@@ -32,12 +32,18 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [model, setModel] = useState('');
   const check = useMutation({
     mutationFn: async () => checkKey(provider, key),
-    onSuccess: (r) => setModel(defaultModel({ models: r.models } as ApiKey, 'adapt')),
+    onSuccess: (r) => setModel(defaultModel({ models: r.models }, 'adapt')),
   });
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setKey('');
+    }
+  }
   const resetCheck = useEffectEvent(() => check.reset());
   useEffect(() => {
     if (open) {
-      setKey('');
       resetCheck();
     }
   }, [open]);
@@ -47,15 +53,13 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
   const err = check.error instanceof ApiError ? check.error.code : null;
   const models = check.data?.models ?? [];
   const save = async (status: 'ok' | 'limit') => {
-    await saveKey(
-      provider,
-      key,
-      check.data?.masked ?? `${key.slice(0, 6)}…${key.slice(-4)}`,
+    await saveKey(provider, key, {
+      masked: check.data?.masked ?? `${key.slice(0, 6)}…${key.slice(-4)}`,
       models,
       status,
-      status === 'ok' && main,
-      model || undefined,
-    );
+      main: status === 'ok' && main,
+      model: model || undefined,
+    });
     toast(t('add.saved', { provider: name }), { tone: 'success' });
     onClose();
   };
@@ -64,7 +68,12 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
       <Button kind="ghost" size="md" onClick={onClose}>
         {t('common:cancel')}
       </Button>
-      <Button size="md" onClick={() => void save('ok')}>
+      <Button
+        size="md"
+        onClick={() => {
+          void save('ok');
+        }}
+      >
         {t('add.save')}
       </Button>
     </>
@@ -73,7 +82,12 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
       <Button kind="ghost" size="md" onClick={onClose}>
         {t('common:cancel')}
       </Button>
-      <Button size="md" onClick={() => void save('limit')}>
+      <Button
+        size="md"
+        onClick={() => {
+          void save('limit');
+        }}
+      >
         {t('add.saveSpare')}
       </Button>
     </>
@@ -101,7 +115,7 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
           stretch
           label={t('add.provider')}
           value={provider}
-          onChange={setProvider}
+          onChange={(v) => setProvider(v)}
           items={(Object.keys(PROVIDER_NAME) as Provider[]).map((p) => ({
             value: p,
             label: PROVIDER_NAME[p],
@@ -149,7 +163,7 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
             <SelectField
               label={t('add.model')}
               value={model}
-              onChange={setModel}
+              onChange={(v) => setModel(v)}
               options={models.map((m) => ({ value: m.id, label: m.name }))}
             />
           )}
@@ -157,7 +171,7 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
             label={t('add.main')}
             description={t('add.mainText')}
             checked={main}
-            onChange={setMain}
+            onChange={(v) => setMain(v)}
           />
         </>
       )}

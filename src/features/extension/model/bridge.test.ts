@@ -3,14 +3,16 @@ import { QueryClient } from '@tanstack/react-query';
 import type { Application, Resume, Vacancy } from '@/shared/model/types';
 import { db } from '@/shared/api/db';
 import type { Letter } from '@/features/mail/model/helper';
+import type { toast as uiToast } from '@/shared/ui';
+import type { takeLetters as takeMailLetters } from '@/features/mail/model/incoming';
 
-const toast = vi.fn();
-vi.mock('@/shared/ui', async (orig) => ({
-  ...(await orig<typeof import('@/shared/ui')>()),
-  toast: (...a: unknown[]) => toast(...a),
+const toast = vi.fn<typeof uiToast>();
+vi.mock(import('@/shared/ui'), async (orig) => ({
+  ...(await orig()),
+  toast: (...a: Parameters<typeof toast>) => toast(...a),
 }));
-const takeLetters = vi.fn<(address: string, letters: Letter[]) => Promise<unknown>>();
-vi.mock('@/features/mail/model/incoming', () => ({
+const takeLetters = vi.fn<typeof takeMailLetters>();
+vi.mock(import('@/features/mail/model/incoming'), () => ({
   takeLetters: async (a: string, l: Letter[]) => takeLetters(a, l),
 }));
 
@@ -31,18 +33,17 @@ const resume = {
   experience: [],
   education: '',
 } as unknown as Resume;
-const app = (id: string, p: Partial<Application> = {}): Application =>
-  ({
-    id,
-    company: 'Альфа Лаб',
-    title: 'Аналитик',
-    city: '',
-    source: 'site',
-    status: 'invited',
-    archived: false,
-    history: [],
-    ...p,
-  }) as Application;
+const app = (id: string, p: Partial<Application> = {}): Application => ({
+  id,
+  company: 'Альфа Лаб',
+  title: 'Аналитик',
+  city: '',
+  source: 'site',
+  status: 'invited',
+  archived: false,
+  history: [],
+  ...p,
+});
 const vacancy = (id: string, url: string) =>
   ({ id, url, title: 'Аналитик', score: 80, text: 't' }) as unknown as Vacancy;
 
@@ -58,9 +59,9 @@ const fromExt = (
     new MessageEvent('message', { data: { from: 'callback-ext', ...data }, source, origin }),
   );
 const states = () => posted.filter((m) => m.type === 'state');
-const last = (type: string) => posted.filter((m) => m.type === type).at(-1);
+const last = (type: string) => posted.findLast((m) => m.type === type);
 
-let started = false;
+let started: boolean | undefined;
 let boot: Posted | undefined;
 beforeEach(() => {
   window.localStorage.removeItem('callback:space');
@@ -161,9 +162,9 @@ describe('messages', () => {
     expect(toast).toHaveBeenCalledTimes(2);
     expect(toast.mock.calls[0][0]).toBe('Из почты обновлён 1 отклик');
     expect(toast.mock.calls[1][0]).toBe('2 письма ждут проверки');
-    toast.mock.calls[0][1].action.onClick();
+    toast.mock.calls[0][1]!.action!.onClick();
     expect(location.hash).toBe('#/tracker/a1');
-    toast.mock.calls[1][1].action.onClick();
+    toast.mock.calls[1][1]!.action!.onClick();
     expect(location.hash).toBe('#/mail/review');
   });
 

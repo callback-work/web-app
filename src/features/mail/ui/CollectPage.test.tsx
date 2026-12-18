@@ -2,25 +2,30 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderApp } from '@/test/app';
 import { db } from '@/shared/api/db';
-import type { Application } from '@/shared/model/types';
 import { collectStore } from '../model/collect';
 import { mailStore } from '../model/store';
 import { reviewStore } from '../model/review';
 import type { Letter, Page } from '../model/helper';
 import { fakeExtension } from '../test/fakeExtension';
-import type { FakeExtension } from '../test/fakeExtension';
+import type { FakeExtension, Handler } from '../test/fakeExtension';
+import type { Ask, Answer } from '@/features/models/model/llm';
 
-const ask = vi.fn();
+const ask = vi.fn<(a: Ask) => Promise<Answer<unknown>>>();
 const route = { value: null as string | null };
-vi.mock('@/features/models/model/llm', () => ({ ask: (...a: unknown[]) => ask(...a) }));
-vi.mock('@/features/models/model/store', async (orig) => ({
-  ...(await orig<typeof import('@/features/models/model/store')>()),
+vi.mock(import('@/features/models/model/llm'), () => ({
+  ask: async <T,>(a: Ask) => ask(a) as Promise<Answer<T>>,
+}));
+vi.mock(import('@/features/models/model/store'), async (orig) => ({
+  ...(await orig()),
   routeFor: () => route.value,
 }));
 
 const ADDRESS = 'test.person@example.com';
-let seq = 0;
-const fresh = (l: Letter): Letter => ({ ...l, id: `${l.id}-${++seq}` });
+const seq = { n: 0 };
+const fresh = (l: Letter): Letter => {
+  seq.n += 1;
+  return { ...l, id: `${l.id}-${seq.n}` };
+};
 const INVITE: Letter = {
   id: 'l-invite',
   from: { name: 'Альфа Лаб', address: 'hr@alfa.example' },
@@ -42,15 +47,52 @@ const page = (letters: Letter[], p: Partial<Page> = {}): Page => ({
 });
 const answer = (data: Record<string, unknown>) => ({ data, model: 'm', ref: 'r', local: false });
 
+const readingFor = (prompt: string) =>
+  prompt.includes('ТЕМА: Приглашение')
+    ? answer({
+        company: 'Альфа Лаб',
+        role: 'Аналитик данных',
+        status: 'invited',
+        quote: 'Приглашаем вас',
+        confidence: 0.95,
+      })
+    : answer({
+        company: 'Север',
+        role: '',
+        status: 'viewed',
+        quote: 'Мы получили ваш отклик',
+        confidence: 0.6,
+      });
+
+const timeoutOnSecondPage = (): Handler => {
+  let n = 0;
+  return (req) => {
+    n += 1;
+    if (n === 1) {
+      return page([fresh(VIEWED)], {
+        more: true,
+        remaining: 1,
+        cursor: { validity: 1, uid: 5 },
+      });
+    }
+    if (n === 2) {
+      return { error: 'timeout' };
+    }
+    expect(req.after).toStrictEqual({ validity: 1, uid: 5 });
+    return page([fresh(INVITE)]);
+  };
+};
+
 let ext: FakeExtension | null = null;
-let release: (p: Page | { error: string }) => void = () => {};
+let release: (p: Page | { error: string }) => void;
 const pendingFetch = async () =>
-  new Promise((r) => {
-    release = r;
+  new Promise((resolve) => {
+    release = resolve;
   });
 const status = async () => screen.findByText(/Прочитали|Ищем письма/);
 
 beforeEach(() => {
+  release = () => {};
   route.value = null;
   ask.mockReset();
   reviewStore.set({ items: [] });
@@ -98,23 +140,7 @@ describe('CollectPage', () => {
 
   it('shows progress, then the found applications and the review link', async () => {
     route.value = 'key:k1:m';
-    ask.mockImplementation(async ({ prompt }: { prompt: string }) =>
-      prompt.includes('ТЕМА: Приглашение')
-        ? answer({
-            company: 'Альфа Лаб',
-            role: 'Аналитик данных',
-            status: 'invited',
-            quote: 'Приглашаем вас',
-            confidence: 0.95,
-          })
-        : answer({
-            company: 'Север',
-            role: '',
-            status: 'viewed',
-            quote: 'Мы получили ваш отклик',
-            confidence: 0.6,
-          }),
-    );
+    ask.mockImplementation(async ({ prompt }) => readingFor(prompt));
     ext = fakeExtension({ fetch: pendingFetch });
     const { user, router } = await renderApp('/mail/collect');
     await expect(
@@ -165,7 +191,7 @@ describe('CollectPage', () => {
         archived: false,
         history: [],
         next: { kind: 'choose_time' },
-      } as Application,
+      },
     ];
     release(page([fresh(INVITE)]));
     const line = await screen.findByText('1 приглашение осталось без ответа: Альфа Лаб');
@@ -221,24 +247,7 @@ describe('CollectPage', () => {
   });
 
   it('resumes after a timeout from the last page', async () => {
-    let n = 0;
-    ext = fakeExtension({
-      fetch: (req) => {
-        n += 1;
-        if (n === 1) {
-          return page([fresh(VIEWED)], {
-            more: true,
-            remaining: 1,
-            cursor: { validity: 1, uid: 5 },
-          });
-        }
-        if (n === 2) {
-          return { error: 'timeout' };
-        }
-        expect(req.after).toStrictEqual({ validity: 1, uid: 5 });
-        return page([fresh(INVITE)]);
-      },
-    });
+    ext = fakeExtension({ fetch: timeoutOnSecondPage() });
     const { user } = await renderApp('/mail/collect');
     await expect(screen.findByRole('alert')).resolves.toHaveTextContent(
       'Почта не ответила вовремя. Попробуйте ещё раз.',

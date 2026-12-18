@@ -20,14 +20,16 @@ export const called = (a: Application) => reached(a, CALLED);
 export const interviewed = (a: Application) => reached(a, ['interview']);
 
 export const mature = (apps: Application[], now = Date.now()) =>
-  apps.filter((a) => wasSent(a) && now - new Date(firstSent(a)!).getTime() >= 7 * DAY);
+  apps.filter((a) => {
+    const sent = firstSent(a);
+    return sent != null && now - new Date(sent).getTime() >= 7 * DAY;
+  });
 
 export function diagnose(
   apps: Application[],
   vacancies: Vacancy[],
   debriefs: Debrief[],
-  backed: (skill: string) => boolean,
-  now = Date.now(),
+  { backed, now = Date.now() }: { backed: (skill: string) => boolean; now?: number },
 ): Diagnosis[] {
   const out: Diagnosis[] = [];
   const old = mature(apps, now);
@@ -46,12 +48,18 @@ export function diagnose(
   const count = new Map<string, number>();
   for (const a of apps.filter(wasSent)) {
     const v = vacancies.find((x) => x.id === a.vacancyId);
-    v?.gaps.forEach((g) => count.set(g.text, (count.get(g.text) ?? 0) + 1));
+    for (const g of v?.gaps ?? []) {
+      count.set(g.text, (count.get(g.text) ?? 0) + 1);
+    }
   }
   for (const d of debriefs) {
-    lines(d.stuck).forEach((s) => count.set(s, (count.get(s) ?? 0) + 1));
+    for (const s of lines(d.stuck)) {
+      count.set(s, (count.get(s) ?? 0) + 1);
+    }
   }
-  const top = [...count].filter(([s, n]) => n >= 3 && !backed(s)).sort((a, b) => b[1] - a[1])[0];
+  const top = [...count]
+    .filter(([s, n]) => n >= 3 && !backed(s))
+    .toSorted((a, b) => b[1] - a[1])[0];
   if (top) {
     out.push({ kind: 'gap', n: top[1], of: apps.filter(wasSent).length, skill: top[0] });
   }

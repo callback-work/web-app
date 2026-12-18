@@ -1,11 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Application } from '@/shared/model/types';
+import type { Ask, Answer } from '@/features/models/model/llm';
+import type { TaskId } from '@/features/models/model/store';
 import type { Letter } from './helper';
 
-const ask = vi.fn();
-const routeFor = vi.fn<(task: string) => string | null>(() => null);
-vi.mock('@/features/models/model/llm', () => ({ ask: (...a: unknown[]) => ask(...a) }));
-vi.mock('@/features/models/model/store', () => ({ routeFor: (t: string) => routeFor(t) }));
+const ask = vi.fn<(a: Ask) => Promise<Answer<unknown>>>();
+const routeFor = vi.fn<(task: TaskId) => string | null>(() => null);
+vi.mock(import('@/features/models/model/llm'), () => ({
+  ask: async <T>(a: Ask) => ask(a) as Promise<Answer<T>>,
+}));
+vi.mock(import('@/features/models/model/store'), () => ({
+  routeFor: (t: TaskId) => routeFor(t),
+}));
 
 const { SURE, isFromBoard, knownCompany, relevant, readByRules, readByModel, modelReady } =
   await import('./classify');
@@ -17,17 +23,16 @@ const letter = (p: Partial<Letter> & { from?: Letter['from'] } = {}): Letter => 
   text: 'Здравствуйте!',
   ...p,
 });
-const app = (company: string, archived = false): Application =>
-  ({
-    id: `app-${company}`,
-    company,
-    title: 'Аналитик',
-    city: '',
-    source: 'site',
-    status: 'sent',
-    archived,
-    history: [],
-  }) as Application;
+const app = (company: string, archived = false): Application => ({
+  id: `app-${company}`,
+  company,
+  title: 'Аналитик',
+  city: '',
+  source: 'site',
+  status: 'sent',
+  archived,
+  history: [],
+});
 
 beforeEach(() => {
   ask.mockReset();

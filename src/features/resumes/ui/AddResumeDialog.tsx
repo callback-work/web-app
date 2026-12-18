@@ -16,7 +16,7 @@ import { useParseResume } from '../model/useResumes';
 import { incomingResume, useIncomingResume } from '../model/incoming';
 import type { ParseInput } from '../api/resumes.api';
 import type { ParseProgress } from '../model/parse';
-import { useConsentGate } from '@/features/onboarding/ui/ConsentDialog';
+import { useConsentGate } from '@/features/onboarding/ui/useConsentGate';
 import { NoModelLine } from '@/features/models/ui/NoModelLine';
 import { useModelReady } from '@/features/models/model/store';
 
@@ -33,15 +33,18 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const [rejected, setRejected] = useState(false);
   const incoming = useIncomingResume();
   const [fromSite, setFromSite] = useState<string | null>(null);
-  useEffect(() => {
-    if (!open || !incoming) {
-      return;
-    }
+  const [taken, setTaken] = useState<typeof incoming>(null);
+  if (open && incoming && incoming !== taken) {
+    setTaken(incoming);
     setView('text');
     setText(incoming.text);
     setFromSite(t(`common:source.${incoming.source}`));
-    incomingResume.set(() => null);
-  }, [open, incoming, t]);
+  }
+  useEffect(() => {
+    if (open && incoming) {
+      incomingResume.set(() => null);
+    }
+  }, [open, incoming]);
   const input = useRef<HTMLInputElement>(null);
   const err = rejected ? 'format' : parse.error instanceof ApiError ? parse.error.message : null;
   const { gate, dialog } = useConsentGate();
@@ -72,12 +75,12 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
             onClose();
             setView('pick');
             setText('');
-            void navigate({ to: `/resumes/${r.id}`, search: { parsed: true } as never });
+            void navigate({ to: `/resumes/${r.id}`, search: { parsed: true } });
           },
         },
       );
     });
-  const file = (f: File) => {
+  const onFile = (f: File) => {
     setRejected(false);
     run({ kind: 'file', file: f });
   };
@@ -162,7 +165,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
               title={t('addDialog.drop')}
               hint={t('addDialog.formats')}
               pickLabel={parse.isPending ? live : t('addDialog.pick')}
-              onFile={file}
+              onFile={onFile}
               onReject={() => {
                 parse.reset();
                 setRejected(true);
@@ -211,7 +214,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
               label={view === 'text' ? t('addDialog.textLabel') : t('addDialog.storyLabel')}
               placeholder={view === 'story' ? t('addDialog.storyPh') : undefined}
               value={text}
-              onChange={setText}
+              onChange={(next) => setText(next)}
               rows={10}
             />
           </>

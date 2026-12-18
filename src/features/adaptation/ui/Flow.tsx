@@ -17,11 +17,11 @@ export interface FlowData {
 
 export function Flow({
   step,
-  actions,
+  renderActions,
   children,
 }: {
   step: number;
-  actions?: (d: FlowData) => ReactNode;
+  renderActions?: (d: FlowData) => ReactNode;
   children: (d: FlowData) => ReactNode;
 }) {
   const { vacancyId } = useParams({ strict: false }) as { vacancyId: string };
@@ -42,7 +42,7 @@ export function Flow({
         back={`/vacancies/${vacancyId}`}
         title={v ? t('title', { company: v.company }) : <Skeleton w={320} h={32} />}
         sub={v ? `${v.company} · ${v.title}` : undefined}
-        actions={data && actions?.(data)}
+        actions={data && renderActions?.(data)}
       />
       <Stepper steps={steps} current={step} label={t('stepsLabel')} />
       {vq.isError ? (

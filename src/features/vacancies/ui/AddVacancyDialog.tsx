@@ -19,20 +19,24 @@ export function AddVacancyDialog({
   const add = useAddVacancy();
   const [value, setValue] = useState(initial ?? '');
   const [pasteFailed, setPasteFailed] = useState(false);
-  const onOpen = useEffectEvent(() => {
-    setValue(initial ?? '');
-    add.reset();
-    setPasteFailed(false);
-  });
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setValue(initial ?? '');
+      setPasteFailed(false);
+    }
+  }
+  const resetAdd = useEffectEvent(() => add.reset());
   useEffect(() => {
     if (open) {
-      onOpen();
+      resetAdd();
     }
   }, [open]);
 
   const err = add.error instanceof ApiError ? add.error.message : add.error ? 'generic' : null;
   const dupId = (add.error as { id?: string } | null)?.id;
-  const submit = () => {
+  const onSubmit = () => {
     if (!value.trim()) {
       return;
     }
@@ -43,7 +47,7 @@ export function AddVacancyDialog({
       },
     });
   };
-  const paste = async () => {
+  const onPaste = async () => {
     try {
       setValue(await navigator.clipboard.readText());
     } catch {
@@ -75,10 +79,10 @@ export function AddVacancyDialog({
           </>
         ) : (
           <>
-            <Button kind="ghost" size="md" icon="copy" onClick={paste}>
+            <Button kind="ghost" size="md" icon="copy" onClick={onPaste}>
               {t('addPop.paste')}
             </Button>
-            <Button size="md" onClick={submit} loading={add.isPending} disabled={!value.trim()}>
+            <Button size="md" onClick={onSubmit} loading={add.isPending} disabled={!value.trim()}>
               {add.isPending ? t('addPop.parsing') : t('addPop.parse')}
             </Button>
           </>
@@ -88,7 +92,7 @@ export function AddVacancyDialog({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          submit();
+          onSubmit();
         }}
         className="stack"
       >

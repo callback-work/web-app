@@ -5,8 +5,16 @@ import { markChecked, mailStore, setMailStatus } from './store';
 
 let chain: Promise<unknown> = Promise.resolve();
 
+const settled = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch {}
+};
+
 export async function takeLetters(address: string, letters: Letter[]): Promise<Outcome | null> {
-  const run = chain.then(async () => {
+  const previous = chain;
+  const run = (async () => {
+    await previous;
     const m = mailStore.get();
     if (
       m.status === 'none' ||
@@ -20,7 +28,7 @@ export async function takeLetters(address: string, letters: Letter[]): Promise<O
       setMailStatus('connected');
     }
     return processLetters(letters);
-  });
-  chain = run.catch(() => {});
+  })();
+  chain = settled(run);
   return run;
 }

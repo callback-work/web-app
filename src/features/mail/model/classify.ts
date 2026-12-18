@@ -65,7 +65,9 @@ export function knownCompany(l: Letter, apps: Application[]): string | undefined
   const hay = lower(`${l.from.name ?? ''} ${l.from.address} ${l.subject} ${l.text.slice(0, 3000)}`);
   const hit = apps
     .filter((a) => a.company.trim().length >= 3)
-    .sort((a, b) => Number(a.archived) - Number(b.archived) || b.company.length - a.company.length)
+    .toSorted(
+      (a, b) => Number(a.archived) - Number(b.archived) || b.company.length - a.company.length,
+    )
     .find((a) => hay.includes(lower(a.company)));
   return hit?.company;
 }
@@ -77,7 +79,7 @@ export function relevant(l: Letter, apps: Application[]): boolean {
   return (
     isFromBoard(l) ||
     JOB_WORDS.test(`${l.subject}\n${l.text.slice(0, 4000)}`) ||
-    !!knownCompany(l, apps)
+    Boolean(knownCompany(l, apps))
   );
 }
 
@@ -144,6 +146,12 @@ rejected — отказ;
 none — письмо не про конкретный отклик: подборка вакансий, рассылка, реклама, уведомление сервиса, код входа.
 Компанию пиши так, как она названа в списке откликов, если это одна из них. Не придумывай того, чего нет в письме. Сомневаешься — снижай confidence.`;
 
+const field = (v: unknown) =>
+  (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+    ? String(v)
+    : ''
+  ).trim();
+
 export const modelReady = () => routeFor('mail') !== null;
 
 async function askModel(
@@ -175,12 +183,10 @@ async function askModel(
   const confidence =
     typeof data.confidence === 'number' ? Math.min(1, Math.max(0, data.confidence)) : 0.5;
   return {
-    company: String(data.company ?? '').trim(),
-    role: String(data.role ?? '').trim(),
+    company: field(data.company),
+    role: field(data.role),
     status,
-    quote: String(data.quote ?? '')
-      .trim()
-      .slice(0, 300),
+    quote: field(data.quote).slice(0, 300),
     confidence,
   };
 }

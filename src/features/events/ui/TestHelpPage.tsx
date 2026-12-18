@@ -111,7 +111,7 @@ function Body({ a }: { a: Application }) {
             label={t('testHelp.brief.label')}
             hint={t('testHelp.brief.hint')}
             value={brief}
-            onChange={setBrief}
+            onChange={(v) => setBrief(v)}
             rows={5}
           />
           {dirty && (
@@ -184,7 +184,7 @@ function Body({ a }: { a: Application }) {
           <CheckRows<AskKey>
             label={t('testHelp.ask.title')}
             value={picked}
-            onChange={setAsks}
+            onChange={(v) => setAsks(v)}
             items={(['format', 'criteria', 'data', 'scope', 'time'] as const).map((k) => ({
               value: k,
               title: t(`testHelp.ask.q.${k}`),
@@ -207,8 +207,12 @@ function Body({ a }: { a: Application }) {
         </Card>
         <Card title={t('testHelp.plan.title')} gap={12}>
           <ol className="clean-list stack-8" style={{ gap: 12 }}>
-            {plan.map((d, i) => (
-              <li key={i} className="stack-8" style={{ gap: 4 }}>
+            {plan.map((d) => (
+              <li
+                key={d.date ? d.date.toISOString() : 'order'}
+                className="stack-8"
+                style={{ gap: 4 }}
+              >
                 <span data-text-style="label">
                   {d.date
                     ? `${f.cap(f.relDays(d.date))} · ${f.dayShort(d.date)}`

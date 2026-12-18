@@ -21,7 +21,8 @@ export function fakeExtension(
   markPresent(version, features);
   const on = (e: MessageEvent) => {
     const m = e.data as Req;
-    if (m?.from !== 'callback-app' || typeof m.qid !== 'string') {
+    const qid = m?.qid;
+    if (m?.from !== 'callback-app' || typeof qid !== 'string') {
       return;
     }
     const req = (m.type === 'mail' ? m.req : m) as Req;
@@ -30,7 +31,9 @@ export function fakeExtension(
     if (!h) {
       return;
     }
-    void Promise.resolve(h(req)).then((res) => settleExtension(m.qid as string, res));
+    void (async () => {
+      settleExtension(qid, await h(req));
+    })();
   };
   window.addEventListener('message', on);
   return {

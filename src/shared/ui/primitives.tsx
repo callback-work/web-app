@@ -14,17 +14,22 @@ import {
   AvatarFallback,
   Badge as VBadge,
   Button as VButton,
-  ButtonBase,
   Icon as VIcon,
   Spinner,
-  TextLink,
   Text,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from './vega';
 import type { IconProps } from './vega';
+import { STAGE_TONE } from './stage';
+import type { BadgeVariant } from './stage';
 import type { AppStatus } from '@/shared/model/types';
+import { initials } from './initials';
+
+const SPINNER_CURRENT_COLOR: CSSProperties & Record<'--spinner-color', string> = {
+  '--spinner-color': 'currentColor',
+};
 
 export function Icon({ name, ...rest }: Omit<IconProps, 'children'> & { name: IconName }) {
   const Glyph = ICONS[name];
@@ -94,18 +99,14 @@ export function Button({
   const inner = (
     <>
       {loading ? (
-        <Spinner
-          size={1}
-          aria-hidden="true"
-          style={{ '--spinner-color': 'currentColor' } as CSSProperties}
-        />
+        <Spinner size={1} aria-hidden="true" style={SPINNER_CURRENT_COLOR} />
       ) : icon ? (
         <Icon name={icon} size={square ? undefined : size === 'sm' ? 'xs' : 'sm'} />
       ) : null}
       {children}
     </>
   );
-  const common = {
+  const common: Record<string, unknown> = {
     variant: appearance ? 'neutral' : 'secondary',
     appearance,
     size,
@@ -116,11 +117,11 @@ export function Button({
     disabled: disabled || loading,
     'aria-busy': loading || undefined,
     ...rest,
-  } as Record<string, unknown>;
+  };
   if (to && !disabled) {
     return (
       <VButton {...common} asChild>
-        <Link to={to} search={search as never} resetScroll={!samePage(to)}>
+        <Link to={to} search={search} resetScroll={!samePage(to)}>
           {inner}
         </Link>
       </VButton>
@@ -175,18 +176,6 @@ export function CloseButton({
   );
 }
 
-export type BadgeVariant =
-  | 'neutral'
-  | 'info'
-  | 'success'
-  | 'warning'
-  | 'error'
-  | 'gray'
-  | 'beryl'
-  | 'amethyst'
-  | 'pink'
-  | 'orange';
-
 export function Badge({
   children,
   variant = 'neutral',
@@ -209,19 +198,6 @@ export function Badge({
   );
 }
 
-export const STAGE_TONE: Record<AppStatus | 'review', BadgeVariant> = {
-  saved: 'gray',
-  sent: 'info',
-  viewed: 'beryl',
-  test_task: 'orange',
-  invited: 'amethyst',
-  interview: 'pink',
-  offer: 'success',
-  rejected: 'error',
-  closed: 'gray',
-  review: 'warning',
-};
-
 export function StageBadge({
   status,
   review,
@@ -238,18 +214,6 @@ export function StageBadge({
       {t(`stage.${key}`)}
     </Badge>
   );
-}
-
-export function initials(name: string) {
-  const w = name
-    .replaceAll(/[«»"]/g, '')
-    .split(/\s+/)
-    .filter(Boolean);
-  if (w.length >= 2) {
-    return (w[0][0] + w[1][0]).toUpperCase();
-  }
-  const caps = [...(w[0] ?? '')].filter((c) => c === c.toUpperCase() && /\p{L}/u.test(c));
-  return caps.length >= 2 ? caps.slice(0, 2).join('') : (w[0] ?? '').slice(0, 2).toUpperCase();
 }
 
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -284,8 +248,10 @@ export function TileIcon({
   );
 }
 
-export { ButtonBase, Spinner, TextLink };
 export {
+  ButtonBase,
+  Spinner,
+  TextLink,
   Table,
   TableHead,
   TableBody,

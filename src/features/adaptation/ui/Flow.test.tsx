@@ -45,8 +45,13 @@ const stream = (content: string) =>
     `${JSON.stringify({ message: { content: content.slice(0, 20) } })}\n${JSON.stringify({ message: { content: content.slice(20) } })}\n${JSON.stringify({ done: true })}\n`,
   );
 
+const sentFor = (vacancyId: string) =>
+  db.applications.find((a) => a.vacancyId === vacancyId && a.status === 'sent');
+
+const bodyOf = (init?: RequestInit) => (typeof init?.body === 'string' ? init.body : '');
+
 function ollama(reply: () => Response) {
-  const fn = vi.fn(async (url: RequestInfo | URL) =>
+  const fn = vi.fn<(url: string | URL, init?: RequestInit) => Promise<Response>>(async (url) =>
     String(url).endsWith('/api/chat') ? reply() : new Response('{}', { status: 404 }),
   );
   vi.stubGlobal('fetch', fn);
@@ -96,9 +101,7 @@ describe('adaptation flow', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/adapt/v-alfa/package'), {
       timeout: 3000,
     });
-    const sent = JSON.parse(
-      String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
-    );
+    const sent = JSON.parse(bodyOf(fetch.mock.calls[0][1]));
     expect(sent.stream).toBe(true);
     expect(sent.messages[1].content).toContain(
       '[1] Был ли опыт: A/B тесты? — Считал A/B тест для лендинга на учебном проекте',
@@ -146,10 +149,10 @@ describe('adaptation flow', () => {
     await expect(
       screen.findByText('Отклик в компании Альфа Лаб в трекере'),
     ).resolves.toBeInTheDocument();
-    const app = db.applications.find((a) => a.vacancyId === 'v-alfa' && a.status === 'sent')!;
+    const app = sentFor('v-alfa')!;
     expect(router.state.location.pathname).toBe(`/tracker/${app.id}`);
     expect(db.vacancies.find((v) => v.id === 'v-alfa')?.applicationId).toBe(app.id);
-    expect(adaptationStore.get().sessions['v-alfa'].exportedAt).toBeTruthy();
+    expect(adaptationStore.get().sessions['v-alfa'].exportedAt).toMatch(/\S/);
   }, 20_000);
 
   it('shows a failure with retry and another model', async () => {

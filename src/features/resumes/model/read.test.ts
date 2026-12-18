@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { deflateRawSync } from 'node:zlib';
 import { buildDocx } from '@/shared/lib/docx';
+import type * as PdfJs from 'pdfjs-dist';
 import { readResumeFile, ReadError } from './read';
 
 const pdf = vi.hoisted(() => ({
@@ -8,23 +9,26 @@ const pdf = vi.hoisted(() => ({
   fail: false,
   destroyed: 0,
 }));
-vi.mock('pdfjs-dist', () => ({
-  GlobalWorkerOptions: { workerSrc: '' },
-  getDocument: () => ({
-    promise: pdf.fail
-      ? Promise.reject(new Error('Invalid PDF'))
-      : Promise.resolve({
-          numPages: pdf.pages.length,
-          getPage: async (i: number) => ({
-            getTextContent: async () => ({ items: [...pdf.pages[i - 1], { type: 'marked' }] }),
+vi.mock(import('pdfjs-dist'), () => {
+  const mock = {
+    GlobalWorkerOptions: { workerSrc: '' },
+    getDocument: () => ({
+      promise: pdf.fail
+        ? Promise.reject(new Error('Invalid PDF'))
+        : Promise.resolve({
+            numPages: pdf.pages.length,
+            getPage: async (i: number) => ({
+              getTextContent: async () => ({ items: [...pdf.pages[i - 1], { type: 'marked' }] }),
+            }),
           }),
-        }),
-    destroy: async () => {
-      pdf.destroyed++;
-    },
-  }),
-}));
-vi.mock('pdfjs-dist/build/pdf.worker.min.mjs?url', () => ({ default: 'worker.js' }));
+      destroy: async () => {
+        pdf.destroyed += 1;
+      },
+    }),
+  };
+  return mock as unknown as Partial<typeof PdfJs>;
+});
+vi.mock(import('pdfjs-dist/build/pdf.worker.min.mjs?url'), () => ({ default: 'worker.js' }));
 
 const LONG = 'Аналитик данных. Собирал отчёты в Power BI для отдела закупок.';
 const codeOf = async (f: File) => {
@@ -67,10 +71,9 @@ if (!('stream' in Blob.prototype)) {
   Object.defineProperty(Blob.prototype, 'stream', {
     configurable: true,
     value(this: Blob) {
-      const blob = this;
       return new ReadableStream({
-        async start(c) {
-          c.enqueue(new Uint8Array(await blob.arrayBuffer()));
+        start: async (c) => {
+          c.enqueue(new Uint8Array(await this.arrayBuffer()));
           c.close();
         },
       });
@@ -115,7 +118,8 @@ describe('readResumeFile', () => {
       { kind: 'heading', text: 'Опыт' },
       { kind: 'text', text: LONG },
     ]);
-    const xml = (await blob.text()).includes('w:document');
+    const text = await blob.text();
+    const xml = text.includes('w:document');
     expect(xml).toBe(true);
     await expect(readResumeFile(new File([blob], 'Резюме.DOCX'))).resolves.toBe(
       `Иван Петров\nОпыт\n${LONG}`,
