@@ -151,12 +151,18 @@ export type LineTone = keyof typeof TONES;
 export interface LineAction { label: string; onClick?: () => void; to?: string; search?: Record<string, unknown>; loading?: boolean }
 
 /** S-07: a quiet line next to what it concerns, one way out. Blue waits, green confirms, amber asks to check, red failed. */
-export function StatusLine({ tone = 'info', icon, children, action }: { tone?: LineTone; icon?: IconName; children: ReactNode; action?: LineAction }) {
+/**
+ * `busy`: a spinner instead of the icon, and the text is a live status that changes in place, one line, as work goes on.
+ * Pass the current step as a string: each new one fades in.
+ */
+export function StatusLine({ tone = 'info', icon, children, action, busy }: { tone?: LineTone; icon?: IconName; children: ReactNode; action?: LineAction; busy?: boolean }) {
   const defaultIcon: IconName = tone === 'success' ? 'check' : tone === 'error' || tone === 'warning' ? 'alert' : 'info';
   return (
     <Alert variant={tone === 'neutral' ? 'info' : tone} textStyle="body-sm" className="cb-line" data-tone={tone} role={tone === 'error' ? 'alert' : 'status'}>
-      <span className="cb-line-icon"><Icon name={icon ?? defaultIcon} size="sm" /></span>
-      <AlertContent className="cb-line-text">{children}</AlertContent>
+      <span className="cb-line-icon">{busy ? <Spinner size={2} /> : <Icon name={icon ?? defaultIcon} size="sm" />}</span>
+      <AlertContent className="cb-line-text" aria-live={busy ? 'polite' : undefined}>
+        {busy ? <span key={typeof children === 'string' ? children : undefined} className="cb-live">{children}</span> : children}
+      </AlertContent>
       {action && (
         <Button kind="transparent" tone={TONES[tone]} to={action.to} search={action.search} onClick={action.onClick} loading={action.loading}>
           {action.label}

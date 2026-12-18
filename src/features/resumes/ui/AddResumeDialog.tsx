@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, Field, FileDrop, Modal, NavList, NavRow, ProgressSteps, StatusLine, TextAreaField } from '@/shared/ui';
+import { Button, Field, FileDrop, Modal, NavList, NavRow, StatusLine, TextAreaField } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { ApiError } from '@/shared/api/client';
 import { useParseResume } from '../model/useResumes';
@@ -10,7 +10,6 @@ import { useConsentGate } from '@/features/onboarding';
 import { NoModelLine, useModelReady } from '@/features/models';
 
 type View = 'pick' | 'text' | 'story' | 'link';
-const STEPS: ParseProgress['step'][] = ['read', 'contacts', 'experience', 'more', 'skills'];
 
 /** R-02: a file, a text, or a story in your own words. A scan without text says so. */
 export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -43,11 +42,12 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
       {(!model || code === 'nomodel') && <NoModelLine />}
       {code && !['invalid', 'nomodel', 'network'].includes(code) && <StatusLine tone="error" action={{ label: t('common:retry'), onClick: () => parse.variables && run(parse.variables) }}>{t('addDialog.failed')}</StatusLine>}
       {code === 'network' && <StatusLine tone="warning" icon="wifi">{t('common:errors.network')}</StatusLine>}
-      {/* Real progress: the steps move as the model's answer streams in, by which section it is writing. */}
-      {parse.isPending && progress && <ProgressSteps current={STEPS.indexOf(progress.step)} steps={STEPS.map((s) => (
-        s === 'read' ? t(fromFile ? 'addDialog.steps.readFile' : 'addDialog.steps.readText')
-          : s === 'experience' && progress.jobs > 0 ? t('addDialog.steps.experienceN', { count: progress.jobs })
-            : t(`addDialog.steps.${s}`)))} />}
+      {/* Real progress: the line changes as the model's answer streams in, by which section it is writing. */}
+      {parse.isPending && <StatusLine tone="neutral" busy>{
+        !progress || progress.step === 'read' ? t(fromFile ? 'addDialog.steps.readFile' : 'addDialog.steps.readText')
+          : progress.step === 'experience' && progress.jobs > 0 ? t('addDialog.steps.experienceN', { count: progress.jobs })
+            : t(`addDialog.steps.${progress.step}`)
+      }</StatusLine>}
       {view === 'pick' ? <>
         <FileDrop
           accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" inputRef={input} loading={parse.isPending}
