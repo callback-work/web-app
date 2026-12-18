@@ -25,7 +25,7 @@ import { isOver, useExperiment } from '../model/experiment';
 import { usePace, buildTasks, hideTask, setPause, todayHidden, unhideTask, useTodayState, weekStats, WEEK_PLAN, type AppTask, type Task } from '../model/useToday';
 import { PauseDialog } from './PauseDialog';
 import { ExtensionTip } from '@/features/onboarding';
-import { HistoryNotice, useMail } from '@/features/mail';
+import { HistoryNotice, ReviewNotice, useMail } from '@/features/mail';
 import type { Application, Resume } from '@/shared/model/types';
 import type { Profile } from '@/features/profile/model/store';
 import type { Advice } from '../model/navigator';
@@ -69,6 +69,7 @@ export function TodayPage() {
       {apps.isError && <ErrorLine onRetry={() => apps.refetch()} />}
       {screen === 'offline' && <StatusLine tone="info">{t('modelDown')}</StatusLine>}
       <HistoryNotice />
+      <ReviewNotice />
       {paused && <StatusLine tone="neutral" icon="pause" action={{ label: t('resume'), onClick: () => { setPause(undefined); toast(t('resumed')); } }}>{t('paused', { date: f.day(pausedUntil!) })}</StatusLine>}
       {recentReject && !paused && !finished && (
         <StatusLine tone="neutral" icon="info" action={{ label: t('events:reject.fresh'), to: '/vacancies' }}>{t('events:reject.todayLine', { company: recentReject.company })}</StatusLine>
@@ -297,6 +298,7 @@ function StartCards() {
 function HappenedCard({ apps, loading }: { apps: Application[]; loading: boolean }) {
   const { t } = useT('today');
   const f = useFormat();
+  const watching = useMail((s) => s.status !== 'none' && s.history === 'done');
   const since = Date.now() - 4 * 86_400_000;
   const rows = apps
     .flatMap((a) => a.history.filter((h) => h.source === 'mail' && new Date(h.at).getTime() > since).map((h) => ({ a, h })))
@@ -305,7 +307,7 @@ function HappenedCard({ apps, loading }: { apps: Application[]; loading: boolean
   return (
     <Card title={t('happened')} gap={8}>
       {loading ? <div className="stack-12"><Skeleton h={40} r={12} /><Skeleton h={40} r={12} /></div>
-        : rows.length === 0 ? <p data-text-style="body" className="muted">{t('happenedEmpty')}</p>
+        : rows.length === 0 ? <p data-text-style="body" className="muted">{t(watching ? 'happenedEmptyMail' : 'happenedEmpty')}</p>
           : <div>{rows.map(({ a, h }, i) => (
             <ListRow key={`${a.id}${h.at}`} to={`/tracker/${a.id}`} left={<Avatar name={a.company} />} title={a.company}
               sub={`${t(`common:stage.${a.needsReview && h === a.history[a.history.length - 1] ? 'review' : h.status}`)}, ${f.relDays(h.at)} ${f.time(h.at)}`}

@@ -5,7 +5,7 @@ export const helpI18n: Messages = {
   ru: {
     title: 'Помощь', support: 'Написать в поддержку', search: 'Поиск по ответам', faq: 'Частые вопросы',
     items: [
-      { q: 'Почему статус не обновился?', s: 'Почта, фоновая проверка и письма картинкой', a: 'Callback проверяет почту раз в час, пока открыта вкладка или работает расширение. Если письмо пришло картинкой или с другой почты, статус не поменяется сам. Поменяйте его в карточке отклика: «Сменить статус».' },
+      { q: 'Почему статус не обновился?', s: 'Почта, фоновая проверка и письма картинкой', a: 'Расширение проверяет почту каждые 15 минут, пока открыт Chrome, а статусы обновляются, когда открыта вкладка Callback. Если Callback не уверен в письме, оно ждёт в «Письмах на проверку»: ссылка есть на «Сегодня» и в настройках почты. Если письмо пришло картинкой или с другой почты, статус не поменяется сам. Поменяйте его в карточке отклика: «Сменить статус».' },
       { q: 'Как перенести данные в другой браузер', s: 'Только через резервную копию', a: 'Данные хранятся в браузере. Сохраните копию в Настройках, раздел «Данные и приватность», и откройте её в новом браузере.' },
       { q: 'Что Callback отправляет модели', s: 'Текст резюме и вакансии, без контактов', a: 'Модели уходит текст резюме и вакансии без почты, телефона и ссылок. Каждая отправка видна в «Журнале отправок».' },
       { q: 'Как отменить подписку', s: 'Настройки, Тариф и аккаунт', a: 'В Настройках, раздел «Тариф и аккаунт», кнопка «Отменить подписку». Pro работает до конца оплаченного периода.' },
@@ -36,7 +36,7 @@ export const helpI18n: Messages = {
   en: {
     title: 'Help', support: 'Contact support', search: 'Search answers', faq: 'Frequent questions',
     items: [
-      { q: 'Why didn’t the status update?', s: 'Mail, background check and image emails', a: 'Callback checks mail hourly while the tab is open or the extension runs. If the email was an image or went to another mailbox, the status won’t change by itself. Change it in the application card: “Change status”.' },
+      { q: 'Why didn’t the status update?', s: 'Mail, background check and image emails', a: 'The extension checks mail every 15 minutes while Chrome is open, and statuses update when a Callback tab is open. If Callback isn’t sure about an email, it waits in “Emails to check”: there’s a link on Today and in mail settings. If the email was an image or went to another mailbox, the status won’t change by itself. Change it in the application card: “Change status”.' },
       { q: 'How to move data to another browser', s: 'Only via a backup', a: 'Data lives in the browser. Save a backup in Settings, “Data and privacy”, then open it in the new browser.' },
       { q: 'What Callback sends to the model', s: 'Resume and job text, without contacts', a: 'The model gets the resume and job text without email, phone or links. Every request is listed in the “Outgoing log”.' },
       { q: 'How to cancel the subscription', s: 'Settings, Plan and account', a: 'In Settings, “Plan and account”, the “Cancel subscription” button. Pro works until the end of the paid period.' },

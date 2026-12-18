@@ -3,6 +3,7 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useCollect } from '../model/collect';
 import { useMail } from '../model/store';
+import { useReview } from '../model/review';
 
 export function HistoryRow() {
   const { t } = useT('mail');
@@ -31,4 +32,21 @@ export function HistoryNotice() {
       {t(partial ? 'history.todayPartial' : 'history.today')}
     </StatusLine>
   );
+}
+
+export function ReviewRow() {
+  const { t } = useT('mail');
+  const count = useReview().length;
+  return (
+    <InfoRow icon="flag" title={t('queue.title')} text={count ? t('incoming.review', { count }) : t('queue.none')}
+      right={count ? <Button kind="ghost" to="/mail/review">{t('incoming.check')}</Button> : undefined} />
+  );
+}
+
+export function ReviewNotice() {
+  const { t } = useT('mail');
+  const count = useReview().length;
+  const on = useMail((s) => s.status !== 'none');
+  if (!on || !count) return null;
+  return <StatusLine tone="warning" icon="mail" action={{ label: t('incoming.check'), to: '/mail/review' }}>{t('incoming.review', { count })}</StatusLine>;
 }

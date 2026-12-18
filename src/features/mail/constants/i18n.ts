@@ -65,8 +65,9 @@ export const mailI18n: Messages = {
     history: {
       title: 'Письма за 3 месяца', none: 'Ещё не разобраны: Callback не знает об откликах, которые уже были', partial: 'Сбор прервался, найденное сохранено',
       run: 'Идёт сбор: прочитано {{n}}', done: 'Разобраны {{date}}', collect: 'Собрать отклики', resume: 'Продолжить сбор', open: 'Открыть',
-      today: 'Почта подключена, но письма за 3 месяца ещё не разобраны', todayPartial: 'Сбор откликов из почты прервался',
+      today: 'Почта подключена, но письма за 3 месяца ещё не разобраны. Новые письма начнут проверяться после этого', todayPartial: 'Сбор откликов из почты прервался. Новые письма начнут проверяться, когда он закончится',
     },
+    queue: { title: 'Письма на проверку', none: 'Все письма проверены' },
     settings: {
       title: 'Почта', readonly: '{{mailbox}}, только чтение. Подключена {{date}}', disconnect: 'Отключить', disconnected: 'Почта отключена, пароль удалён с компьютера',
       last: 'Последняя проверка в {{time}}', lastNever: 'Проверок ещё не было', lastText: 'Новые письма проверяет расширение', checkNow: 'Проверить сейчас', checking: 'Проверяем',
@@ -146,8 +147,9 @@ export const mailI18n: Messages = {
     history: {
       title: 'Last 3 months of mail', none: 'Not read yet: Callback doesn’t know about the applications you already have', partial: 'The collection stopped, what was found is saved',
       run: 'Collecting: {{n}} read', done: 'Read {{date}}', collect: 'Collect applications', resume: 'Continue', open: 'Open',
-      today: 'Mail is connected, but the last 3 months aren’t read yet', todayPartial: 'Collecting applications from mail stopped',
+      today: 'Mail is connected, but the last 3 months aren’t read yet. New emails are checked after that', todayPartial: 'Collecting applications from mail stopped. New emails are checked once it’s done',
     },
+    queue: { title: 'Emails to check', none: 'All emails are checked' },
     settings: {
       title: 'Mail', readonly: '{{mailbox}}, read-only. Connected {{date}}', disconnect: 'Disconnect', disconnected: 'Mail disconnected, the password is removed from this computer',
       last: 'Last check at {{time}}', lastNever: 'No checks yet', lastText: 'The extension checks for new emails', checkNow: 'Check now', checking: 'Checking',
