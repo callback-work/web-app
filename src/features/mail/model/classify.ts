@@ -94,7 +94,7 @@ export async function readByModel(l: Letter, apps: Application[], name?: string)
       `ОТ: ${l.from.name ? `${l.from.name} <${l.from.address}>` : l.from.address}`,
       `ТЕМА: ${l.subject}`,
       ...(l.date ? [`ДАТА: ${l.date}`] : []),
-      `\nПИСЬМО:\n${l.text.slice(0, 6000)}`,
+      `\nПИСЬМО:\n${l.text.slice(0, 2000)}`,
     ].join('\n'),
     schema: SCHEMA,
     maxTokens: 400,

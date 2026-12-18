@@ -22,12 +22,14 @@ async function run(after: Cursor | undefined) {
   try {
     for (;;) {
       const page = await helper.fetch(address, cursor, HISTORY_DAYS);
-      const r = await processLetters(page.letters);
+      collectStore.set((s) => ({ ...s, total: Math.max(s.total, s.read + page.letters.length + page.remaining) }));
+      await processLetters(page.letters, (step) => collectStore.set((s) => ({
+        ...s, read: s.read + 1,
+        apps: step.app && !s.apps.includes(step.app) ? [...s.apps, step.app] : s.apps,
+        review: s.review + (step.review ? 1 : 0),
+      })));
       cursor = page.cursor;
-      collectStore.set((s) => {
-        const read = s.read + page.letters.length;
-        return { ...s, cursor, read, total: Math.max(s.total, read + page.remaining), apps: [...new Set([...s.apps, ...r.apps])], review: s.review + r.review };
-      });
+      collectStore.set((s) => ({ ...s, cursor }));
       if (!page.more || stopping) break;
     }
     helper.watch(address, cursor);

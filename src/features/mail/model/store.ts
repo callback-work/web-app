@@ -31,14 +31,6 @@ export function providerOf(address: string): Provider {
 const NAMES: Record<Provider, string> = { gmail: 'Gmail', yandex: 'Яндекс Почта', mailru: 'Mail.ru', icloud: 'iCloud', rambler: 'Рамблер', yahoo: 'Yahoo', outlook: 'Outlook', other: '' };
 export const mailboxName = (address: string) => NAMES[providerOf(address)] || domainOf(address);
 
-export const APP_PASSWORD_URL: Partial<Record<Provider, string>> = {
-  gmail: 'https://myaccount.google.com/apppasswords',
-  yandex: 'https://id.yandex.ru/security/app-passwords',
-  mailru: 'https://account.mail.ru/user/2-step-auth/passwords/',
-  icloud: 'https://account.apple.com/account/manage',
-  yahoo: 'https://login.yahoo.com/account/security/app-passwords',
-};
-
 export function connected(address: string) {
   const now = new Date().toISOString();
   mailStore.set((s) => ({ ...s, status: 'connected', address, connectedAt: now, lastCheck: now }));

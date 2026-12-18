@@ -1,4 +1,5 @@
 export { mailI18n } from './constants/i18n';
+export { mailSetupI18n } from './constants/setup';
 export { ConnectPage } from './ui/ConnectPage';
 export { CollectPage } from './ui/CollectPage';
 export { ReviewPage } from './ui/ReviewPage';

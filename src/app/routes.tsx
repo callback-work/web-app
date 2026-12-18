@@ -57,7 +57,7 @@ export const ROUTES: AppRoute[] = [
   { path: '/resumes/$id', component: ResumeReviewPage },
   { path: '/resumes/$id/relocate', component: RelocatePage },
   { path: '/profile/autosearch', component: AutosearchPage },
-  { path: '/mail/connect', component: ConnectPage },
+  { path: '/mail/connect', component: ConnectPage, layout: 'bare' },
   { path: '/plans', component: PlansPage },
   { path: '/help', component: HelpPage },
   { path: '/status-lines', component: StatusLinesPage },

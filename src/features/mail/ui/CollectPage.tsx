@@ -10,6 +10,7 @@ import { modelReady } from '../model/classify';
 import { useMail } from '../model/store';
 
 function progressText(t: TFunction, s: Pick<CollectState, 'read' | 'total'>) {
+  if (!s.total && !s.read) return t('collect.searching');
   return s.total ? t('collect.progress', { n: s.read, total: s.total }) : t('collect.progressNoTotal', { n: s.read });
 }
 

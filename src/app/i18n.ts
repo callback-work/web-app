@@ -8,7 +8,7 @@ import { vacanciesI18n } from '@/features/vacancies';
 import { adaptationI18n } from '@/features/adaptation';
 import { modelsI18n } from '@/features/models';
 import { settingsI18n } from '@/features/settings';
-import { mailI18n } from '@/features/mail';
+import { mailI18n, mailSetupI18n } from '@/features/mail';
 import { notificationsI18n } from '@/features/notifications';
 import { billingI18n } from '@/features/billing';
 import { privacyI18n } from '@/features/privacy';
@@ -27,5 +27,5 @@ import { companyI18n } from '@/features/company';
 
 initI18n([
   commonI18n, trackerI18n, statsI18n, eventsI18n, searchI18n, todayI18n, vacanciesI18n, adaptationI18n, modelsI18n, settingsI18n,
-  mailI18n, notificationsI18n, billingI18n, privacyI18n, helpI18n, resumesI18n, profileI18n, onboardingI18n, landingI18n, extensionI18n, catalogI18n, memoryI18n, targetsI18n, companyI18n, offerI18n, sourcesI18n,
+  mailI18n, mailSetupI18n, notificationsI18n, billingI18n, privacyI18n, helpI18n, resumesI18n, profileI18n, onboardingI18n, landingI18n, extensionI18n, catalogI18n, memoryI18n, targetsI18n, companyI18n, offerI18n, sourcesI18n,
 ]);

@@ -30,15 +30,17 @@ async function readOne(l: Letter, name?: string): Promise<Reading | null> {
   return r.status === 'none' ? null : r;
 }
 
-export async function processLetters(letters: Letter[]): Promise<Outcome> {
+export interface Step { app?: string; review?: boolean }
+
+export async function processLetters(letters: Letter[], onStep?: (s: Step) => void): Promise<Outcome> {
   const out: Outcome = { read: letters.length, apps: [], review: 0 };
   const seen = new Set(seenStore.get().ids);
   const name = (db.resumes.find((x) => x.main) ?? db.resumes[0])?.name;
   for (const l of letters) {
-    if (seen.has(l.id)) continue;
+    if (seen.has(l.id)) { onStep?.({}); continue; }
     seen.add(l.id);
     const r = await readOne(l, name);
-    if (!r || r.status === 'none') continue;
+    if (!r || r.status === 'none') { onStep?.({}); continue; }
     const status = r.status;
     if (r.company && r.confidence >= SURE) {
       const a = await trackerApi.fromMail({
@@ -46,6 +48,7 @@ export async function processLetters(letters: Letter[]): Promise<Outcome> {
         letterId: l.id, confidence: r.confidence, checked: false,
       });
       if (!out.apps.includes(a.id)) out.apps.push(a.id);
+      onStep?.({ app: a.id });
       continue;
     }
     addReview({
@@ -53,6 +56,7 @@ export async function processLetters(letters: Letter[]): Promise<Outcome> {
       subject: l.subject, date: l.date, quote: r.quote || l.subject, status,
     });
     out.review += 1;
+    onStep?.({ review: true });
   }
   seenStore.set({ ids: [...seen].slice(-SEEN_MAX) });
   return out;
