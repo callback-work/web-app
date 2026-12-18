@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** The browser's own speech recognition (Chrome, Safari). Nothing is uploaded by Callback; the browser does the work. */
 type Recognition = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void;
   onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
   onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
@@ -10,7 +9,6 @@ const Ctor = (): (new () => Recognition) | undefined => {
 };
 export const voiceSupported = () => typeof window !== 'undefined' && !!Ctor();
 
-/** F-17: dictate experience. Final phrases go to `onText`; what is still being heard is shown live. */
 export function useDictation(lang: string, onText: (text: string) => void) {
   const [on, setOn] = useState(false);
   const [live, setLive] = useState('');

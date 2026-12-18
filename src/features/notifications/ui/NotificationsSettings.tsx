@@ -7,7 +7,6 @@ import { inQuietHours, setNotifyPrefs, useNotifyPrefs } from '../model/prefs';
 
 const SILENCE_DAYS = [5, 7, 10, 14];
 
-/** N-02: types, quiet hours, and an explanation before the browser's own permission prompt. */
 export function NotificationsSettings() {
   const { t } = useT('notifications');
   const p = useNotifyPrefs((s) => s);
@@ -35,7 +34,6 @@ export function NotificationsSettings() {
         <SwitchRow label={t('types.rejects')} description={t('types.rejectsText')} checked={p.rejects} onChange={(v) => set({ rejects: v })} />
         <SwitchRow label={t('types.week')} description={t('types.weekText')} checked={p.week} onChange={(v) => set({ week: v })} />
       </Card>
-      {/* F-12: the period is a rule of the feed, not only of notifications: it applies even with notifications off. */}
       <Card title={t('silence.title')} gap={12}>
         <p data-text-style="body-sm" className="muted">{t('silence.text')}</p>
         <div style={{ maxWidth: 280 }}>

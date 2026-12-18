@@ -5,7 +5,6 @@ import { useT } from '@/shared/i18n';
 import { ApiError } from '@/shared/api/client';
 import { checkKey, defaultModel, KEY_HELP, KEY_PREFIX, PROVIDER_NAME, saveKey, type ApiKey, type Provider } from '../model/store';
 
-/** B-05: provider, key, a short check request, then the model and whether it becomes the main one. */
 export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('models');
   const [provider, setProvider] = useState<Provider>('anthropic');
@@ -13,8 +12,8 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [main, setMain] = useState(true);
   const [model, setModel] = useState('');
   const check = useMutation({ mutationFn: () => checkKey(provider, key), onSuccess: (r) => setModel(defaultModel({ models: r.models } as ApiKey, 'adapt')) });
-  useEffect(() => { if (open) { setKey(''); check.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => check.reset(), [provider]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setKey(''); check.reset(); } }, [open]);
+  useEffect(() => check.reset(), [provider]);
 
   const name = PROVIDER_NAME[provider];
   const err = check.error instanceof ApiError ? check.error.code : null;
@@ -50,7 +49,6 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
       </>}
       {err === 'limit' && <StatusLine tone="warning">{t('add.limit', { provider: name })}</StatusLine>}
       {err === 'network' && <StatusLine tone="warning" icon="wifi" action={{ label: t('common:retry'), onClick: () => check.mutate() }}>{t('add.offline')}</StatusLine>}
-      {/* The key lives in this page: a leak costs no more than the limit, and a key of its own is revoked without touching others. */}
       <p data-text-style="body-sm" className="muted">{t('add.safe', { provider: name })}</p>
       {!check.isSuccess && <TextLink data-text-style="body-sm" href={KEY_HELP[provider]} target="_blank" rel="noreferrer">{t('add.where', { provider: name })}</TextLink>}
     </Modal>

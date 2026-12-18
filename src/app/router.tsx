@@ -5,7 +5,6 @@ import { NotFound } from './layout/NotFound';
 import { RouteAnnouncer } from './layout/RouteAnnouncer';
 import { ROUTES } from './routes';
 
-/** Search params are passed through as they are: every page reads only the keys it knows. */
 const anySearch = (s: Record<string, unknown>) => s;
 
 const root = createRootRoute({ component: () => <><Outlet /><RouteAnnouncer /></>, notFoundComponent: NotFound });
@@ -31,5 +30,4 @@ const routeTree = root.addChildren([
   bare.addChildren(children.filter((c) => c.parent === bare).map((c) => c.route)),
 ]);
 
-/** Hash history: the build works from any static host, including an artifact page. */
 export const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: 'intent', scrollRestoration: true });

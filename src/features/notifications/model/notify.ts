@@ -1,4 +1,3 @@
-/** S-04: browser notifications. In the product the extension sends them; here the page does, after permission. */
 export type NotifyPermission = 'default' | 'granted' | 'denied' | 'unsupported';
 
 export function permission(): NotifyPermission {
@@ -15,7 +14,6 @@ export async function requestPermission(): Promise<NotifyPermission> {
   }
 }
 
-/** `path`: where a click on it leads in Callback. */
 export function notify(title: string, body: string, path?: string): boolean {
   if (permission() !== 'granted') return false;
   try {

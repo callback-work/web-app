@@ -1,10 +1,4 @@
-/* Тема Callback поверх @vega-ui/theme-core. Класс .callback стоит на <html> рядом с .light или .dark (index.html, settings/model/theme.ts).
-   Бренд задаётся семантическими переменными VegaUI: их читают и компоненты VegaUI, и CSS Callback.
-   Токены Callback, у которых в VegaUI есть та же роль, ссылаются на неё. Остальные заданы здесь же для обеих тем.
-   Совпадает с tokens.json системы Callback. */
 .callback {
-  /* Forms: one rhythm everywhere. --form-gap between fields and groups, --field-gap between a label, its control and its hint. */
-  /* Icon and avatar containers: one round shape on a neutral fill, three sizes. */
   --tile-xs: 24px;
   --tile-sm: 28px;
   --tile-md: 36px;
@@ -13,7 +7,6 @@
   --field-gap: 8px;
   --font-family: Montserrat, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --heading-font-family: var(--font-family);
-  /* Кнопки, сегменты и бейджи капсулами. Поля возвращают треть высоты в vega-overrides.css. */
   --br-ratio: 0.5;
 
   --card: var(--background-color);
@@ -26,8 +19,6 @@
   --amber: #FFA600;
   --scrim: rgba(13, 15, 20, .36);
 
-  /* Шкала текста Callback в стилях VegaUI (textStyle у Text и Heading, атрибут data-text-style).
-     Montserrat подключён в весах 400 и 500, поэтому заголовки 500, а не 600 как в VegaUI. */
   --text-caption-font-size: 12px;     --text-caption-line-height: 16px;     --text-caption-font-weight: 400;     --text-caption-letter-spacing: normal;
   --text-label-sm-font-size: 12px;    --text-label-sm-line-height: 16px;    --text-label-sm-font-weight: 500;    --text-label-sm-letter-spacing: normal;
   --text-body-sm-font-size: 14px;     --text-body-sm-line-height: 20px;     --text-body-sm-font-weight: 400;     --text-body-sm-letter-spacing: normal;
@@ -53,9 +44,7 @@
   --focus-color: #0071DF;
   --color-error: #DB192F;
 
-  /* Утопленные элементы: плитки, вкладки, фон боковой панели. */
   --bg: #F3F5F8;
-  /* Карточки на странице. */
   --surface-subtle: #F8F9FB;
   --fill: #E7EEF5;
   --link: #0066C7;

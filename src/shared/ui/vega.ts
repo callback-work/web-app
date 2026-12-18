@@ -1,7 +1,3 @@
-/**
- * VegaUI with Callback defaults: the same wrappers as the Callback design system bundle.
- * An explicit prop always wins over the default.
- */
 import { createElement, type ComponentProps, type ComponentType } from 'react';
 import * as V from '@vega-ui/react';
 
@@ -18,7 +14,6 @@ function withDefaults<C extends ComponentType<any>>(Comp: C, defaults: Partial<C
 export const Button = withDefaults(V.Button, { variant: 'secondary', size: 'sm' });
 export const Badge = withDefaults(V.Badge, { appearance: 'ghost' });
 export const Avatar = withDefaults(V.Avatar, { variant: 'secondary' });
-/** Actions of our own shape: nav items, tabs, rows. Focus, hover and press are the library's, the class sets the shape and colours through --button-* vars. */
 export const ButtonBase = withDefaults(V.ButtonBase, { variant: 'neutral', appearance: 'transparent' });
 export const Progress = withDefaults(V.Progress, { variant: 'secondary' });
 export const Switch = withDefaults(V.Switch, { variant: 'secondary', size: 'md' });

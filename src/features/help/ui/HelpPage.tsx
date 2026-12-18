@@ -5,10 +5,8 @@ import { useT } from '@/shared/i18n';
 import { SupportDialog } from './SupportDialog';
 
 interface Faq { q: string; s: string; a: string }
-/** One mark per question, in the order of the list in i18n: status, moving data, the model, subscription, a made-up edit, notifications, hiding the resume. */
 const FAQ_ICON: IconName[] = ['refresh', 'download', 'cpu', 'card', 'restore', 'bellRing', 'eyeOff'];
 
-/** H-01: answers with search. No result offers to write, with the question filled in. */
 export function HelpPage() {
   const { t } = useT('help');
   const navigate = useNavigate();

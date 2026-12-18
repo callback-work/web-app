@@ -7,17 +7,12 @@ import type { Application } from '@/shared/model/types';
 import { useApplications } from '@/features/tracker';
 import { COLLECT_TOTAL as TOTAL, collectStore, resumeCollect, startCollect, stopCollect, useCollect } from '../model/collect';
 
-/** The live line of the progress toast. */
 function CollectCount() {
   const { t } = useT('mail');
   const n = useCollect((s) => s.n);
   return <>{t('collect.progress', { n, total: TOTAL })}</>;
 }
 
-/**
- * F-34: what the collection found. `unsure` is the review queue of letters Callback isn't sure about;
- * `unanswered` are invitations still waiting for the user's reply.
- */
 function summary(t: TFunction, apps: Application[]) {
   const unsure = (t('review.letters', { returnObjects: true }) as unknown[]).length;
   const unanswered = apps.filter((a) => !a.archived && a.next?.kind === 'choose_time');
@@ -33,7 +28,6 @@ function unfollow() {
   following = null;
 }
 
-/** Off the page the collection goes on: a progress toast while it runs, then the result in a toast of its own. */
 function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigate>, apps: Application[]) {
   unfollow();
   const key = toast(t('collect.title'), { tone: 'loading', detail: <CollectCount />, action: { label: t('collect.open'), onClick: () => void navigate({ to: '/mail/collect' }) } });
@@ -52,7 +46,6 @@ function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigat
   following = { key, off };
 }
 
-/** M-05: collecting 3 months of history. Concrete steps and a counter, first results show up at once. */
 export function CollectPage() {
   const { t } = useT('mail');
   const navigate = useNavigate();

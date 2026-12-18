@@ -14,7 +14,6 @@ import { DemoPanel } from '../demo/DemoPanel';
 import { Sidebar } from './Sidebar';
 import { BottomDock } from './BottomDock';
 
-/** S-01: shell. Sidebar on wide screens, a sheet with tabs on phones. Global status lines sit above the page. */
 export function AppShell() {
   const { t } = useTranslation('common');
   const phone = usePhone();

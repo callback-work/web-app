@@ -2,11 +2,6 @@ import { useMemo } from 'react';
 import { createStore, useStore } from '@/shared/lib/store';
 import type { Board, Source } from '@/shared/model/types';
 
-/**
- * Sources are modules: Callback isn't built around one job board. Each one the user turns on brings what it can:
- * jobs into the picks, application statuses, the resume from there, and tips for the profile on that site.
- * They work through the extension on pages the user opens, so nothing needs a password or an API key.
- */
 export type Cap = 'jobs' | 'status' | 'resume' | 'tips';
 export interface BoardInfo { id: Board; mark: string; color: string; region: 'ru' | 'world'; can: Cap[]; site: string }
 
@@ -20,11 +15,6 @@ export const BOARDS: BoardInfo[] = [
 ];
 export const boardOf = (id: string) => BOARDS.find((b) => b.id === id);
 
-/**
- * What a board brings on its first sync, and what it needs to know first. Each board is set up its own way:
- * hh reads the resume and the negotiations page, LinkedIn the profile and «My jobs», Indeed needs its country site,
- * Telegram the channels to read.
- */
 export type Import = 'resume' | 'profile' | 'applications' | 'autosearch' | 'saved';
 export const SETUP: Record<Board, { login: boolean; imports: Import[]; place?: 'city' | 'location'; indeedSite?: boolean; channels?: boolean }> = {
   hh: { login: true, imports: ['resume', 'applications', 'autosearch'], place: 'city' },
@@ -39,24 +29,19 @@ export const INDEED_SITES = ['indeed.com', 'uk.indeed.com', 'de.indeed.com', 'nl
 export interface Setup { at: string; imports: Import[]; place?: string; site?: string; channels?: string[]; keywords?: string[] }
 interface State { on: Board[]; setup?: Partial<Record<Board, Setup>> }
 const store = createStore<State>({ on: [], setup: {} }, 'sources');
-/** Boards in use: turned on and set up. One turned on before setups existed waits for its setup. */
 export function useBoards() {
   const on = useStore(store, (s) => s.on);
   const setup = useStore(store, (s) => s.setup);
   return useMemo(() => on.filter((id) => setup?.[id]), [on, setup]);
 }
-/** For the settings list only: the switch position, set up or not. */
 export const useTurnedOn = () => useStore(store, (s) => s.on);
 export const useSetup = (id: Board) => useStore(store, (s) => s.setup?.[id]);
-/** A board is on after its setup is done. Turning it off keeps the setup, so turning it back on starts from the same answers. */
 export const connect = (id: Board, setup: Omit<Setup, 'at'>) =>
   store.set((s) => ({ on: [...new Set([...s.on, id])], setup: { ...s.setup, [id]: { ...setup, at: new Date().toISOString() } } }));
 export const disconnect = (id: Board) => store.set((s) => ({ ...s, on: s.on.filter((x) => x !== id) }));
 export const reconnect = (id: Board) => store.set((s) => ({ ...s, on: [...new Set([...s.on, id])] }));
-/** Turned-on boards that can do this, in the order of the settings list. */
 export const useBoardsWith = (cap: Cap) => { const on = useBoards(); return BOARDS.filter((b) => on.includes(b.id) && b.can.includes(cap)); };
 
-/** Where an application can come from: the turned-on boards, the company site, by hand. The current value stays even if its board is off. */
 export const useSourceOptions = (current?: Source): Source[] => {
   const on = useBoards();
   return [...new Set<Source>([...BOARDS.filter((b) => on.includes(b.id)).map((b) => b.id), 'site', 'manual', ...(current ? [current] : [])])];

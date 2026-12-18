@@ -19,12 +19,10 @@ const PAGE_URL: Record<Sc, string> = {
   background: 'hh.ru/applicant/negotiations', icon: 'callback.app/today', notify: 'callback.app/today',
 };
 
-/** F-42: the same capture on hh, Habr Career and a company's own careers page. */
 const CAPTURE: Partial<Record<Sc, { company: string; source: 'hh' | 'habr' | 'site' }>> = {
   vacancy: { company: 'Облачные системы', source: 'hh' }, habr: { company: 'Облачные системы', source: 'habr' }, site: { company: 'Alfalab', source: 'site' },
 };
 
-/** EXT-01…06, M-03, S-03, S-04: the extension on a mock of an hh page. Actions reach the real app data. */
 export function ExtensionPage() {
   const { t } = useT('extension');
   const navigate = useNavigate();
@@ -60,7 +58,6 @@ export function ExtensionPage() {
   );
 }
 
-/** Not in the Chrome Web Store yet: how to put it in Chrome by hand, or which version this page sees. */
 function Install() {
   const { t } = useT('extension');
   const ext = useExtension();
@@ -150,10 +147,6 @@ function Popup({ sc }: { sc: Sc }) {
 
 const INSERT_VACANCY = 'v-alfa';
 
-/**
- * F-03: the hh response form with Callback next to each field: which block of the package goes where.
- * The blocks are the package's own texts; without a package there is nothing to insert.
- */
 function InsertPage() {
   const { t } = useT('extension');
   const texts = usePackageTexts(INSERT_VACANCY);

@@ -3,7 +3,6 @@ import { useT } from '@/shared/i18n';
 import { InterviewBanner } from '@/features/events';
 import { useApplications } from '@/features/tracker';
 
-/** S-07: the catalogue of status lines, one per tone. */
 export function StatusLinesPage() {
   const { t } = useT('catalog');
   const items = t('lines.items', { returnObjects: true }) as { t: string; a: string; icon: IconName; tone: LineTone }[];

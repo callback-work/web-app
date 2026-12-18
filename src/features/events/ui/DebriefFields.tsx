@@ -6,21 +6,14 @@ import { lines, type How } from '../model/debrief';
 
 export interface DebriefDraft { how?: How; asked: string[]; stuck: string[]; next: string }
 
-/** A stored debrief as chips: each line of «asked» and «stuck» is one topic. */
 export const draftOf = (d?: { how: How; asked: string; stuck: string; next: string }): DebriefDraft =>
   ({ how: d?.how, asked: lines(d?.asked ?? ''), stuck: lines(d?.stuck ?? ''), next: d?.next ?? '' });
 
-/**
- * F-18: «Как прошло?» as taps, not as a form. The mood is one of three tiles; what they asked about is chips from common topics
- * and the job's skills; where it was hard is picked out of those same chips. Text only for what chips can't say.
- * `full` adds the hard places and the note for next time (the debrief tab); the quick dialog stops at the topics.
- */
 export function DebriefFields({ value, onChange, v, full }: { value: DebriefDraft; onChange: (d: DebriefDraft) => void; v?: Vacancy; full?: boolean }) {
   const { t } = useT('events');
   const [own, setOwn] = useState('');
   const base = t('debrief.topics', { returnObjects: true }) as string[];
   const skills = [...(v?.matched ?? []), ...(v?.gaps ?? []).map((g) => g.text)].filter((s) => s.length <= 24).slice(0, 6);
-  // Topics written before, or typed by the user, stay as chips of their own.
   const topics = [...new Set([...base, ...skills, ...value.asked, ...value.stuck])];
   const set = (patch: Partial<DebriefDraft>) => onChange({ ...value, ...patch });
   const add = () => {

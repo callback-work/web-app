@@ -7,20 +7,15 @@ export interface Edit {
   section: 'experience' | 'skills' | 'summary';
   before: string;
   after: string;
-  /** Where the fact came from: resume or an answer. Nothing else is allowed. */
   source: 'resume' | 'answer';
   sourceNote: string;
   state: 'pending' | 'kept' | 'reverted';
-  /** A new line goes to this job (index in experience); the first one by default. */
   job?: number;
-  /** F-35: what to be ready to say about it at the interview, written with the edit. */
   tell?: string;
 }
 
-/** The texts of the package the model wrote. Without them (an older package) they're built from templates. */
 export interface PackageTexts { cover: string; message: string; about: string; qa: { q: string; a: string }[] }
 
-/** F-01: what the check found in a model's edit that isn't in the resume or the answers. */
 export type IssueKind = 'number' | 'date' | 'skill' | 'role' | 'verb';
 export interface Dropped { after: string; issues: { kind: IssueKind; word: string }[] }
 
@@ -30,18 +25,15 @@ export interface Session {
   lang: 'ru' | 'en';
   answers: Record<string, Answer>;
   edits: Edit[];
-  /** Edits the check threw out. Shown in the honesty report so the user sees what the model tried. */
   dropped?: Dropped[];
   texts?: PackageTexts;
   generatedAt?: string;
-  /** F-07: made before the user opened it, without their answers. Counts toward the limit only on export. */
   ahead?: boolean;
   exportedAt?: string;
 }
 
 export interface AdaptationState {
   sessions: Record<string, Session>;
-  /** Adaptations used this month (free plan has 3). */
   used: number;
   month: string;
 }

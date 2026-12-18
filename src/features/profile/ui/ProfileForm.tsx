@@ -4,7 +4,6 @@ import { useSuggest } from '@/features/vacancies/model/suggest';
 import { useT } from '@/shared/i18n';
 import { PACE_PLAN, type Format, type Level, type Pace, type Profile } from '../model/store';
 
-/** P-01 fields, shared by the sheet after the resume and the settings tab. */
 export function ProfileForm({ value, onChange }: { value: Profile; onChange: (p: Profile) => void }) {
   const { t } = useT('profile');
   const [role, setRole] = useState('');

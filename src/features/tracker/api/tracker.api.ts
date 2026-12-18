@@ -10,18 +10,14 @@ const find = (id: string) => {
   return a;
 };
 
-/** What a letter with this status asks of the user next. */
 const NEXT_AFTER: Partial<Record<AppStatus, NextKind>> = { test_task: 'test', offer: 'offer', viewed: 'wait', invited: 'wait', interview: 'wait' };
 
-/** `title` is used only when the letter starts a new application: the letter itself may not name the role. */
 export interface MailStatus { company: string; from: string; status: AppStatus; quote: string; title: string }
 
-/** F-06: a response as the board's «my responses» page shows it, read by the extension. */
 export interface BoardStatus { source: Board; url: string; title: string; company: string; status: 'sent' | 'viewed' | 'invited' | 'rejected' }
 
 const norm = (s: string) => s.trim().toLowerCase();
 
-/** What a status brought from its letter: when the status is taken back, this goes with it. */
 function dropFieldsOf(a: Application, status: AppStatus) {
   if (status === 'interview' && a.interview) a.interview = { ...a.interview, at: undefined };
   if (status === 'test_task') a.testTask = undefined;
@@ -33,7 +29,6 @@ export const trackerApi = {
 
   get: (id: string) => query(() => find(id)),
 
-  /** Local data: works offline. */
   changeStatus: ({ id, status, source }: StatusChange) =>
     mutate(() => {
       const a = find(id);
@@ -47,7 +42,6 @@ export const trackerApi = {
       return a;
     }, { offlineOk: true }),
 
-  /** «Похоже на отказ»: the user confirms or says it was not a rejection. */
   resolveReview: (id: string, isRejection: boolean) =>
     mutate(() => {
       const a = find(id);
@@ -64,10 +58,6 @@ export const trackerApi = {
       return a;
     }, { offlineOk: true }),
 
-  /**
-   * M-06: the user confirmed or corrected what a letter means. The status goes to the application of that company,
-   * or a new application is started from the letter. A letter older than the current status changes nothing.
-   */
   fromMail: ({ company, from, status, quote, title }: MailStatus) =>
     mutate(() => {
       const same = (a: Application) => a.company.trim().toLowerCase() === company.trim().toLowerCase();
@@ -90,11 +80,6 @@ export const trackerApi = {
       return a;
     }, { offlineOk: true }),
 
-  /**
-   * F-06: the statuses the board shows. The application of the job saved from that link, or one added by hand with
-   * the same company and title, moves forward; the board never moves one back. A job saved without an application
-   * gets one. The rest are added only when the user asked for it (`add`).
-   */
   fromBoard: ({ items, add }: { items: BoardStatus[]; add: boolean }) =>
     mutate(() => {
       let changed = 0;
@@ -127,7 +112,6 @@ export const trackerApi = {
       return { changed, added };
     }, { offlineOk: true }),
 
-  /** F-05: one tap takes back a status the mail set by itself. The application returns to where it was. */
   undoMail: (id: string) =>
     mutate(() => {
       const a = find(id);
@@ -143,7 +127,6 @@ export const trackerApi = {
       return a;
     }, { offlineOk: true }),
 
-  /** F-48: the letter meant another status. The event stays, with the right status and marked as checked by the user. */
   correctMail: ({ id, status }: { id: string; status: AppStatus }) =>
     mutate(() => {
       const a = find(id);
@@ -177,7 +160,6 @@ export const trackerApi = {
       return a;
     }, { offlineOk: true }),
 
-  /** F-51: the search is over. Every active application goes to the archive; the ids come back so it can be undone. */
   closeSearch: (note: string) =>
     mutate(() => {
       const open = db.applications.filter((a) => !a.archived);

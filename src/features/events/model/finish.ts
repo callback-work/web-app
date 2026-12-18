@@ -3,10 +3,6 @@ import { createStore, useStore } from '@/shared/lib/store';
 import { trackerApi } from '@/features/tracker/api/tracker.api';
 import { trackerKeys } from '@/features/tracker/model/useTracker';
 
-/**
- * F-51: the end of a search. What was archived, so a new search can bring it back, and when to remind the user
- * to update their resume while they still remember the details.
- */
 export interface Finished { at: string; company?: string; archived: string[]; remindAt: string }
 
 const HALF_YEAR = 182 * 86_400_000;
@@ -26,7 +22,6 @@ export function useCloseSearch() {
   });
 }
 
-/** A new search: the old applications come back only if asked; the reminder goes with the old search. */
 export function useReopenSearch() {
   const qc = useQueryClient();
   return useMutation({

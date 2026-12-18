@@ -6,18 +6,12 @@ import type { Application } from '@/shared/model/types';
 import { inQuietHours, notifyPrefs, type NotifyPrefs } from './prefs';
 import { permission } from './notify';
 
-/**
- * S-04: a notification due at a set time, worked out from the tracker. The page shows it while it's open, the
- * extension when it's not. `until`: too late after that, it isn't shown at all.
- */
 export interface Reminder { id: string; at: string; until: string; title: string; body: string; path: string }
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-/** Further ahead nothing is planned: the tracker will have changed by then. */
 const AHEAD = 30 * DAY;
 
-/** Quiet hours hold a reminder until they end. */
 function afterQuiet(at: Date, p: Pick<NotifyPrefs, 'from' | 'to'>): Date {
   if (!inQuietHours(p, at)) return at;
   const [h, m] = p.to.split(':').map(Number);
@@ -27,7 +21,6 @@ function afterQuiet(at: Date, p: Pick<NotifyPrefs, 'from' | 'to'>): Date {
   return end;
 }
 
-/** Friday, 18:00: the week's results. */
 function nextFriday(now: Date): Date {
   const d = new Date(now);
   d.setHours(18, 0, 0, 0);
@@ -73,10 +66,6 @@ export function upcomingReminders(apps: Application[], p: NotifyPrefs, t: TFunct
   return out.sort((x, y) => x.at.localeCompare(y.at));
 }
 
-/**
- * The user's own reminders now. None for the example, and none until the user turned notifications on in Callback:
- * the extension doesn't send what the user said «not now» to.
- */
 export function currentReminders(now = new Date()): Reminder[] {
   if (currentSpace() !== 'own' || permission() !== 'granted') return [];
   const fmt = new Intl.DateTimeFormat(i18next.language, { hour: '2-digit', minute: '2-digit' });

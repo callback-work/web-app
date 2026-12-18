@@ -2,7 +2,6 @@ import { Card, FORM_GAP, InfoRow, SelectField } from '@/shared/ui';
 import { setLocale, useT, type Locale } from '@/shared/i18n';
 import { useFormat, addDays } from '@/shared/lib/intl';
 
-/** Language switch. Every date, number and amount goes through Intl, so the preview changes too. */
 export function LanguageSettings() {
   const { t, i18n } = useT('settings');
   const f = useFormat();

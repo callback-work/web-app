@@ -1,23 +1,13 @@
 import type { DocBlock } from '@/shared/lib/docx';
 import type { Resume } from '@/shared/model/types';
 
-/**
- * One resume layout for the whole app: the preview, the adapted version, the country version, print and DOCX.
- * Built for applicant tracking systems: one column, plain text, standard sections in the usual order
- * (summary and skills on top, experience, projects, education, additional information),
- * the job title and company on their own lines with the dates beside them, bullets as a real list. No tables, icons or photos.
- */
 export type SheetKind = 'name' | 'headline' | 'contacts' | 'lead' | 'section' | 'job' | 'company' | 'note' | 'bullet' | 'item' | 'text' | 'muted';
 export interface SheetBlock {
   kind: SheetKind;
   text: string;
-  /** The bold label of a lead paragraph («Summary:») or of an item in a list («Languages:»). */
   label?: string;
-  /** Dates on the job line, the place on the company line. */
   right?: string;
-  /** edit: a change Callback made (it opens its edit); todo: still to be filled in by the user. */
   mark?: 'edit' | 'todo';
-  /** The edit a marked block belongs to. */
   id?: string;
 }
 
@@ -27,7 +17,6 @@ export interface SheetLabels {
 }
 type MarkOf = (text: string) => Pick<SheetBlock, 'mark' | 'id'> | undefined;
 
-/** The blocks of a resume in the standard order. `markOf` tells which lines are changes, by their text. */
 export function sheetOf(r: Resume, l: SheetLabels, markOf?: MarkOf): SheetBlock[] {
   const m = (b: SheetBlock, key = b.text): SheetBlock => ({ ...b, ...markOf?.(key) });
   const jobs = r.experience.filter((x) => x.role.trim() || x.company.trim());
@@ -63,7 +52,6 @@ export function sheetOf(r: Resume, l: SheetLabels, markOf?: MarkOf): SheetBlock[
 
 const line = (b: SheetBlock) => (b.label ? `${b.label}: ${b.text}` : b.text);
 
-/** The same blocks as DOCX paragraphs: the job line keeps its dates, separated the way parsers read them. */
 export function toDocBlocks(blocks: SheetBlock[]): DocBlock[] {
   return blocks.map((b): DocBlock => {
     if (b.kind === 'name') return { kind: 'title', text: b.text };
@@ -77,6 +65,5 @@ export function toDocBlocks(blocks: SheetBlock[]): DocBlock[] {
   });
 }
 
-/** Plain text of the sheet, for copying into a form on a job site. */
 export const sheetText = (blocks: SheetBlock[]) =>
   blocks.map((b) => (b.kind === 'bullet' || b.kind === 'item' ? `• ${line(b)}` : b.kind === 'section' ? `\n${b.text.toUpperCase()}` : b.kind === 'lead' ? `${b.label!.toUpperCase()}: ${b.text}` : b.right ? [b.text, b.right].filter(Boolean).join(' | ') : b.text)).join('\n').trim();

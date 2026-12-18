@@ -1,10 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/**
- * All dates, numbers, money and lists go through Intl with the current UI language.
- * Nothing is formatted by hand, so switching to English changes formats too.
- */
 export function useFormat() {
   const { i18n } = useTranslation();
   const locale = i18n.language === 'en' ? 'en-GB' : 'ru-RU';
@@ -29,18 +25,13 @@ export function makeFormat(locale: string) {
 
   return {
     locale,
-    /** «пятница, 4 декабря»: lower case. Wrap in `cap()` at the start of a line. */
     dayLong: (d: Date | string) => dateLong.format(new Date(d)),
-    /** «4 декабря» */
     day: (d: Date | string) => dateShort.format(new Date(d)),
     dayShort: (d: Date | string) => dateTiny.format(new Date(d)),
-    /** «пн, 21 дек.» */
     weekday: (d: Date | string) => weekday.format(new Date(d)),
     time: (d: Date | string) => time.format(new Date(d)),
-    /** «среда, 9 декабря, 15:00»: lower case, for the middle of a sentence. Use `cap()` at the start. */
     dayTime: (d: Date | string) => `${dateLong.format(new Date(d))}, ${time.format(new Date(d))}`,
     cap,
-    /** «вчера», «через 3 дня» */
     relDays: (d: Date | string, now = new Date()) => {
       const a = new Date(d); a.setHours(0, 0, 0, 0);
       const b = new Date(now); b.setHours(0, 0, 0, 0);

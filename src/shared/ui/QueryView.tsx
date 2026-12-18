@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorLine, SkeletonRows } from './layout';
 
-/** Loading, error and empty in one place, so every list handles all three the same way. */
 export function QueryView<T>({ q, children, skeleton, empty, isEmpty }: {
   q: UseQueryResult<T>;
   children: (data: T) => ReactNode;

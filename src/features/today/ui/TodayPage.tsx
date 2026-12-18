@@ -29,7 +29,6 @@ import type { Application, Resume } from '@/shared/model/types';
 import type { Profile } from '@/features/profile/model/store';
 import type { Advice } from '../model/navigator';
 
-/** D-01: the home screen. One banner, up to three tasks, what happened, and the week. */
 export function TodayPage() {
   const { t } = useT('today');
   const f = useFormat();
@@ -102,10 +101,6 @@ export function TodayPage() {
   );
 }
 
-/**
- * F-07: the top fresh jobs for the profile. A package is made when the user asks: it's a model run, on their key
- * or their computer. On the free plan the picks show while adaptations are left this month.
- */
 function usePicks(resume: Resume | undefined) {
   const vacancies = useVacancies().data ?? [];
   const profile = useProfile((p) => p);
@@ -114,11 +109,9 @@ function usePicks(resume: Resume | undefined) {
   const sessions = useAdaptation((s) => s.sessions);
   const can = !!resume && (pro || left > 0);
   const picks = can ? freshPicks(vacancies, profile) : [];
-  // The profile only orders the picks; the number shown is the resume score, the one used everywhere else.
   return picks.map((vacancy) => ({ vacancy, score: vacancy.score, ready: !!sessions[vacancy.id]?.generatedAt }));
 }
 
-/** F-19: where each piece of advice leads. The material is already there: picks with packages, settings, the pause. */
 const ADVICE_TO: Record<Advice['kind'], { to: string; search?: Record<string, unknown> }> = {
   few: { to: '/vacancies' }, lowFit: { to: '/vacancies' }, stall: { to: '/vacancies' },
   unseen: { to: '/week' }, noInvite: { to: '/week' }, afterInterview: { to: '/week' }, gap: { to: '/week' },
@@ -172,7 +165,6 @@ function TasksCard({ tasks, onLetter }: { tasks: Task[]; onLetter: (task: AppTas
   const { t } = useT('today');
   const f = useFormat();
   const hide = (task: Task, msg: string) => {
-    // F-55: putting advice off is a signal too; the navigator shows that kind less often.
     if (task.kind === 'advice') recordAdvice(task.advice.kind, 'skip');
     hideTask(task.id);
     toast(msg, { action: { label: t('common:undo'), onClick: () => unhideTask(task.id) } });
@@ -216,7 +208,6 @@ function TasksCard({ tasks, onLetter }: { tasks: Task[]; onLetter: (task: AppTas
   );
 }
 
-/** D-02: why this task, and an exit if it doesn't fit. */
 function WhyContent({ task, onHide }: { task: Task; onHide: (msg: string) => void }) {
   const { t } = useT('today');
   const f = useFormat();
@@ -260,7 +251,6 @@ function DoneCard() {
   );
 }
 
-/** F-51: after the search is closed Today has nothing to suggest, only the way back and, after six months, the reminder. */
 function FinishedCard() {
   const { t } = useT('today');
   const f = useFormat();

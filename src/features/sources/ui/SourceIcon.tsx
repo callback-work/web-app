@@ -2,10 +2,6 @@ import { Icon } from '@/shared/ui';
 import type { Source } from '@/shared/model/types';
 import { boardOf } from '../model/sources';
 
-/**
- * A source's mark on a round grey tile, 38×38. Lettermarks in the board's colour rather than copied logos:
- * recognisable next to the name, and nobody's trademark is redrawn.
- */
 export function SourceIcon({ id, size = 'md' }: { id: Source; size?: 'md' | 'lg' }) {
   const b = boardOf(id);
   const glyph = size === 'lg' ? 'md' : 'sm';

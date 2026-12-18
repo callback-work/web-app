@@ -3,7 +3,6 @@ import { Button, Modal, RadioRows, type RadioItem } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { defaultModel, PROVIDER_NAME, useModels } from '../model/store';
 
-/** A-03 «Другая модель»: retry on another model. Where the text goes is said for each option. */
 export function OtherModelDialog({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (ref: string) => void }) {
   const { t } = useT('models');
   const keys = useModels((s) => s.keys);

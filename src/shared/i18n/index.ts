@@ -5,7 +5,6 @@ import { readStored, writeStored } from '@/shared/lib/storage';
 export type Locale = 'ru' | 'en';
 export const LOCALES: Locale[] = ['ru', 'en'];
 
-/** One namespace per feature: `features/<name>/constants/i18n.ts` exports this shape. */
 export interface Messages {
   ns: string;
   ru: Record<string, unknown>;
@@ -15,7 +14,6 @@ export interface Messages {
 function detect(): Locale {
   const saved = readStored<Locale | null>('locale', null);
   if (saved && LOCALES.includes(saved)) return saved;
-  // Callback is a Russian product: Russian by default, English is a choice in Settings.
   return 'ru';
 }
 
@@ -48,7 +46,6 @@ export function setLocale(l: Locale) {
   void i18next.changeLanguage(l);
 }
 
-/** `useT('today')` gives `t` scoped to the feature namespace, with `common` as fallback. */
 export function useT(ns: string) {
   return useTranslation([ns, 'common']);
 }

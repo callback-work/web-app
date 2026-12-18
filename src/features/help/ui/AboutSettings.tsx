@@ -4,7 +4,6 @@ import { useT } from '@/shared/i18n';
 import { useFormat, addDays } from '@/shared/lib/intl';
 import { setDemo, useDemo } from '@/shared/lib/demo';
 
-/** H-03: version, an update when one is out, and documents. */
 export function AboutSettings() {
   const { t } = useT('help');
   const f = useFormat();

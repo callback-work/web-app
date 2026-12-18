@@ -16,10 +16,6 @@ export const resumesApi = {
   list: () => query(() => db.resumes, { empty: () => [] }),
   get: (id: string) => query(() => find(id)),
 
-  /**
-   * R-02: the parser. A file is read in the browser, the model puts the text into the structure (see model/parse.ts).
-   * A link can't be read from the browser, and a scan has no text: both say what to do instead.
-   */
   parse: async (input: ParseInput) => {
     if (input.kind === 'link') throw new ApiError('invalid', 'notHh');
     let text: string;

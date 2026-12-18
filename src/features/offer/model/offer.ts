@@ -1,10 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store';
 import type { Application } from '@/shared/model/types';
 
-/**
- * F-26: an offer read field by field, the money that reaches the user's account, a comparison by their own priorities,
- * and a script for the money talk. No market salary data: hh can't be scraped, so the anchors are the user's own numbers.
- */
 export type OfferTerms = Partial<NonNullable<Application['offer']>>;
 export type Contract = NonNullable<OfferTerms['contract']>;
 export type Field = 'salary' | 'bonus' | 'probation' | 'vacation' | 'dms' | 'format' | 'contract' | 'start' | 'deadline';
@@ -12,9 +8,7 @@ export const FIELDS: Field[] = ['salary', 'bonus', 'format', 'contract', 'probat
 
 const num = (s: string) => Number(s.replace(/[\s ]/g, '').replace(',', '.'));
 const money = (s: string) => { const n = num(s.replace(/[^\d,]/g, '')); return /тыс|k|к/i.test(s) ? n * 1000 : n; };
-// JS \w and \b know only Latin letters, so Russian word endings and edges are spelled out as [а-яё].
 
-/** Reads what an offer letter usually says. Anything not found stays empty and becomes a question to ask. */
 export function parseOffer(text: string): OfferTerms {
   const t = text.replace(/ /g, ' ');
   const out: OfferTerms = { text };
@@ -50,10 +44,6 @@ export function parseOffer(text: string): OfferTerms {
   return out;
 }
 
-/**
- * НДФЛ by the progressive scale in force since 2025: 13% up to 2.4 mln a year, then 15%, 18%, 20%, 22%.
- * The tax is counted on the year's total, so a high salary loses a little more in the last months; the average month is shown.
- */
 const SCALE: [number, number][] = [[2_400_000, 0.13], [5_000_000, 0.15], [20_000_000, 0.18], [50_000_000, 0.2], [Infinity, 0.22]];
 export function yearTax(income: number): number {
   let left = income, prev = 0, tax = 0;
@@ -64,7 +54,6 @@ export function yearTax(income: number): number {
   }
   return tax;
 }
-/** Self-employed pay 6% on income from companies; ИП on the simplified scheme 6% plus fixed contributions, left out here. */
 const FLAT: Partial<Record<Contract, number>> = { self: 0.06, ip: 0.06 };
 
 export interface Net { month: number; year: number; bonusNet: number; taxRate: number; flat: boolean }
@@ -83,13 +72,11 @@ export function netOf(o: OfferTerms): Net | undefined {
   return { month: Math.round(o.salary * (1 - rate)), year: Math.round(total - tax), bonusNet: Math.round(bonusYear * (1 - rate)), taxRate: rate, flat: flat !== undefined };
 }
 
-/** The pay at the current job, for the comparison. Stays in this browser. */
 interface Prefs { current?: number }
 const store = createStore<Prefs>({}, 'offerPrefs');
 export const useOfferPrefs = () => useStore(store, (s) => s);
 export const setCurrent = (v: number | undefined) => store.set((s) => ({ ...s, current: v }));
 
-/** What the offer leaves open or what deserves a second look. Each becomes a question to the employer. */
 export type Ask = 'salary' | 'gross' | 'bonus' | 'probation' | 'longProbation' | 'contract' | 'notTk' | 'vacation' | 'shortVacation' | 'format' | 'start';
 export function asksFor(o: OfferTerms): Ask[] {
   const out: Ask[] = [];
@@ -97,7 +84,6 @@ export function asksFor(o: OfferTerms): Ask[] {
   else if (o.gross === undefined) out.push('gross');
   if (o.bonus) out.push('bonus');
   if (o.probation === undefined) out.push('probation');
-  // By the Labour Code probation is at most 3 months, 6 for managers and chief accountants.
   else if (o.probation > 3) out.push('longProbation');
   if (!o.contract) out.push('contract');
   else if (o.contract !== 'tk') out.push('notTk');
@@ -108,10 +94,6 @@ export function asksFor(o: OfferTerms): Ask[] {
   return out;
 }
 
-/**
- * The number to ask for in the money talk, from anchors the user owns: their own floor, the top of the job's range,
- * a better offer elsewhere. Rounded to 5 000. Undefined when the offer already beats every anchor: then ask for terms, not money.
- */
 export type AskBasis = 'floor' | 'range' | 'other';
 export function counterAsk(o: OfferTerms, anchors: { floor?: number; rangeTop?: number; otherBest?: number }): { sum: number; basis: AskBasis } | undefined {
   const s = o.salary;

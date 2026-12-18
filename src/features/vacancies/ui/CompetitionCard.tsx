@@ -6,7 +6,6 @@ import { competition, REPORT_DATE, type Level } from '../model/competition';
 
 const TONE: Record<Level, BadgeVariant> = { low: 'success', normal: 'neutral', high: 'warning', veryHigh: 'error' };
 
-/** F-23: competition for the roles in the search profile. Free: it helps decide where and how much to apply. */
 export function CompetitionCard() {
   const { t } = useT('vacancies');
   const f = useFormat();
@@ -16,7 +15,6 @@ export function CompetitionCard() {
   if (!rows.length) {
     return <Card title={t('market.title')} gap={12}><p data-text-style="body" className="muted">{t('market.noRoles')}</p><div className="row"><Button kind="ghost" to="/settings/profile">{t('market.setRoles')}</Button></div></Card>;
   }
-  // The advice is about the hardest market the user is in: that is where the effort goes.
   const top = rows.reduce((a, b) => (b.index > a.index ? b : a));
   const delta = (r: (typeof rows)[number]) => {
     const d = Math.round((r.index - r.prev) * 10) / 10;

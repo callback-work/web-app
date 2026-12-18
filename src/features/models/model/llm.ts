@@ -6,21 +6,14 @@ import { complete, completeLocal, ProviderError } from './providers';
 
 export interface Ask {
   task: TaskId;
-  /** What the model is asked to be and do. Callback's own text: it is sent as is. */
   system: string;
-  /** The user's text. Contacts and the user's name are cut out of it before it leaves the browser (F-37). */
   prompt: string;
-  /** JSON Schema of the answer; without it the answer is text. */
   schema?: object;
   maxTokens?: number;
-  /** The name to cut out, from the resume. */
   name?: string;
-  /** How the request is written down in «Что ушло из браузера». */
   log: { kind: OutKind; vars?: Record<string, string | number> };
-  /** «Другая модель»: `key:<id>[:<model>]` or `local`, instead of the task's model. */
   via?: string;
   signal?: AbortSignal;
-  /** The answer so far, while it streams in: for showing progress. */
   onText?: (soFar: string) => void;
 }
 
@@ -29,20 +22,18 @@ export interface Answer<T> { data: T; model: string; ref: string; local: boolean
 const TIMEOUT = 120_000;
 const short = (s: string) => (s.length > 600 ? `${s.slice(0, 600)}…` : s);
 
-/** A model may wrap JSON in a code fence or a sentence. The first object in the text is the answer. */
 function parseJson(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
   const text = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
-  try { return JSON.parse(text); } catch { /* look for the object inside */ }
+  try { return JSON.parse(text); } catch {}
   const from = text.indexOf('{');
   const to = text.lastIndexOf('}');
   if (from >= 0 && to > from) {
-    try { return JSON.parse(text.slice(from, to + 1)); } catch { /* not JSON */ }
+    try { return JSON.parse(text.slice(from, to + 1)); } catch {}
   }
   throw new ProviderError('bad', 'not json');
 }
 
-/** The models to try, in order: the task's model, then the spare ones if the user allowed switching without asking. */
 function chain(a: Ask): string[] {
   const s = modelsStore.get();
   const first = a.via ?? routeFor(a.task, s);
@@ -55,12 +46,10 @@ function chain(a: Ask): string[] {
 async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typeof anonymize>['removed']): Promise<Answer<unknown>> {
   const s = modelsStore.get();
   const signal = a.signal ? AbortSignal.any([a.signal, AbortSignal.timeout(TIMEOUT)]) : AbortSignal.timeout(TIMEOUT);
-  // Models don't know what day it is: «прошлым летом» or «свежая вакансия» need it.
   const today = new Date().toISOString().slice(0, 10);
   const call = { system: `${a.system}\n\nСегодня ${today}.`, prompt, schema: a.schema, maxTokens: a.maxTokens ?? 2048, signal, onText: a.onText };
   if (ref === 'local' || ref.startsWith('local:')) {
     if (!s.local) throw new ApiError('nomodel');
-    // A local model: nothing leaves the computer, so nothing is written to the outbox.
     const raw = await completeLocal(s.local.url, { ...call, model: s.local.model });
     return { data: a.schema ? parseJson(raw) : raw, model: s.local.model, ref, local: true };
   }
@@ -77,7 +66,6 @@ async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typ
   try {
     const raw = await complete(key.provider, secret, { ...call, model });
     const data = a.schema ? parseJson(raw) : raw;
-    // Written at most once an hour: «Последний запрос» needs no more than that.
     if (key.status !== 'ok' || !key.lastUsed || Date.now() - new Date(key.lastUsed).getTime() > 3_600_000) markKey(key.id, { status: 'ok', lastUsed: new Date().toISOString() });
     return { data, model: name, ref, local: false };
   } catch (e) {
@@ -89,10 +77,6 @@ async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typ
 
 const API_CODE = { invalid: 'denied', limit: 'limit', network: 'network', timeout: 'timeout', server: 'server', bad: 'invalid' } as const;
 
-/**
- * Every request to a model goes through here: the route for the task, cutting out contacts and the name,
- * the outbox record, the spare models, and the key's status. Throws ApiError('nomodel') when no model is connected.
- */
 export async function ask<T = string>(a: Ask): Promise<Answer<T>> {
   const refs = chain(a);
   if (!refs.length) throw new ApiError('nomodel');
@@ -103,7 +87,6 @@ export async function ask<T = string>(a: Ask): Promise<Answer<T>> {
       return (await once(ref, a, prompt, removed)) as Answer<T>;
     } catch (e) {
       last = e;
-      // Stopped by the user: no spare model is asked.
       if (a.signal?.aborted) break;
     }
   }

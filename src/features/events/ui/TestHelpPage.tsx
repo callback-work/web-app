@@ -11,10 +11,6 @@ import { LetterDialog, TestSubmitDialog } from './EventDialogs';
 
 const SIZE_TONE: Record<Size, 'success' | 'neutral' | 'warning'> = { evening: 'success', day: 'neutral', big: 'warning' };
 
-/**
- * F-21: a test task from brief to sending. A rough size from the brief, questions to ask before starting,
- * a plan over the days until the due date, and a check before sending. The work itself stays the user's.
- */
 export function TestHelpPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const { t } = useT('events');

@@ -18,7 +18,6 @@ import { useProfile } from '@/features/profile/model/store';
 import { placeLine } from './VacanciesPage';
 import { Score } from './Score';
 
-/** V-03: «Стоит ли откликаться». Verdict first, then requirements one by one. */
 export function VacancyPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const { t } = useT('vacancies');
@@ -31,10 +30,9 @@ export function VacancyPage() {
   const ready = useModelReady();
   const analyze = useAnalyzeVacancy();
   const v0 = q.data;
-  // A job with only the quick look gets the model's analysis as soon as there is a model to ask.
   useEffect(() => {
     if (v0?.quick && textOf(v0) && ready && analyze.isIdle) analyze.mutate(v0.id);
-  }, [v0?.id, v0?.quick, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [v0?.id, v0?.quick, ready]);
 
   if (q.isError) {
     return <Card><Empty icon="search" title={t('detail.notFound.title')} text={t('detail.notFound.text')} actions={<><Button size="md" to="/vacancies">{t('detail.notFound.back')}</Button><Button size="md" kind="ghost" onClick={() => q.refetch()}>{t('common:retry')}</Button></>} /></Card>;
@@ -43,12 +41,9 @@ export function VacancyPage() {
   const noResume = resumes.isSuccess && resumes.data.length === 0;
   const analyzing = !!v && (analyze.isPending || isAnalyzing(v.id));
   const main = resumes.data?.find((r) => r.main) ?? resumes.data?.[0];
-  // Scored against an older version of the resume: the user may want the new one counted.
   const stale = !!v && !v.quick && !!textOf(v) && !!v.scoredWith && !!main && v.scoredWith !== scoredKey(main) && !analyzing;
-  // The model may read it again on its own say-so: the rules it judges by change, a small model is wrong now and then.
   const recheck = !!v && !v.quick && !!textOf(v) && !noResume && ready && !analyzing && !stale;
   const skip = (x: Vacancy) => hide.mutate({ id: x.id, hidden: true }, { onSuccess: () => { toast(t('hidden', { title: x.title }), { icon: 'eyeOff' }); void navigate({ to: '/vacancies' }); } });
-  // Skipping and checking again are rarer than saving and preparing: they wait under ⋯, so the actions fit a phone's width.
   const items: MenuAction[] = v ? [
     ...(recheck ? [{ label: t('detail.recheck'), icon: 'refresh' as const, onSelect: () => analyze.mutate(v.id) }] : []),
     ...(v.applicationId ? [] : [{ label: t('detail.skip'), icon: 'eyeOff' as const, onSelect: () => skip(v) }]),
@@ -70,7 +65,6 @@ export function VacancyPage() {
       {v?.quick && analyze.isError && <ErrorLine text={t('detail.quickOnly')} onRetry={() => { analyze.reset(); analyze.mutate(v.id); }} />}
       <div className="split">
         <div className="stack-24">
-          {/* The verdict itself is the heading: «Стоит ли откликаться» over «Стоит откликнуться» said the same twice. */}
           <Card gap={14} id="verdict">
             {!v ? <><Skeleton w={120} h={48} /><Skeleton w="70%" /><Skeleton w="90%" h={12} /><Skeleton w="60%" h={12} /></>
               : noResume ? <Empty icon="doc" title={t('detail.noResume.title')} text={t('detail.noResume.text')} actions={<>
@@ -95,19 +89,14 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
   const { t } = useT('vacancies');
   const f = useFormat();
   const critical = v.gaps.find((g) => g.critical);
-  // Critical gaps first: they are what to close before applying.
-  // Mid-sentence a requirement starts small, unless it is a name like SQL or Amplitude.
   const inline = (s: string) => (/^[А-ЯЁA-Z][а-яёa-z]/.test(s) && !/^[A-Z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
   const toClose = [...v.gaps].sort((x, y) => Number(!!y.critical) - Number(!!x.critical)).slice(0, 2).map((g) => inline(g.text));
   const age = f.daysBetween(v.postedAt);
   const fresh = age <= 3 ? 'fresh' : age > 14 ? 'old' : null;
-  // Your own history with this company, other than the application for this very vacancy.
   const apps = useApplications().data ?? [];
   const polite = politeness(v.company, apps);
-  // F-14: what in the job goes against the search profile. The score stays the resume's, this is said next to it.
   const profile = useProfile((p) => p);
   const misfit = profileFit(v, profile).reasons.filter((r): r is Extract<FitReason, 'otherCity' | 'format' | 'salaryLow' | 'level' | 'stop' | 'employer'> => MISFIT.includes(r));
-  // The user said no to this company or word: the resume fit can't outvote that.
   const level = misfit.includes('stop') || misfit.includes('employer') ? 'low' : verdict(v.score);
   const before = apps.filter((a) => a.company === v.company && a.id !== v.applicationId && a.vacancyId !== v.id)
     .sort((x, y) => lastEvent(y).at.localeCompare(lastEvent(x).at));
@@ -120,7 +109,6 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
     ...(polite ? [{ key: 'polite', text: t(`detail.reasons.polite.${polite.source}`, { answered: polite.answered, total: polite.total }) }] : []),
     ...(last ? [{ key: 'history', text: t('detail.reasons.history', { title: before[0].title, status: t(`common:stage.${last.status}`).toLowerCase(), date: f.day(last.at) }) }] : []),
   ];
-  // Among the user's own picks: a job in the top tenth (or quarter) by score gets a laurel line instead of the plain count.
   const scores = (useVacancies().data ?? []).map((x) => x.score).filter((x): x is number => typeof x === 'number');
   const above = v.score == null ? 0 : scores.filter((x) => x > v.score!).length;
   const share = scores.length >= 4 && v.score != null ? Math.max(1, Math.ceil(((above + 1) / scores.length) * 100)) : 100;
@@ -144,7 +132,6 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
 
 function Requirements({ v }: { v: Vacancy }) {
   const { t } = useT('vacancies');
-  // Covered first, then close ones, then what's missing. Where the resume shows it is said under the requirement.
   const rows = [
     ...v.matched.map((m) => ({ text: m, state: 'have' as const })),
     ...v.gaps.filter((g) => g.partly).map((g) => ({ text: g.text, state: 'partly' as const })),
@@ -167,7 +154,6 @@ function Requirements({ v }: { v: Vacancy }) {
   );
 }
 
-/** The company on its own card: who it is, whether it answers, the user's history there, and the way to its page. */
 function CompanyCard({ v }: { v: Vacancy }) {
   const { t } = useT('vacancies');
   const apps = useApplications().data ?? [];

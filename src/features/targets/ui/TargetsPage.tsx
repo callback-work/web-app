@@ -12,7 +12,6 @@ import { addTarget, isDue, useTargets, type Target, type Tier } from '../model/t
 
 const TIERS: Tier[] = ['dream', 'good', 'backup'];
 
-/** F-20: the short list by tier, with the companies Callback already sees in the user's jobs as suggestions. */
 export function TargetsPage() {
   const { t } = useT('targets');
   const targets = useTargets();
@@ -20,7 +19,6 @@ export function TargetsPage() {
   const [add, setAdd] = useState<string | null>(null);
   const due = targets.filter((x) => isDue(x)).length;
   const known = new Set(targets.map((x) => x.company.toLowerCase()));
-  // The best-fitting jobs point at companies worth a direct move; one suggestion per company.
   const suggest = [...new Map(vacancies.filter((v) => !v.hidden && v.score >= 70 && !known.has(v.company.toLowerCase()))
     .sort((a, b) => b.score - a.score).map((v) => [v.company, v])).values()].slice(0, 4);
   return (

@@ -18,7 +18,6 @@ export const useApplication = (id: string) => useQuery({ queryKey: trackerKeys.o
 
 const ATTENTION = new Set(['choose_time', 'test', 'confirm_reject', 'offer']);
 
-/** Grouping for T-01: what needs a move from you, interviews ahead, and what is waiting for the employer. */
 export function groupApplications(apps: Application[]): TrackerGroups {
   const all = apps.filter((a) => !a.archived);
   const active = all.filter((a) => a.status !== 'saved');
@@ -33,19 +32,12 @@ export function groupApplications(apps: Application[]): TrackerGroups {
 }
 
 export const lastEvent = (a: Application) => a.history[a.history.length - 1];
-/** When the application was sent. A vacancy saved for later has not been sent yet. */
 export const firstSent = (a: Application): string | undefined => a.history.find((h) => h.status !== 'saved')?.at;
-/** Applications actually sent: statistics and the week count skip saved vacancies. */
 export const wasSent = (a: Application) => firstSent(a) != null;
 
-/** Days since the last event: «12 дней тишины» is the reason to write a reminder (E-01). */
 export const silenceDays = (a: Application, now = new Date()) =>
   Math.floor((now.getTime() - new Date(lastEvent(a)?.at ?? now).getTime()) / 86_400_000);
 
-/**
- * F-12: a sent application the company has been silent about for N days (the user's setting) comes back with
- * a reminder. A written reminder restarts the count, «Не напоминать» turns it off for this application.
- */
 export function needsReminder(a: Application, days = notifyPrefs.get().silenceDays, now = new Date()) {
   if (a.archived || a.quiet || a.needsReview || !['sent', 'viewed'].includes(a.status)) return false;
   if (a.next && !['wait', 'remind'].includes(a.next.kind)) return false;
@@ -53,7 +45,6 @@ export function needsReminder(a: Application, days = notifyPrefs.get().silenceDa
   return !!since && now.getTime() - new Date(since).getTime() >= days * 86_400_000;
 }
 
-/** The move an application asks for now: the stored one, with the silence rule applied on top. */
 export function nextKind(a: Application, days?: number): NextKind | undefined {
   if (a.needsReview) return 'confirm_reject';
   if (needsReminder(a, days)) return 'remind';
@@ -90,7 +81,6 @@ export function useCorrectMail() {
   return useMutation({ mutationFn: trackerApi.correctMail, onSuccess: (a) => inv(a.id), onError: err });
 }
 
-/** F-05: how sure the parser was. A status the user checked is no longer a guess. */
 export function confidenceLevel(e: StatusEvent): 'checked' | 'high' | 'medium' {
   if (e.checked) return 'checked';
   return (e.confidence ?? 1) >= 0.85 ? 'high' : 'medium';
@@ -115,7 +105,6 @@ export function useStatusFromMail() {
     mutationFn: trackerApi.fromMail, onError,
     onSuccess: (a, m) => {
       invalidate(a.id);
-      // F-37: the letter text went to the model for parsing, without the sender's address.
       const to = modelTarget('mail');
       if (to && m.quote) { const x = anonymize(m.quote); logSend({ kind: 'mail', to, removed: x.removed, sent: x.text, vars: { company: m.company } }); }
     },

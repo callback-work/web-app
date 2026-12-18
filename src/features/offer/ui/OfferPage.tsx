@@ -14,18 +14,12 @@ import { LetterDialog } from '@/features/events';
 import { asksFor, counterAsk, netOf, parseOffer, setCurrent, useOfferPrefs, FIELDS, type Ask, type OfferTerms } from '../model/offer';
 
 type OfferTab = 'terms' | 'compare' | 'talk';
-/** Each question has its own mark, so the list reads at a glance. Risks keep the amber tone. */
 const ASK_ICON: Record<Ask, IconName> = {
   salary: 'wallet', gross: 'percent', bonus: 'gift', probation: 'hourglass', longProbation: 'hourglass', contract: 'contract', notTk: 'contract',
   vacation: 'vacation', shortVacation: 'vacation', format: 'home', start: 'calendarCheck',
 };
 const RISK: Ask[] = ['longProbation', 'notTk', 'shortVacation'];
 
-/**
- * F-26: the offer from the letter to the answer. The fields read from the text, the money that reaches the account,
- * a comparison with other offers and the current job by the user's own priorities, and the money talk.
- * There is no market salary data, so every number here is the user's own.
- */
 export function OfferPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const search = useSearch({ strict: false }) as { tab?: OfferTab };
@@ -52,7 +46,6 @@ export function OfferPage() {
   );
 }
 
-/** The form edits a local draft; the save waits for a pause in typing (see useDebounced). */
 function useOfferDraft(a: Application) {
   const update = useUpdateApplication();
   const [o, setO] = useState<OfferTerms>(a.offer ?? {});
@@ -138,18 +131,12 @@ function Terms({ a }: { a: Application }) {
   );
 }
 
-/** Other offers that are still open. Archived ones were answered already. */
 function useOtherOffers(a: Application) {
   return (useApplications().data ?? []).filter((x) => x.id !== a.id && !x.archived && x.status === 'offer');
 }
 
-/** One row of the comparison: how to show a value and which value is the best of the row (none if it can't be said). */
 interface Row { key: string; get: (o: OfferTerms, net?: number, year?: number) => string | undefined; score?: (o: OfferTerms, net?: number, year?: number) => number | undefined }
 
-/**
- * F-26: offers side by side by their terms, the current job as a column if the user gave its pay.
- * No weights and no 1–5 marks: the table shows facts and marks the best value in each row, the choice stays with the user.
- */
 function Compare({ a }: { a: Application }) {
   const { t } = useT('offer');
   const f = useFormat();
@@ -171,7 +158,6 @@ function Compare({ a }: { a: Application }) {
     { key: 'dms', get: (o) => (o.dms === undefined ? undefined : o.dms ? t('compare.yes') : t('compare.no')), score: (o) => (o.dms === undefined ? undefined : Number(o.dms)) },
     { key: 'deadline', get: (o) => (o.deadline ? f.day(o.deadline) : undefined) },
   ];
-  // The best of a row is marked only when the values differ: a tie or a single value says nothing.
   const best = (r: Row) => {
     if (!r.score || cols.length < 2) return new Set<string>();
     const vals = cols.map((c) => ({ id: c.id, v: c.id === 'current' && r.key !== 'net' && r.key !== 'year' ? undefined : r.score!(c.o, c.net, c.year) })).filter((x) => x.v !== undefined) as { id: string; v: number }[];
@@ -240,7 +226,6 @@ function Talk({ a }: { a: Application }) {
   const { facts } = useFacts();
   const [letter, setLetter] = useState(false);
   const o: OfferTerms = a.offer ?? {};
-  // Gross against gross: other offers are compared by the same kind of number the user typed for this one.
   const otherBest = Math.max(0, ...others.map((x) => x.offer?.salary ?? 0)) || undefined;
   const ask = counterAsk(o, { floor: profile.salary, rangeTop: v?.salaryTo, otherBest });
   const fact = (v?.matched ?? []).flatMap((s) => factsFor(facts, s))[0] ?? facts[0];

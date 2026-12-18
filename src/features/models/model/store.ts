@@ -4,7 +4,6 @@ import { dropSecret, hasSecret, readSecret, saveSecret } from './secrets';
 import { listModels, ProviderError, type FailCode, type ModelInfo } from './providers';
 
 export type Provider = 'anthropic' | 'openai' | 'google' | 'xai';
-/** Callback has no server, so a model is either reached with the user's own key or runs on this computer. */
 export type Mode = 'keys' | 'local';
 export type TaskId = 'analyze' | 'adapt' | 'mail';
 
@@ -20,9 +19,7 @@ export interface ApiKey { id: string; provider: Provider; masked: string; status
 export interface ModelsState {
   mode: Mode;
   keys: ApiKey[];
-  /** Task → `key:<id>:<model>` or `local:<model>`. A task without one goes to the main model. */
   tasks: Partial<Record<TaskId, string>>;
-  /** Order of fallback, ids: `key:<id>`, `local`. */
   fallback: string[];
   autoSwitch: boolean;
   local?: { url: string; model: string };
@@ -33,7 +30,6 @@ export const useModels = <S,>(select: (s: ModelsState) => S) => useStore(modelsS
 const set = (patch: Partial<ModelsState> | ((s: ModelsState) => Partial<ModelsState>)) =>
   modelsStore.set((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
 
-// Up to 0.7 there were Callback models, and a key was kept only as its mask: neither can be used now.
 {
   const s = modelsStore.get() as ModelsState & { mode: string; keys: (Omit<ApiKey, 'models'> & { models: (ModelInfo | string)[] })[] };
   const old = (v: string) => v.startsWith('callback');
@@ -59,14 +55,12 @@ export const moveUp = (id: string) => set((s) => {
 
 const mask = (k: string) => `${k.slice(0, k.indexOf('-', 3) > 0 ? k.indexOf('-', 3) + 1 : 3)}…${k.slice(-4)}`;
 
-/** The provider's word on a key, as the UI shows it. */
 export const statusOf = (code: FailCode): ApiKey['status'] | null => (code === 'invalid' ? 'invalid' : code === 'limit' ? 'limit' : null);
 const toApi = (e: unknown) => {
   if (!(e instanceof ProviderError)) return new ApiError('server');
   return new ApiError(({ invalid: 'invalid', limit: 'limit', network: 'network', timeout: 'timeout', server: 'server', bad: 'server' } as const)[e.code]);
 };
 
-/** B-05: listing the key's models proves it, and costs nothing on the user's account. */
 export async function checkKey(provider: Provider, key: string) {
   const k = key.trim();
   if (k.length < 8) throw new ApiError('invalid');
@@ -78,7 +72,6 @@ export async function checkKey(provider: Provider, key: string) {
   }
 }
 
-/** The model a task gets from a key unless the user chose: a fast one for reading, a stronger one for writing. */
 export function defaultModel(k: ApiKey, task: TaskId): string {
   const ids = k.models.map((m) => m.id);
   const first = (re: RegExp) => ids.find((id) => re.test(id));
@@ -101,7 +94,6 @@ export async function saveKey(provider: Provider, key: string, masked: string, m
       keys: [...s.keys.filter((k) => k.provider !== provider), { id, provider, masked, status, models, lastUsed: new Date().toISOString() }],
       fallback,
       mode: main ? 'keys' : s.mode,
-      // The model picked while adding the key is for adaptation; reading tasks take the fast one.
       tasks: main && model ? { ...tasks, adapt: `${ref}:${model}` } : tasks,
     };
   });
@@ -120,7 +112,6 @@ export function markKey(id: string, patch: Partial<Pick<ApiKey, 'status' | 'last
   set((s) => ({ keys: s.keys.map((k) => (k.id === id ? { ...k, ...patch } : k)) }));
 }
 
-/** «Проверить»: the same free request as when the key was added. The models list is refreshed too. */
 export async function recheckKey(id: string) {
   const k = modelsStore.get().keys.find((x) => x.id === id);
   const secret = k && (await readSecret(id));
@@ -139,7 +130,6 @@ export async function recheckKey(id: string) {
   return modelsStore.get().keys.find((x) => x.id === id);
 }
 
-/** B-06: a real request to Ollama. Works when Ollama runs and allows this origin. */
 export async function findLocalModels(url: string): Promise<{ name: string; size: number }[]> {
   const res = await fetch(`${url.replace(/\/$/, '')}/api/tags`, { signal: AbortSignal.timeout(3000) });
   if (!res.ok) throw new Error('bad status');
@@ -155,7 +145,6 @@ export function disconnectLocal() {
   set((s) => ({ local: undefined, mode: 'keys', fallback: s.fallback.filter((f) => f !== 'local'), tasks: Object.fromEntries(Object.entries(s.tasks).filter(([, v]) => !v?.startsWith('local:'))) }));
 }
 
-/** Where each task goes now, if anywhere: the user's choice when it still works, else the main model. */
 export function routeFor(task: TaskId, s = modelsStore.get()): string | null {
   const usable = (ref?: string) => {
     if (!ref) return false;
@@ -170,5 +159,4 @@ export function routeFor(task: TaskId, s = modelsStore.get()): string | null {
   return s.mode === 'local' ? localRef ?? keyRef : keyRef ?? localRef;
 }
 
-/** Is there any model to send a task to. Features that need one say so instead of failing. */
 export const useModelReady = () => useModels((s) => routeFor('analyze', s) !== null);

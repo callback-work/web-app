@@ -12,7 +12,6 @@ import { NoModelLine, useModelReady } from '@/features/models';
 
 type View = 'pick' | 'text' | 'story' | 'link';
 
-/** R-02: a file, a text, or a story in your own words. A scan without text says so. */
 export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('resumes');
   const navigate = useNavigate();
@@ -22,7 +21,6 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const [url, setUrl] = useState('');
   const ready = view === 'link' ? url.trim().length > 10 : text.trim().length >= 20;
   const [rejected, setRejected] = useState(false);
-  // A resume the extension brought: its text goes into the text view, once.
   const incoming = useIncomingResume();
   const [fromSite, setFromSite] = useState<string | null>(null);
   useEffect(() => {
@@ -38,7 +36,6 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const model = useModelReady();
   const [progress, setProgress] = useState<ParseProgress | null>(null);
   const [fromFile, setFromFile] = useState(false);
-  // Real progress, in the button that started it: the label changes as the model's answer streams in, by which section it is writing.
   const status = !progress || progress.step === 'read' ? t(fromFile ? 'addDialog.steps.readFile' : 'addDialog.steps.readText')
     : progress.step === 'experience' && progress.jobs > 0 ? t('addDialog.steps.experienceN', { count: progress.jobs })
       : t(`addDialog.steps.${progress.step}`);

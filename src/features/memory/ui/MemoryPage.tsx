@@ -11,10 +11,6 @@ import { useDictation, voiceSupported } from '../model/voice';
 type Filter = 'all' | FactSource;
 const ICON = { resume: 'doc', answer: 'chat', interview: 'refresh', own: 'user' } as const;
 
-/**
- * F-17: career memory. Every fact Callback knows about the user, with its source.
- * The user adds what the resume lacks, by typing or aloud; adaptation and interview prep take facts from here.
- */
 export function MemoryPage() {
   const { t } = useT('memory');
   const { facts, known, loading } = useFacts();
@@ -60,7 +56,6 @@ function FactRow({ f, last }: { f: Fact; last: boolean }) {
   );
 }
 
-/** Type or dictate one fact: what was the task, what did you do, what came of it. */
 function AddFact({ known }: { known: string[] }) {
   const { t } = useT('memory');
   const { i18n } = useTranslation();

@@ -6,10 +6,6 @@ import { copyText } from '../model/calendar';
 
 export interface ShareNumbers { weeks: number; apps: number; interviews: number; offers: number }
 
-/**
- * F-52: «new job in N weeks», with only the numbers. No company, no name: the card is safe to post as it is.
- * The picture is drawn in the browser; nothing is uploaded.
- */
 export function ShareCard({ n }: { n: ShareNumbers }) {
   const { t } = useT('events');
   const { code } = useInvite();

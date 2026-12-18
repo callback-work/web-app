@@ -14,7 +14,6 @@ import { companyPath } from '@/features/company/model/company';
 const PAGE_ICON: Partial<Record<string, IconName>> = { help: 'help', settings: 'settings', targets: 'star', memory: 'memory' };
 interface Item { id: string; group: 'actions' | 'pages' | 'companies' | 'applications' | 'vacancies'; label: string; sub?: string; icon: IconName; to: string; search?: Record<string, unknown>; status?: AppStatus }
 
-/** S-02: one field to find anything and run any command. Replaces a menu bar on the web. The results sit in the dialog under the field; arrows move, Enter runs. */
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('search');
   const navigate = useNavigate();
@@ -35,7 +34,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     ...(['today', 'vacancies', 'tracker', 'targets', 'resumes', 'memory', 'stats', 'settings', 'help'] as const).map((p): Item => ({
       id: `p-${p}`, group: 'pages', label: t(`common:nav.${p}`), icon: PAGE_ICON[p] ?? (p as IconName), to: p === 'settings' ? '/settings/mail' : `/${p}`,
     })),
-    // One entry per company, from applications and jobs: the company card has all of it.
     ...[...new Set([...(apps.data ?? []).map((a) => a.company), ...(vacs.data ?? []).map((v) => v.company)])].map((c): Item => ({ id: `co-${c}`, group: 'companies', label: c, icon: 'bag', to: companyPath(c) })),
     ...(apps.data ?? []).map((a): Item => ({ id: `app-${a.id}`, group: 'applications', label: a.company, sub: a.title, icon: 'tracker', to: `/tracker/${a.id}`, status: a.status })),
     ...(vacs.data ?? []).map((v): Item => ({ id: `vac-${v.id}`, group: 'vacancies', label: `${v.company}: ${v.title}`, sub: `${v.score}`, icon: 'vacancies', to: `/vacancies/${v.id}` })),
@@ -46,7 +44,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   useEffect(() => setActive(0), [q]);
   useEffect(() => { if (open) { setQ(''); requestAnimationFrame(() => inputRef.current?.focus()); } }, [open]);
 
-  // A jump to a page outside the shell unmounts the palette mid-close: the scroll lock must not stay behind.
   useReleaseScroll(open);
   const go = (i: Item | undefined) => {
     if (!i) return;

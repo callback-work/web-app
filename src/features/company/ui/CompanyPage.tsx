@@ -14,10 +14,6 @@ import { useIsPro } from '@/features/billing';
 
 const TIERS: Tier[] = ['dream', 'good', 'backup'];
 
-/**
- * One card per company: what happened with it, what it asks for, who is inside and the next move.
- * Everything comes from the user's own data; with one or two applications the summary is short, and says only what is known.
- */
 export function CompanyPage() {
   const { name } = useParams({ strict: false }) as { name: string };
   const company = decodeURIComponent(name);
@@ -32,7 +28,6 @@ export function CompanyPage() {
   if (!loading && !mine.length && !jobs.length && !target) {
     return <Empty icon="search" title={t('notFound', { company })} text={t('notFoundText')} actions={<Button size="md" to="/vacancies">{t('toVacancies')}</Button>} />;
   }
-  // The name as the user's data spells it, not as the link was typed.
   const title = mine[0]?.company ?? jobs[0]?.company ?? target?.company ?? company;
   const s = companyStats(mine, debriefs);
   return (
@@ -59,7 +54,6 @@ export function CompanyPage() {
   );
 }
 
-/** A sentence or two from the numbers, then the numbers. Counts, not percentages: with three applications a rate is noise. */
 function Summary({ s, jobs }: { s: CompanyStats; jobs: number }) {
   const { t } = useT('company');
   const f = useFormat();
@@ -139,7 +133,6 @@ function TargetCard({ x }: { x: Target }) {
   );
 }
 
-/** Not a target yet: one tap makes it one, and the people and reminders appear right here. */
 function MakeTarget({ company }: { company: string }) {
   const { t } = useT('company');
   const pro = useIsPro();

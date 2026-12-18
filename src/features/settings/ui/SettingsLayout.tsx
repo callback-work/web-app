@@ -9,14 +9,12 @@ const SECTIONS: { id: string; icon: IconName }[] = [
   { id: 'plan', icon: 'card' }, { id: 'privacy', icon: 'shield' }, { id: 'appearance', icon: 'sun' }, { id: 'language', icon: 'globe' }, { id: 'about', icon: 'info' },
 ];
 
-/** S-05: settings with a section list. On phones the list scrolls sideways above the section. */
 export function SettingsLayout() {
   const { t } = useT('settings');
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = SECTIONS.find((s) => path.startsWith(`/settings/${s.id}`))?.id;
   const nav = useRef<HTMLElement>(null);
   const hl = useRef<HTMLSpanElement>(null);
-  // The current section's fill slides from the previous one, as in the sidebar.
   useSlidingHighlight(nav, hl, '[aria-current="page"]', current);
   return (
     <div className="stack-24">

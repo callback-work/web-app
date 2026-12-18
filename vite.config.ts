@@ -3,11 +3,6 @@ import { createHash } from 'node:crypto';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 
-/**
- * Content-Security-Policy for the built app. The API keys live in this page, so a script that got in somehow must
- * neither run nor send anything out: scripts only from the app itself (and the theme script, by its hash), requests
- * only to the four providers and to Ollama on this computer. Build only: the dev server needs inline scripts and its socket.
- */
 const PROVIDERS = ['https://api.anthropic.com', 'https://api.openai.com', 'https://api.x.ai', 'https://generativelanguage.googleapis.com'];
 const OLLAMA = ['http://localhost:*', 'http://127.0.0.1:*', 'http://[::1]:*'];
 function csp(): Plugin {
@@ -33,12 +28,10 @@ function csp(): Plugin {
   };
 }
 
-// base './': the build works from any folder, including an artifact or GitHub Pages.
 export default defineConfig({
   base: './',
   plugins: [react(), csp()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  // A fixed port, so the «Отладка в браузере» configuration in WebStorm opens the right address.
   server: { port: 5173, strictPort: true },
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
 });

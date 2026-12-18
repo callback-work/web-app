@@ -3,10 +3,6 @@ import type { Application } from '@/shared/model/types';
 const DAY = 86_400_000;
 const ANSWERS = ['test_task', 'invited', 'interview', 'offer', 'rejected'];
 
-/**
- * F-08: does the employer answer at all. Counted on Callback users' applications on the server;
- * demo numbers until the server has them.
- */
 const SERVER: Record<string, { answered: number; total: number }> = {
   'Альфа Лаб': { answered: 41, total: 52 },
   'Финтех Плюс': { answered: 18, total: 47 },
@@ -16,10 +12,6 @@ const SERVER: Record<string, { answered: number; total: number }> = {
 
 export type Politeness = { answered: number; total: number; source: 'mine' | 'users' };
 
-/**
- * Your own applications come first: an application counts once it got an answer or has been silent for two weeks.
- * Without your own history, the numbers from other users, if there are enough of them.
- */
 export function politeness(company: string, apps: Application[], now = Date.now()): Politeness | null {
   const mine = apps.filter((a) => a.company === company && a.status !== 'saved');
   const answered = mine.filter((a) => a.history.some((e) => ANSWERS.includes(e.status))).length;

@@ -18,7 +18,6 @@ import { ExportDialog } from './ExportDialog';
 
 type Tab = 'cv' | 'cover' | 'hh' | 'qa' | 'msg';
 
-/** A-04: the package. Every change is highlighted and has a source. */
 export function PackageStep() {
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { export?: boolean; state?: string };
@@ -36,13 +35,8 @@ export function PackageStep() {
 }
 
 const dot = (s: string) => `${s}.`.replace(/\.\.$/, '.');
-/** A fact goes after a colon: «Писал запросы» becomes «писал запросы», «SQL-запросы» stays as is. */
 const inline = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
-/**
- * F-02: the letter is built from the requirement → fact map. A requirement with a real fact gets its own line,
- * one listed only in skills is named, and a gap is said honestly.
- */
 export function packageTexts(v: Vacancy, r: Resume, s: Session, t: TFunction, list: (x: string[]) => string) {
   const doc = applyEdits(r, s.edits);
   const made = s.texts;
@@ -51,7 +45,6 @@ export function packageTexts(v: Vacancy, r: Resume, s: Session, t: TFunction, li
   const backed = links.filter((l) => l.fact);
   const named = links.filter((l) => l.source === 'skills').map((l) => l.req);
   const gap = links.find((l) => l.source === 'none' && v.gaps.some((g) => g.text === l.req));
-  // The model's texts, checked line by line (model/generate.ts). The templates stay for older packages and for a text the check emptied.
   const cover = made?.cover || [
     t('pkg.coverHello'),
     t('pkg.coverIntro', { title: v.title, company: v.company }),
@@ -63,17 +56,12 @@ export function packageTexts(v: Vacancy, r: Resume, s: Session, t: TFunction, li
   ].filter(Boolean).join('\n\n');
   const skills = list(v.matched.slice(0, 3));
   const about = made?.about || t('pkg.hhAboutText', { role: doc.role, fact: dot(fact), skills });
-  // Answers to the employer and the recruiter message stand on the same facts as the resume, nothing else.
   const qa = made?.qa.length ? made.qa : t('pkg.qa', { returnObjects: true, fact: dot(fact), factInline: dot(inline(fact)), skills }) as { q: string; a: string }[];
   const lead = backed[0]?.fact ?? fact;
   const message = made?.message || t('pkg.msgText', { name: doc.name.split(' ')[0], title: v.title, fact: dot(inline(lead)) });
   return { doc, cover, about, skills: doc.skills, links, thin: backed.length < 2, qa, message };
 }
 
-/**
- * F-03: the package texts outside the flow, for the extension's insert helper.
- * Null while there is no package for the job: nothing is made up to fill a field.
- */
 export function usePackageTexts(vacancyId: string) {
   const { t } = useT('adaptation');
   const f = useFormat();
@@ -84,7 +72,6 @@ export function usePackageTexts(vacancyId: string) {
   return useMemo(() => (v && r && s?.generatedAt ? packageTexts(v, r, s, t, f.list) : null), [v, r, s, t, f.list]);
 }
 
-/** F-35: what to be ready to say about an edit at the interview. */
 export function tellHint(e: Edit, t: TFunction) {
   if (e.tell) return e.tell;
   if (e.section === 'skills') return t('pkg.tell.skills', { first: e.after.split(', ')[0] });
@@ -107,7 +94,6 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
   const dropped = s.dropped ?? [];
 
   const setEdit = (next: Edit) => saveSession({ ...s, edits: edits.map((x) => (x.id === next.id ? next : x)) });
-  // «Другой вариант» goes to the model and through the same check; an unsafe or equal one leaves the edit as it was.
   const another = async () => {
     setAnotherFailed(false);
     setRewording(true);
@@ -192,7 +178,6 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
   );
 }
 
-/** F-02: what each line of the letter stands on. */
 function CoverMap({ links }: { links: CoverLink[] }) {
   const { t } = useT('adaptation');
   const icon = { resume: 'doc', answer: 'chat', skills: 'alert', none: 'close' } as const;
@@ -213,7 +198,6 @@ function CopyBtn({ text }: { text: string }) {
   return <Button kind="ghost" icon="copy" onClick={async () => { if (await copyText(text)) toast(t('pkg.copied'), { icon: 'copy' }); }}>{t('pkg.copy')}</Button>;
 }
 
-/** The resume on the common sheet with changed parts marked. A mark is a button: it opens its edit. */
 export function ResumeDoc({ r, edits, current, onPick }: { r: Resume; edits: Edit[]; current?: string; onPick?: (id: string) => void }) {
   const labels = useSheetLabels();
   const doc = applyEdits(r, edits);

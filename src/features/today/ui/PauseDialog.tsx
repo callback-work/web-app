@@ -4,7 +4,6 @@ import { useT } from '@/shared/i18n';
 import { useFormat, addDays } from '@/shared/lib/intl';
 import { setPause } from '../model/useToday';
 
-/** D-04: pause the search. Interviews and deadlines keep working. */
 export function PauseDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('today');
   const f = useFormat();

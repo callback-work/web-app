@@ -11,11 +11,6 @@ import { SourceIcon } from './SourceIcon';
 type Step = 'login' | 'what' | 'done';
 const COUNTRIES = ['Remote', 'Germany', 'Netherlands', 'United Kingdom', 'United States', 'Canada', 'United Arab Emirates', 'Serbia', 'Armenia', 'Georgia', 'Kazakhstan'];
 
-/**
- * F-32 and the sources modules: connecting a board is a short setup of its own. First the sign-in on the board's site
- * (the extension sees it, Callback never gets the password), then what to bring over and what the board needs to know,
- * then what the first sync will do.
- */
 export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void }) {
   const { t } = useT('sources');
   const spec = SETUP[id];

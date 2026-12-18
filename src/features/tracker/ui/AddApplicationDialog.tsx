@@ -8,7 +8,6 @@ import { BOARDS, useSourceOptions } from '@/features/sources';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** T-04: add an application by hand. A link fills in the title and company. */
 export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('tracker');
   const add = useAddApplication();
@@ -30,7 +29,6 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
       setTitle('Junior Data Analyst');
       setSource('hh');
     }
-    // The board is known from the link, whatever is turned on: an application is where it was sent.
     const board = BOARDS.find((b) => v.includes(b.site));
     if (board) setSource(board.id);
   };

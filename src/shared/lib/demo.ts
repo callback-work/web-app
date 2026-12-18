@@ -1,17 +1,11 @@
 import { createStore, useStore } from './store';
 
-/**
- * Development controls: the Demo panel switches screen states (empty, loading, error, offline) and things
- * Callback can't know yet without its integrations. In a production build nothing sets them and the defaults hold.
- */
 export type ScreenState = 'normal' | 'empty' | 'loading' | 'error' | 'offline';
 export type Plan = 'free' | 'pro';
 
 export interface DemoState {
   screen: ScreenState;
-  /** There is no billing yet, so everything is open. */
   plan: Plan;
-  /** Detection comes with the extension; until then it is not installed. */
   extension: boolean;
   newVersion: boolean;
 }

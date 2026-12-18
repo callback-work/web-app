@@ -6,7 +6,6 @@ import { DEMO_DEFAULTS, setDemo } from '@/shared/lib/demo';
 import { setMailStatus } from '@/features/mail/model/store';
 import { SCREENS, type ScreenState } from '../constants/screens';
 
-/** Index of every screen in the map, with each state one click away. */
 export function ScreensPage() {
   const { t, i18n } = useT('catalog');
   const en = i18n.language === 'en';

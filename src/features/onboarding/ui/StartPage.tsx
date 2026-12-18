@@ -10,7 +10,6 @@ import { ConsentDialog } from './ConsentDialog';
 
 type Next = { to: string; search?: Record<string, unknown> } | 'sample';
 
-/** O-01 with the O-02 consent before the first real action. */
 export function StartPage() {
   const { t } = useT('onboarding');
   const navigate = useNavigate();

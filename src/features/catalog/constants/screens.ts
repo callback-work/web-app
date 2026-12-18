@@ -10,7 +10,6 @@ const loading: ScreenState = { ru: 'Загрузка', en: 'Loading', demo: { sc
 const error: ScreenState = { ru: 'Ошибка', en: 'Error', demo: { screen: 'error' } };
 const offline: ScreenState = { ru: 'Нет сети', en: 'Offline', demo: { screen: 'offline' } };
 
-/** Every screen from the screen map, with a way to see each state. */
 export const SCREENS: ScreenGroup[] = [
   { ru: 'Вне приложения', en: 'Outside the app', items: [
     { id: 'W-01', ru: 'Лендинг и вход', en: 'Landing and entry', to: '/welcome', states: [{ ru: 'Сайт недоступен', en: 'Site down', search: { state: 'down' } }] },

@@ -9,7 +9,6 @@ import { toast } from '@/shared/ui';
 
 const ALL: AppStatus[] = ['viewed', 'test_task', 'invited', 'interview', 'offer', 'rejected'];
 
-/** T-03: change status by hand and say where the answer came from. */
 export function StatusDialog({ app, onClose }: { app: Application | null; onClose: () => void }) {
   const { t } = useT('tracker');
   const f = useFormat();
@@ -17,7 +16,7 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
   const options = app ? ALL.filter((s) => canTransition(app.status, s) || (app.needsReview && s === 'rejected')) : [];
   const [status, setStatus] = useState<AppStatus>(options[0] ?? 'viewed');
   const [channel, setChannel] = useState<AnswerChannel>('mail');
-  useEffect(() => { if (app) setStatus(options[0] ?? 'viewed'); }, [app?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (app) setStatus(options[0] ?? 'viewed'); }, [app?.id]);
 
   if (!app) return null;
   const ev = lastEvent(app);

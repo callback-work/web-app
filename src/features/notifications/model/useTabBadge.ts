@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 
-/** S-03: the tab shows how many things need your move: a counter in the title and a dot on the favicon. */
 export function useTabBadge(count: number) {
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');

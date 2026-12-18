@@ -9,7 +9,6 @@ import { LoginDialog } from './LoginDialog';
 type PlanId = 'month' | 'quarter' | 'week' | 'pack';
 interface PlanCopy { title: string; price: number; unit: string; perks: string[]; tag?: string }
 
-/** B-01: plans without pressure. The free plan always stays. */
 export function PlansPage() {
   const { t } = useT('billing');
   const f = useFormat();

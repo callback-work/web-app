@@ -5,7 +5,6 @@ import { useT } from '@/shared/i18n';
 import { demoStore } from '@/shared/lib/demo';
 import { accountName, connected, useMail } from '../model/store';
 
-/** M-02: what Callback will see, before the provider's own window. One button. */
 export function ConsentPage() {
   const { t } = useT('mail');
   const navigate = useNavigate();

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { onStoredChange, readStored, writeStored } from './storage';
 
-/** Tiny external store with optional persistence. Used for app-wide state that is not server data. */
 export interface Store<T> {
   get(): T;
   set(next: T | ((prev: T) => T)): void;
@@ -11,7 +10,6 @@ export interface Store<T> {
 export function createStore<T>(initial: T, persistKey?: string): Store<T> {
   let state = persistKey ? { ...initial, ...readStored<Partial<T>>(persistKey, {}) } : initial;
   const listeners = new Set<() => void>();
-  // Two tabs of Callback share storage. Take what the other tab wrote, so the next write here doesn't erase it.
   if (persistKey) {
     onStoredChange<Partial<T>>(persistKey, (v) => {
       state = { ...initial, ...(v ?? {}) };

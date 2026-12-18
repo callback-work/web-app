@@ -8,7 +8,6 @@ import { setDemo, useDemo } from '@/shared/lib/demo';
 import { useApplications } from '@/features/tracker';
 import { FREE_LIMIT, useAdaptation, usedThisMonth } from '@/features/adaptation';
 
-/** B-03: plan and account. Cancelling is one click, like the payment. */
 export function PlanSettings() {
   const { t } = useT('billing');
   const f = useFormat();

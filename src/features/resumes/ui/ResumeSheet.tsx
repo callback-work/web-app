@@ -4,7 +4,6 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import type { SheetBlock, SheetLabels } from '../model/sheet';
 
-/** Section names and dates in the sheet's language (the app's, unless a country version says otherwise). */
 export function useSheetLabels(): SheetLabels {
   const { t } = useT('resumes');
   const f = useFormat();
@@ -15,11 +14,6 @@ export function useSheetLabels(): SheetLabels {
   };
 }
 
-/**
- * The resume preview in the app's own look: a card with the app's type scale, grey section labels and lists like the rest of the UI.
- * The structure is the one the file gets (semantic headings and lists); the DOCX keeps its own document fonts.
- * Changes Callback made are marked in pale blue and open their edit.
- */
 export function ResumeSheet({ blocks, paper = 'a4', lang, current, onPick }: {
   blocks: SheetBlock[]; paper?: 'a4' | 'letter'; lang?: string; current?: string; onPick?: (id: string) => void;
 }) {
@@ -29,7 +23,6 @@ export function ResumeSheet({ blocks, paper = 'a4', lang, current, onPick }: {
     if (b.mark === 'edit') return <span className="cb-mark-static">{b.text}</span>;
     return b.text;
   };
-  // Bullets in a row become one list; everything else is its own element.
   const out: ReactNode[] = [];
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];

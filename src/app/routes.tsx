@@ -33,69 +33,60 @@ export interface AppRoute {
   children?: { path: string; component: Page }[];
 }
 
-/** Every route of the app. Screen IDs from the map are in the comments. */
 export const ROUTES: AppRoute[] = [
-  // D, E
-  { path: '/today', component: TodayPage }, // D-01, D-02, D-04, E-02, E-06, O-04
-  { path: '/week', component: WeekPage }, // D-03
-  { path: '/prep/$id', component: PrepPage }, // E-03, F-18
-  { path: '/test/$id', component: TestHelpPage }, // F-21
-  { path: '/memory', component: MemoryPage }, // F-17
-  { path: '/offer/$id', component: OfferPage }, // F-26
-  { path: '/targets', component: TargetsPage }, // F-20
+  { path: '/today', component: TodayPage },
+  { path: '/week', component: WeekPage },
+  { path: '/prep/$id', component: PrepPage },
+  { path: '/test/$id', component: TestHelpPage },
+  { path: '/memory', component: MemoryPage },
+  { path: '/offer/$id', component: OfferPage },
+  { path: '/targets', component: TargetsPage },
   { path: '/targets/$id', component: TargetPage },
   { path: '/company/$name', component: CompanyPage },
-  { path: '/finish', component: FinishPage }, // E-08
-  // V, A
-  { path: '/vacancies', component: VacanciesPage }, // V-01, V-02
-  { path: '/vacancies/$id', component: VacancyPage }, // V-03
-  { path: '/adapt/$vacancyId', component: VacancyStep }, // A-01
-  { path: '/adapt/$vacancyId/questions', component: QuestionsStep }, // A-02
-  { path: '/adapt/$vacancyId/generate', component: GenerateStep }, // A-03
-  { path: '/adapt/$vacancyId/package', component: PackageStep }, // A-04, A-05
-  // T
-  { path: '/tracker', component: TrackerPage }, // T-01, T-04, T-05
-  { path: '/tracker/$id', component: ApplicationPage }, // T-02, T-03, E-01, E-04, E-05, E-06, E-07
-  { path: '/stats', component: StatsPage }, // T-06
-  // R, P
-  { path: '/resumes', component: ResumesPage }, // R-01, R-02, R-04
-  { path: '/resumes/$id', component: ResumeReviewPage }, // R-03, P-01
-  { path: '/resumes/$id/relocate', component: RelocatePage }, // F-33
-  { path: '/profile/autosearch', component: AutosearchPage }, // P-02
-  // M
-  { path: '/mail/connect', component: ConnectPage }, // M-01, M-04
-  // B, H, S
-  { path: '/plans', component: PlansPage }, // B-01, B-02
-  { path: '/help', component: HelpPage }, // H-01, H-02
-  { path: '/status-lines', component: StatusLinesPage }, // S-07
-  // The index of every screen and state is for development: it switches demo states.
+  { path: '/finish', component: FinishPage },
+  { path: '/vacancies', component: VacanciesPage },
+  { path: '/vacancies/$id', component: VacancyPage },
+  { path: '/adapt/$vacancyId', component: VacancyStep },
+  { path: '/adapt/$vacancyId/questions', component: QuestionsStep },
+  { path: '/adapt/$vacancyId/generate', component: GenerateStep },
+  { path: '/adapt/$vacancyId/package', component: PackageStep },
+  { path: '/tracker', component: TrackerPage },
+  { path: '/tracker/$id', component: ApplicationPage },
+  { path: '/stats', component: StatsPage },
+  { path: '/resumes', component: ResumesPage },
+  { path: '/resumes/$id', component: ResumeReviewPage },
+  { path: '/resumes/$id/relocate', component: RelocatePage },
+  { path: '/profile/autosearch', component: AutosearchPage },
+  { path: '/mail/connect', component: ConnectPage },
+  { path: '/plans', component: PlansPage },
+  { path: '/help', component: HelpPage },
+  { path: '/status-lines', component: StatusLinesPage },
   ...(import.meta.env.DEV ? [{ path: '/screens', component: ScreensPage }] : []),
   {
-    path: '/settings', component: SettingsLayout, // S-05
+    path: '/settings', component: SettingsLayout,
     children: [
       { path: '/', component: () => <Navigate to="/settings/mail" replace /> },
-      { path: 'mail', component: MailSettings }, // N-01
-      { path: 'profile', component: ProfileSettings }, // P-01
+      { path: 'mail', component: MailSettings },
+      { path: 'profile', component: ProfileSettings },
       { path: 'sources', component: SourcesSettings },
-      { path: 'notifications', component: NotificationsSettings }, // N-02
-      { path: 'models', component: ModelsSettings }, // B-04, B-05, B-06
-      { path: 'plan', component: PlanSettings }, // B-03
-      { path: 'privacy', component: PrivacySettings }, // X-01, X-03, X-04, X-05
+      { path: 'notifications', component: NotificationsSettings },
+      { path: 'models', component: ModelsSettings },
+      { path: 'plan', component: PlanSettings },
+      { path: 'privacy', component: PrivacySettings },
       { path: 'appearance', component: AppearanceSettings },
       { path: 'language', component: LanguageSettings },
-      { path: 'about', component: AboutSettings }, // H-03
+      { path: 'about', component: AboutSettings },
     ],
   },
-  { path: '/settings/privacy/log', component: LogPage }, // X-02
-  // outside the shell
-  { path: '/welcome', layout: 'bare', component: LandingPage }, // W-01
-  { path: '/pay', layout: 'bare', component: PayPage }, // W-02
-  { path: '/letters', layout: 'bare', component: LettersPage }, // W-03
-  { path: '/check', layout: 'bare', component: CheckPage }, // F-24
-  { path: '/start', layout: 'bare', component: StartPage }, // O-01, O-02, O-03
-  { path: '/no-data', layout: 'bare', component: NoDataPage }, // S-06
-  { path: '/mail/consent', layout: 'bare', component: ConsentPage }, // M-02
-  { path: '/mail/collect', layout: 'bare', component: CollectPage }, // M-05
-  { path: '/mail/review', layout: 'bare', component: ReviewPage }, // M-06
-  { path: '/extension', layout: 'bare', component: ExtensionPage }, // EXT-01…06, M-03, S-03, S-04
+  { path: '/settings/privacy/log', component: LogPage },
+  { path: '/welcome', layout: 'bare', component: LandingPage },
+  { path: '/pay', layout: 'bare', component: PayPage },
+  { path: '/letters', layout: 'bare', component: LettersPage },
+  { path: '/check', layout: 'bare', component: CheckPage },
+  { path: '/start', layout: 'bare', component: StartPage },
+  { path: '/no-data', layout: 'bare', component: NoDataPage },
+  { path: '/mail/consent', layout: 'bare', component: ConsentPage },
+  { path: '/mail/collect', layout: 'bare', component: CollectPage },
+  { path: '/mail/review', layout: 'bare', component: ReviewPage },
+  { path: '/extension', layout: 'bare', component: ExtensionPage },
 ];

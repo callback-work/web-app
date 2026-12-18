@@ -5,11 +5,6 @@ import { useModelReady } from '@/features/models';
 import { readStored, writeStored } from '@/shared/lib/storage';
 import { proofLines, unnamed } from './honesty';
 
-/**
- * F-24: a skill can be shown without its name: «наставлял двух джунов» is Mentoring, «проверял пул-реквесты» is Code Review.
- * Words can't see that, so the skills no line names go to the model, which reads the lines for meaning.
- * shown — a line shows the work; vague — a line is close, but the tool isn't clear from it; none — no line.
- */
 export type ProofStatus = 'shown' | 'vague' | 'none';
 export interface Proof { status: ProofStatus; line?: string }
 export type Proofs = Record<string, Proof>;
@@ -58,13 +53,11 @@ export async function proveSkills(lines: string[], skills: string[], name?: stri
     const skill = byName.get(String(x?.skill ?? '').trim().toLowerCase());
     if (!skill || !['shown', 'vague', 'none'].includes(x.status)) continue;
     const line = Number.isInteger(x.line) && x.line >= 1 ? lines[x.line - 1]?.replace(/[.;]$/, '') : undefined;
-    // A «shown» or «vague» without a line to point at is a guess: it counts as none.
     out[skill] = x.status !== 'none' && line ? { status: x.status as ProofStatus, line } : { status: 'none' };
   }
   return out;
 }
 
-/** The text the answer depends on: same lines and skills, same answer, so it is asked once and kept. */
 function keyOf(lines: string[], skills: string[]): string {
   let h = 5381;
   for (const ch of `${lines.join('\n')}\n--\n${skills.join('\n')}`) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
@@ -73,10 +66,6 @@ function keyOf(lines: string[], skills: string[]): string {
 
 type Kept = Record<string, { key: string; proofs: Proofs }>;
 
-/**
- * The model's reading of the saved resume, kept per resume until its lines or skills change.
- * `proofs` is undefined while there's nothing to ask, no model, or the model failed: the words alone decide then.
- */
 export function useSkillProof(r: Resume, enabled: boolean) {
   const model = useModelReady();
   const lines = proofLines(r);

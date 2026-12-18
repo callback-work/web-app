@@ -11,7 +11,6 @@ import { draftMessage } from '../model/draft';
 
 const CHANNELS: Channel[] = ['telegram', 'linkedin', 'mail', 'friend'];
 
-/** F-20: people inside the company, a personal message for each, and whether they answered. */
 export function People({ x }: { x: Target }) {
   const { t } = useT('targets');
   const f = useFormat();
@@ -56,16 +55,13 @@ function PersonDialog({ x, onClose }: { x: Target; onClose: () => void }) {
   );
 }
 
-/** The message is a draft to copy into Telegram or mail; Callback only notes that it went out and when to follow up. */
 function DraftDialog({ x, p, onClose }: { x: Target; p: Person; onClose: () => void }) {
   const { t } = useT('targets');
   const roles = useProfile((s) => s.roles);
   const job = (useVacancies().data ?? []).find((v) => v.company === x.company && !v.hidden);
-  // The profile role closest to their job: an analyst job gets «аналитик», not the first role in the list.
   const words = (s: string) => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 5));
   const role = (job && roles.find((r) => words(r).some((w) => words(job.title).includes(w)))) ?? roles[0] ?? '';
   const { facts } = useFacts();
-  // The fact that backs what this company asks for, or else the user's own most recent one.
   const fact = (job ? job.matched.flatMap((m) => factsFor(facts, m))[0] : undefined) ?? facts.find((f) => f.source === 'own') ?? facts.find((f) => f.source === 'resume');
   const [text, setText] = useState(() => p.writtenAt ? t('draft.followUp', { name: p.name.split(/\s+/)[0] }) : draftMessage(t, p, { company: x.company, role, fact: fact?.text, job: job?.title }));
   return (
@@ -80,7 +76,6 @@ function DraftDialog({ x, p, onClose }: { x: Target; p: Person; onClose: () => v
   );
 }
 
-/** F-20: when to make the next move; the company shows up on Today that day. */
 export function NextMove({ x }: { x: Target }) {
   const { t } = useT('targets');
   const f = useFormat();

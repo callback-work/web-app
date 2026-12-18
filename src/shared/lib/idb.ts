@@ -1,10 +1,3 @@
-/**
- * Local data lives in IndexedDB of this browser. It is read into memory once on start, before the app renders;
- * after that every read is from memory and every write goes through to IndexedDB. So the data API stays synchronous.
- *
- * Two spaces: the user's own data and the example from onboarding (O-03), each in its own database.
- * Leaving the example deletes only its database; the user's data is never touched by it.
- */
 export type Space = 'own' | 'sample';
 export type RowStore = 'applications' | 'vacancies' | 'resumes';
 export const ROW_STORES: RowStore[] = ['applications', 'vacancies', 'resumes'];
@@ -16,7 +9,6 @@ const VERSION = 1;
 export interface Loaded {
   kv: Map<string, unknown>;
   rows: Record<RowStore, { id: string }[]>;
-  /** Nothing was ever written here: a first start, or the example not filled yet. */
   fresh: boolean;
 }
 
@@ -25,7 +17,6 @@ let conn: IDBDatabase | null = null;
 const done = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 const committed = (tx: IDBTransaction) => new Promise<void>((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error); });
 
-/** Which space this browser shows. Kept in localStorage: it is needed before the database is opened. */
 export function currentSpace(): Space {
   try { return window.localStorage.getItem(SPACE_KEY) === 'sample' ? 'sample' : 'own'; } catch { return 'own'; }
 }
@@ -34,7 +25,7 @@ export function setSpace(space: Space) {
   try {
     if (space === 'own') window.localStorage.removeItem(SPACE_KEY);
     else window.localStorage.setItem(SPACE_KEY, space);
-  } catch { /* without localStorage the example can't be kept apart, so it is not offered */ }
+  } catch {}
 }
 
 function open(name: string): Promise<IDBDatabase> {
@@ -44,11 +35,9 @@ function open(name: string): Promise<IDBDatabase> {
     if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
     for (const s of ROW_STORES) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' });
   };
-  // Another tab still holds an older version open: it is asked to let go (see onversionchange below).
   return done(r);
 }
 
-/** Opens the space's database and reads all of it. Without IndexedDB (some private modes) the app runs from memory. */
 export async function loadSpace(space: Space): Promise<Loaded> {
   const empty: Loaded = { kv: new Map(), rows: { applications: [], vacancies: [], resumes: [] }, fresh: true };
   try {
@@ -73,10 +62,6 @@ export async function loadSpace(space: Space): Promise<Loaded> {
   };
 }
 
-/**
- * One write, in one transaction. Transactions on the same stores run in the order they were started,
- * so writes land in the order the app made them. A failed write is logged: the data is still in memory.
- */
 export function writeIdb(ops: { kv?: [string, unknown | undefined][]; rows?: Partial<Record<RowStore, { put: unknown[]; del: string[] }>> }) {
   if (!conn) return Promise.resolve();
   const names = [...(ops.kv?.length ? ['kv'] : []), ...Object.keys(ops.rows ?? {})];
@@ -101,7 +86,6 @@ export async function readRows(): Promise<Loaded['rows'] | null> {
   return Object.fromEntries(ROW_STORES.map((s, i) => [s, rows[i]])) as Loaded['rows'];
 }
 
-/** Empties the open space: every store, in one transaction. */
 export async function wipeIdb() {
   if (!conn) return;
   const tx = conn.transaction(['kv', ...ROW_STORES], 'readwrite');
@@ -109,7 +93,6 @@ export async function wipeIdb() {
   await committed(tx);
 }
 
-/** Deletes the example's database. Called from the user's own space, so nothing has it open here. */
 export function dropSample() {
   return new Promise<void>((ok) => {
     const r = indexedDB.deleteDatabase(DB_NAME.sample);
@@ -117,5 +100,4 @@ export function dropSample() {
   });
 }
 
-/** Tabs of Callback tell each other what they wrote, so each keeps the same data in memory. */
 export const channel: BroadcastChannel | null = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('callback');

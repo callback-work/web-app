@@ -2,15 +2,10 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useReducedMotion } from './media';
 
 interface Spring { x: number; v: number; t: number }
-// The same spring as the sidebar highlight (Sidebar.tsx, Y): stiffness 380, damping 28.
 const K = 380, C = 28;
 const step = (s: Spring, dt: number, c: number) => { const a = -K * (s.x - s.t) - c * s.v; s.v += a * dt; s.x += s.v * dt; };
 const settled = (s: Spring) => Math.abs(s.x - s.t) < 0.05 && Math.abs(s.v) < 0.05;
 
-/**
- * A highlight that slides to the current item of a list, like the sidebar's. `nav` holds the items, `hl` is an absolutely
- * placed element inside it; the current item is the one matching `selector`. Works for a column and for a row that scrolls.
- */
 export function useSlidingHighlight(nav: RefObject<HTMLElement | null>, hl: RefObject<HTMLElement | null>, selector: string, key: unknown) {
   const reduce = useReducedMotion();
   const s = useRef<{ x: Spring; y: Spring; w: Spring; h: Spring; raf: number } | null>(null);
@@ -48,13 +43,12 @@ export function useSlidingHighlight(nav: RefObject<HTMLElement | null>, hl: RefO
     };
     e.raf = requestAnimationFrame(loop);
   };
-  useLayoutEffect(() => place(!s.current), [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A new width of the column (or the phone row) moves the items: the highlight jumps with them, without sliding.
+  useLayoutEffect(() => place(!s.current), [key]);
   useEffect(() => {
     const el = nav.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => place(true));
     ro.observe(el);
     return () => { ro.disconnect(); cancelAnimationFrame(s.current?.raf ?? 0); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 }

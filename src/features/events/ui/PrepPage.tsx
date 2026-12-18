@@ -20,7 +20,6 @@ type PrepTab = 'call' | 'interview' | 'after';
 const WHY_ICON: Record<QuestionWhy, 'flag' | 'doc' | 'refresh'> = { req: 'flag', resume: 'doc', past: 'refresh' };
 const HOW_TONE = { good: 'success', unsure: 'neutral', bad: 'warning' } as const;
 
-/** The tab that fits the moment: before a date is set it's the recruiter call, after the interview it's the debrief. */
 function defaultTab(a: Application | undefined): PrepTab {
   if (!a) return 'interview';
   const past = a.interview?.at && new Date(a.interview.at).getTime() < Date.now();
@@ -29,11 +28,6 @@ function defaultTab(a: Application | undefined): PrepTab {
   return 'interview';
 }
 
-/**
- * E-03, F-18: preparing for the recruiter call and the interview, and a debrief after it.
- * Questions come from the job and the resume, answers from the search profile; nothing is generated, so nothing can be made up.
- * The debrief goes to career memory, and the next prep brings back what was hard.
- */
 export function PrepPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const search = useSearch({ strict: false }) as { tab?: PrepTab };
@@ -62,7 +56,6 @@ export function PrepPage() {
           <TabList<PrepTab> label={t('prep.tabs.label')} items={(['call', 'interview', 'after'] as const).map((x) => ({ value: x, label: t(`prep.tabs.${x}`) }))} />
           <TabPanel value="call">{loading ? <Card><SkeletonRows n={3} avatar={false} /></Card> : <CallPrep a={a} v={v} />}</TabPanel>
           <TabPanel value="interview">
-            {/* What they will ask sits right under the gaps: both are about the user's answers. The plan and the user's own questions go on the right. */}
             <div className="split">
               <div className="stack-24">
                 <GapsCard a={a} v={v} loading={loading} />
@@ -94,7 +87,6 @@ function GapsCard({ a, v, loading }: { a?: Application; v?: Vacancy; loading: bo
     const ans = answers?.[gap];
     if (ans?.kind === 'yes') return t('prep.hint.told', { text: ans.text });
     if (ans?.kind === 'no') return t('prep.hint.no');
-    // F-17: told once, used everywhere. A fact from career memory before asking the user to remember again.
     const fact = factsFor(facts, gap)[0];
     if (fact) return t('prep.hint.memory', { text: fact.text });
     return t('prep.hint.ask');
@@ -112,7 +104,6 @@ function GapsCard({ a, v, loading }: { a?: Application; v?: Vacancy; loading: bo
   );
 }
 
-/** F-18: what they will ask about at this interview. */
 function AskCard({ a, v }: { a: Application; v?: Vacancy }) {
   const { t } = useT('events');
   const r = mainResume(useResumes().data);
@@ -127,7 +118,6 @@ function AskCard({ a, v }: { a: Application; v?: Vacancy }) {
   );
 }
 
-/** F-18: the recruiter's first call. The answers come from the search profile, so the user says the same thing every time. */
 function CallPrep({ a, v }: { a?: Application; v?: Vacancy }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -164,14 +154,12 @@ function CallPrep({ a, v }: { a?: Application; v?: Vacancy }) {
   );
 }
 
-/** F-18: the debrief after the interview. One record per application, the same one «Как прошло?» writes. */
 function Debrief({ a, v }: { a: Application; v?: Vacancy }) {
   const { t } = useT('events');
   const f = useFormat();
   const all = useDebriefs();
   const mine = all.find((d) => d.appId === a.id);
   const [d, setD] = useState<DebriefDraft>(() => draftOf(mine));
-  // Saved as it is filled in, like Notes: there is no button to forget. The mood is needed first, the rest can come later.
   const persist = useDebounced((x: DebriefDraft) => {
     if (x.how) saveDebrief({ appId: a.id, company: a.company, at: a.interview?.at ?? mine?.at, how: x.how, asked: x.asked.join('\n'), stuck: x.stuck.join('\n'), next: x.next });
   }, 400);

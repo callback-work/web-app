@@ -6,7 +6,6 @@ import { clearStored } from '@/shared/lib/storage';
 import { downloadBlob } from '@/shared/lib/docx';
 import { backupName, makeBackup } from '../model/backup';
 
-/** X-04: the only alert in Callback. Closed only by its buttons. Then deletion step by step. */
 export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('privacy');
   const plan = useDemo((s) => s.plan);

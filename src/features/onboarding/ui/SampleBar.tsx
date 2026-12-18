@@ -2,7 +2,6 @@ import { Button } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { inSample, leaveSample } from '../model/store';
 
-/** O-03: while the example is on, a plaque says the data is made up. */
 export function SampleBar() {
   const { t } = useT('onboarding');
   if (!inSample) return null;

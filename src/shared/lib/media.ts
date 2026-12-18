@@ -12,7 +12,6 @@ export function useMedia(query: string): boolean {
   );
 }
 
-/** Phones: bottom sheets and a tab bar instead of dialogs and a sidebar. */
 export const usePhone = () => useMedia('(max-width: 719px)');
 export const useReducedMotion = () => useMedia('(prefers-reduced-motion: reduce)');
 

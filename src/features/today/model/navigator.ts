@@ -5,17 +5,12 @@ import type { Pace } from '@/features/profile/model/store';
 
 const DAY = 86_400_000;
 
-/**
- * F-19: Штурман v1, rules on behaviour that work from the first week. Every threshold is an assumption to check
- * on the pilot, so each advice says why and asks for one small step, never blames.
- */
 export type Advice =
   | { kind: 'few'; sent: number; plan: number }
   | { kind: 'late'; days: number }
   | { kind: 'lowFit'; low: number; of: number }
   | { kind: 'stall'; days: number }
   | { kind: 'overload'; interviews: number }
-  /** F-55: where the funnel breaks, from outcomes. */
   | { kind: 'unseen' | 'noInvite' | 'afterInterview' | 'gap'; n: number; of: number; skill?: string };
 
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
@@ -27,7 +22,6 @@ export function advise(apps: Application[], vacancies: Vacancy[], pace: Pace, no
   const recent = apps.filter(wasSent).sort((a, b) => sentAt(b) - sentAt(a)).slice(0, 10);
   const vacancyOf = (a: Application) => vacancies.find((v) => v.id === a.vacancyId);
 
-  // Overload first: when there is too much, the other rules would only add pressure.
   const soon = active.filter((a) => a.interview?.at && new Date(a.interview.at).getTime() - now.getTime() < 7 * DAY && new Date(a.interview.at) > now);
   if (soon.length >= 3) return [{ kind: 'overload', interviews: soon.length }];
 
@@ -35,7 +29,6 @@ export function advise(apps: Application[], vacancies: Vacancy[], pace: Pace, no
   const quiet = Math.floor((now.getTime() - last) / DAY);
   if (apps.length && quiet >= 7) out.push({ kind: 'stall', days: quiet });
 
-  // From Wednesday: the week's plan against what is sent so far, with a day of slack.
   const weekday = (now.getDay() + 6) % 7;
   const plan = WEEK_PLAN[pace];
   const sent = weekStats(apps, now).sent;

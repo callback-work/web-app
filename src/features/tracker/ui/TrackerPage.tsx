@@ -64,7 +64,6 @@ export function TrackerPage() {
   );
 }
 
-/** F-05: the free plan watches mail for the 10 latest active applications. Said only when there are more. */
 function MailLimitLine({ apps }: { apps: Application[] }) {
   const { t } = useT('billing');
   const n = apps.filter((a) => !a.archived && wasSent(a)).length;

@@ -1,6 +1,5 @@
 import type { Messages } from './index';
 
-/** Words used across features: buttons, stages, errors, navigation. */
 export const commonI18n: Messages = {
   ns: 'common',
   ru: {

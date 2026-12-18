@@ -20,7 +20,6 @@ export function placeLine(v: Vacancy, t: TFunction, f: Format) {
   return [v.city && `${v.city}, ${t(`common:format.${v.format}`)}`, salary].filter(Boolean).join(' · ');
 }
 
-/** V-01: jobs sorted by match with the resume. */
 export function VacanciesPage() {
   const { t } = useT('vacancies');
   const search = useSearch({ strict: false }) as { add?: boolean; url?: string; filter?: VacancyFilter };

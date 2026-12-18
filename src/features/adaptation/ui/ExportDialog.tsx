@@ -18,7 +18,6 @@ import { packageTexts, ResumeDoc, tellHint } from './PackageStep';
 
 type Where = Board | 'site';
 
-/** A-05: download the files, copy hh blocks, then «Я откликнулся» starts tracking. */
 export function ExportDialog({ open, onClose, v, r, s }: { open: boolean; onClose: () => void; v: Vacancy; r: Resume; s: Session }) {
   const { t } = useT('adaptation');
   const labels = useSheetLabels();
@@ -26,7 +25,6 @@ export function ExportDialog({ open, onClose, v, r, s }: { open: boolean; onClos
   const navigate = useNavigate();
   const add = useAddApplication();
   const link = useLinkVacancy();
-  // Where the user applies: the job's own board if it has one, else the first turned-on board, or the company site.
   const on = useBoards();
   const boards: Where[] = [...new Set<Where>([...(boardOf(v.source) ? [v.source as Board] : []), ...on.filter((b) => b !== 'telegram')])].slice(0, 3);
   const places: Where[] = [...boards, 'site'];
@@ -48,7 +46,6 @@ export function ExportDialog({ open, onClose, v, r, s }: { open: boolean; onClos
     downloadBlob(buildDocx(blocks), `${file}.docx`);
     toast(t('exp.docxSaved'), { icon: 'download' });
   };
-  // F-35: the honesty summary goes with the export, and a cheat sheet for the interview can be downloaded.
   const live = s.edits.filter((e) => e.state !== 'reverted');
   const fromAnswers = live.filter((e) => e.source === 'answer').length;
   const reverted = s.edits.length - live.length;

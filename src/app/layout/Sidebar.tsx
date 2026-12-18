@@ -14,11 +14,6 @@ const spring = (x: number, k: number, c: number, reduce: boolean): Spring => ({ 
 const step = (s: Spring, dt: number) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
 const settled = (s: Spring) => Math.abs(s.x - s.t) < 0.001 && Math.abs(s.v) < 0.001;
 
-/**
- * Floating sidebar. Ported from the «Sidebar Collapse» springs of DesignBookmark:
- * width 260/24, arrow 300/22, highlight 380/28, labels 300/26 with a 0.06 s + 0.04 s stagger when opening.
- * Reduced motion: critical damping, no overshoot. The loop runs only while something moves.
- */
 export function Sidebar({ badges, onSearch }: { badges: Partial<Record<string, number>>; onSearch: () => void }) {
   const { t } = useTranslation('common');
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -74,9 +69,8 @@ export function Sidebar({ badges, onSearch }: { badges: Partial<Record<string, n
     };
     paint();
     return () => cancelAnimationFrame(engine.current?.raf ?? 0);
-  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reduce]);
 
-  // Highlight follows the current section.
   useLayoutEffect(() => {
     const e = engine.current;
     const el = navRef.current?.querySelectorAll<HTMLElement>('[data-item]')[activeIndex];
@@ -85,7 +79,7 @@ export function Sidebar({ badges, onSearch }: { badges: Partial<Record<string, n
     const first = e.Y.x === 0 && e.Y.t === 0;
     e.Y.t = el.offsetTop;
     if (first) { e.Y.x = e.Y.t; paint(); } else run();
-  }, [activeIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeIndex]);
 
   const toggle = () => {
     const e = engine.current;

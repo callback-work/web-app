@@ -7,7 +7,6 @@ import { placeLine, Score } from '@/features/vacancies';
 import { dropSession, FREE_LIMIT, saveSession, useAdaptation, usedThisMonth } from '../model/store';
 import { Flow } from './Flow';
 
-/** A-01: what we adapt and from which resume. Limits and an existing package are said up front. */
 export function VacancyStep() {
   const { t } = useT('adaptation');
   const f = useFormat();

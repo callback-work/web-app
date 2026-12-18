@@ -37,7 +37,6 @@ export function AutosearchCard() {
   );
 }
 
-/** P-02: hh autosearch, three steps. */
 export function AutosearchPage() {
   const { t } = useT('profile');
   return <div className="stack-24"><PageHeader title={t('autosearch.title')} back="/vacancies" /><AutosearchCard /></div>;

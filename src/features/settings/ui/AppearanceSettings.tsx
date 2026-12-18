@@ -5,7 +5,6 @@ import { useTheme } from '../model/theme';
 import { THEME_CHOICES } from '../constants/theme';
 import type { ThemeChoice } from '../types/theme';
 
-/** A small picture of the app in each theme. Colours are fixed so the picture doesn't follow the current theme. */
 function Preview({ kind }: { kind: ThemeChoice }) {
   return (
     <span className="cb-theme-preview" data-kind={kind} aria-hidden="true">
@@ -15,7 +14,6 @@ function Preview({ kind }: { kind: ThemeChoice }) {
   );
 }
 
-/** Settings: theme. Light by default, dark, or following the device. */
 export function AppearanceSettings() {
   const { t } = useT('settings');
   const { choice, resolved, setTheme } = useTheme();

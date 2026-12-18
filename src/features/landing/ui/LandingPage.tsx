@@ -5,7 +5,6 @@ import { useT } from '@/shared/i18n';
 import { usePhone } from '@/shared/lib/media';
 import { extensionSupported } from '@/features/onboarding';
 
-/** W-01: the landing page and the way into the app. */
 export function LandingPage() {
   const { t } = useT('landing');
   const phone = usePhone();
@@ -61,7 +60,6 @@ function Head() {
   );
 }
 
-/** W-03: the three emails Callback sends. */
 export function LettersPage() {
   const { t } = useT('landing');
   const date = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());

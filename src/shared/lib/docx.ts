@@ -1,7 +1,3 @@
-/**
- * Minimal DOCX writer: real Office Open XML in a stored (uncompressed) zip. No dependencies.
- * Paragraphs only: headings, body text and bullet-like lines. Enough for a resume or a letter.
- */
 export interface DocBlock { kind: 'title' | 'heading' | 'text' | 'muted' | 'bullet'; text: string }
 
 const enc = new TextEncoder();

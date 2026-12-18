@@ -5,10 +5,6 @@ import type { Session } from '@/features/adaptation/model/store';
 import type { Debrief } from '@/features/events/model/debrief';
 import { called, interviewed, seen, type DiagKind } from './diagnosis';
 
-/**
- * F-55: the experiment of the week. One change for seven days, measured on the user's own applications against
- * the four weeks before. With a handful of applications this is a hint, not proof, and the result says so.
- */
 export type ExpKind = 'adaptAll' | 'topFit' | 'prepEach' | 'closeGap';
 export const EXPERIMENT_FOR: Record<DiagKind, ExpKind> = { unseen: 'adaptAll', noInvite: 'topFit', afterInterview: 'prepEach', gap: 'closeGap' };
 export const EXP_DAYS = 7;
@@ -35,7 +31,6 @@ export const dayOf = (e: Experiment, now = Date.now()) => Math.min(e.days, Math.
 const sentIn = (apps: Application[], from: number, to: number) =>
   apps.filter((a) => wasSent(a) && new Date(firstSent(a)!).getTime() >= from && new Date(firstSent(a)!).getTime() < to);
 
-/** The rate the experiment tries to move, for applications sent in a window. */
 export function rate(diag: DiagKind, apps: Application[]): Rate {
   switch (diag) {
     case 'unseen': return { n: apps.filter(seen).length, of: apps.length };
@@ -45,7 +40,6 @@ export function rate(diag: DiagKind, apps: Application[]): Rate {
   }
 }
 
-/** Did the user actually do it? A result means nothing if the change wasn't made. */
 export function adherence(e: Experiment, apps: Application[], ctx: { sessions: Record<string, Session>; vacancies: Vacancy[]; debriefs: Debrief[] }): Rate {
   const from = new Date(e.startedAt).getTime();
   const during = sentIn(apps, from, endsAt(e));
@@ -61,7 +55,6 @@ export function adherence(e: Experiment, apps: Application[], ctx: { sessions: R
 }
 
 export interface Outcome { before: Rate; during: Rate; verdict: Verdict }
-/** Before: the four weeks before the start. During: what was sent in the experiment's days. */
 export function outcome(e: Experiment, apps: Application[], gapClosed: boolean, now = Date.now()): Outcome {
   const from = new Date(e.startedAt).getTime();
   const before = rate(e.diag, sentIn(apps, from - 28 * DAY, from));
@@ -71,6 +64,5 @@ export function outcome(e: Experiment, apps: Application[], gapClosed: boolean, 
   if (during.of < 4) return { before, during, verdict: 'few' };
   const a = before.of ? before.n / before.of : 0;
   const b = during.n / during.of;
-  // Ten points either way: smaller moves on a dozen applications are chance.
   return { before, during, verdict: b - a >= 0.1 ? 'better' : a - b >= 0.1 ? 'worse' : 'same' };
 }

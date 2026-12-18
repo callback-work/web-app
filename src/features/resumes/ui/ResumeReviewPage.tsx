@@ -14,7 +14,6 @@ import { HonestyReport } from './HonestyReport';
 import { ContactsEditor, EducationEditor, EducationView, ExperienceEditor, ExperienceView, ExtraEditor, ExtraView, ProjectsEditor, ProjectsView, SummaryEditor } from './ResumeEditors';
 import { educationLine, educationsOf } from '../model/education';
 
-/** R-03: check what the parser read. Every block is editable in place. After a fresh parse, blocks arrive one by one. */
 export function ResumeReviewPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const search = useSearch({ strict: false }) as { parsed?: boolean };
@@ -42,7 +41,6 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   const addSkill = (s: string) => { if (s.trim() && !d.skills.includes(s.trim())) save({ skills: [...d.skills, s.trim()] }); setSkill(''); };
   const [profile, setProfile] = useState(false);
   const loading = stage < 4;
-  // F-08: jobs are scored against the main resume only. A resume that isn't it says so, or a new upload looks ignored.
   const all = useResumes().data ?? [];
   const mainTitle = all.find((x) => x.main && x.id !== r.id)?.title;
   const makeMain = () => {
@@ -50,9 +48,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
     update.mutate({ id: r.id, patch: { main: true } }, { onSuccess: () => toast(t('madeMainRescore', { title: d.title }), { action: { label: t('toVacancies'), onClick: () => void navigate({ to: '/vacancies' }) } }) });
   };
   const model = useModelReady();
-  // Read from the saved resume, and not while a block is open: each keystroke would be a new question to the model.
   const proof = useSkillProof(r, !loading && edit === null);
-  // Edits show at once; the save waits for a pause in typing and carries every field changed since the last one.
   const unsaved = useRef<Partial<Resume>>({});
   const persist = useDebounced(() => { const patch = unsaved.current; unsaved.current = {}; update.mutate({ id: r.id, patch }); });
   const save = (patch: Partial<Resume>) => { setD({ ...d, ...patch }); unsaved.current = { ...unsaved.current, ...patch }; persist(undefined); };

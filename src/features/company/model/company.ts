@@ -3,26 +3,21 @@ import { firstSent, wasSent } from '@/features/tracker/model/useTracker';
 import { lines, type Debrief } from '@/features/events/model/debrief';
 import type { Target } from '@/features/targets/model/targets';
 
-/** One company across the app: its jobs, the user's applications, interviews and direct moves. Matched by name. */
 export const sameCompany = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 export const companyPath = (name: string) => `/company/${encodeURIComponent(name.trim())}`;
 
 const STAGES: AppStatus[] = ['sent', 'viewed', 'test_task', 'invited', 'interview', 'offer'];
-/** A reply is anything the company decided; «viewed» is hh telling us they opened it, not an answer. */
 const ANSWER: AppStatus[] = ['test_task', 'invited', 'interview', 'offer', 'rejected'];
 const DAY = 86_400_000;
 
 export interface CompanyStats {
   applied: number;
   answered: number;
-  /** Days from sending to the first answer, averaged over the applications that got one. */
   waitDays?: number;
-  /** The furthest stage reached in any application, rejected ones included: «дошли до собеседования, потом отказ». */
   furthest?: AppStatus;
   offers: number;
   rejects: number;
   active: number;
-  /** Questions from interview debriefs, so the summary can say what they ask. */
   asked: string[];
 }
 
@@ -50,7 +45,6 @@ export function companyStats(apps: Application[], debriefs: Debrief[]): CompanyS
 export type MomentKind = 'status' | 'debrief' | 'message' | 'reply' | 'target';
 export interface Moment { at: string; kind: MomentKind; status?: AppStatus; title: string; quote?: string; appId?: string; source?: string }
 
-/** Everything that happened with this company, newest first: statuses of every application, debriefs, messages to people. */
 export function companyMoments(apps: Application[], debriefs: Debrief[], target: Target | undefined): Moment[] {
   const out: Moment[] = [];
   for (const a of apps) {
@@ -68,7 +62,6 @@ export function companyMoments(apps: Application[], debriefs: Debrief[], target:
   return out.filter((m) => m.at).sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** What their jobs ask for, once each, with whether the user has it. */
 export function companyAsks(vacancies: Vacancy[]): { text: string; has: boolean }[] {
   const seen = new Map<string, boolean>();
   for (const v of vacancies) {

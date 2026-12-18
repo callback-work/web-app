@@ -1,4 +1,3 @@
-/** Real calendar export: an .ics file any calendar app opens. */
 export function downloadIcs({ title, start, minutes = 60, url, description }: { title: string; start: string; minutes?: number; url?: string; description?: string }): boolean {
   try {
     const s = new Date(start);

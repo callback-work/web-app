@@ -7,7 +7,6 @@ import { readStored, writeStored } from '@/shared/lib/storage';
 
 type Topic = 'pay' | 'mail' | 'cv' | 'other';
 
-/** H-02: write to support. Offline, the draft waits for the network. */
 export function SupportDialog({ open, onClose, question = '' }: { open: boolean; onClose: () => void; question?: string }) {
   const { t } = useT('help');
   const online = useOnline();

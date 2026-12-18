@@ -10,12 +10,7 @@ const VERB = /(руководил\p{L}*|возглав\p{L}*|внедрил\p{L}
 const has = (text: string, word: string) => text.toLowerCase().includes(word.toLowerCase());
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
-/**
- * F-01: the check that runs on every edit before it is shown, the same rule as FabricationError in the backend.
- * Numbers, dates, skills, positions and stronger verbs in the new text must already be in its sources.
- */
 export function findMadeUp(rawAfter: string, rawSources: string, v: Vacancy): Dropped['issues'] {
-  // «5 000» and «5000» are one number: digits are compared without the spaces between them.
   const after = joinDigits(rawAfter);
   const sources = joinDigits(rawSources);
   const issues: Dropped['issues'] = [];
@@ -31,10 +26,6 @@ export function findMadeUp(rawAfter: string, rawSources: string, v: Vacancy): Dr
 
 const joinDigits = (s: string) => s.replace(/(\d)[\s\u00a0\u202f]+(?=\d{3}(?!\d))/g, '$1');
 
-/**
- * The grammatical gender the resume is written in, told by its past-tense verbs («Писал», «Считала»).
- * A small model mixes them when the answers and the resume differ, so it's said explicitly.
- */
 export function genderOf(r: Resume): 'm' | 'f' | null {
   let m = 0;
   let f = 0;
@@ -51,15 +42,9 @@ const GENDER = {
   none: 'Род кандидата неизвестен: строй фразы от первого лица без глаголов прошедшего времени и без «готов/готова».',
 };
 
-/** Everything the resume says, and every «да, было» answer: an edit may move a fact from one part to another. */
 const sourcesOf = (r: Resume, s: Session) => [fullText(r), ...yesAnswers(s).map(([q, a]) => `${q}: ${a.text}`)].join('\n');
 const yesAnswers = (s: Session) => Object.entries(s.answers).filter((x): x is [string, Extract<Answer, { kind: 'yes' }>] => x[1].kind === 'yes');
 
-/**
- * A-03: the package, written by the model from the resume, the job and the answers. The model points at resume
- * lines by number instead of copying them, so an edit always lands on its line and its source is exact.
- * Then the check disposes: an edit with a fact from nowhere is dropped, a sentence of a letter with one is cut.
- */
 const SCHEMA = {
   type: 'object',
   properties: {
@@ -84,7 +69,6 @@ const SCHEMA = {
     about: { type: 'string', description: 'Раздел «О себе» для hh: 2–4 предложения' },
     qa: { type: 'array', items: { type: 'object', properties: { q: { type: 'string' }, a: { type: 'string' } }, required: ['q', 'a'] }, description: '2–3 вопроса, которые задаст работодатель, и ответы кандидата' },
   },
-  // The order the model writes in: progress is told from which part has appeared.
   required: ['edits', 'skills', 'cover', 'message', 'about', 'qa'],
 };
 
@@ -105,7 +89,6 @@ export interface Raw {
   skills: string[]; cover: string; message: string; about: string; qa: { q: string; a: string }[];
 }
 
-/** Where the generation is: told by which part of the answer has appeared, as gen.steps go. */
 export interface GenProgress { step: number; edits: number }
 const STAGES: [string, number][] = [['"edits"', 1], ['"skills"', 1], ['"cover"', 2], ['"message"', 2], ['"about"', 3], ['"qa"', 3]];
 function progressOf(soFar: string): GenProgress {
@@ -145,10 +128,6 @@ function prompt(v: Vacancy, r: Resume, s: Session): string {
 const NEGATION = /(^|[^\p{L}])(не|нет|без|пока|отсутств|освою|освоить|разберусь|изуча|not|no|never|haven|yet|lack|without|learning)/iu;
 const sentences = (text: string) => text.match(/[^.!?\n]+[.!?]*\s*|\n+/g) ?? [text];
 
-/**
- * A letter or a message is cut, not thrown out: a sentence with a fact from nowhere goes, the rest stays.
- * Naming a requirement the candidate lacks is fine when the sentence says so («с Airflow пока не работал»).
- */
 function cleanText(text: string, sources: string, v: Vacancy, dropped: Dropped[]): string {
   const kept: string[] = [];
   for (const part of sentences(text.trim())) {
@@ -161,9 +140,7 @@ function cleanText(text: string, sources: string, v: Vacancy, dropped: Dropped[]
 
 const str = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
 
-/** Word stems of a line: enough to tell which line a rewrite is of, whatever the endings. */
 const stems = (t: string) => new Set((t.toLowerCase().match(/[\p{L}\d+#/]{3,}/gu) ?? []).map((w) => w.slice(0, 5)));
-/** «отчёты» and «отчеты», a period, a capital: not an edit. */
 const same = (a: string, b: string) => a.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\d]+/gu, '') === b.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\d]+/gu, '');
 const likeness = (a: string, b: string) => {
   const x = stems(a);
@@ -172,16 +149,13 @@ const likeness = (a: string, b: string) => {
   return [...x].filter((w) => y.has(w)).length / x.size;
 };
 
-/** What the model wrote, made safe: edits on real lines with a real source, nothing from nowhere. */
 export function settle(raw: Raw, v: Vacancy, r: Resume, s: Session): { edits: Edit[]; dropped: Dropped[]; texts: PackageTexts } {
   const lines = linesOf(r);
   const answers = yesAnswers(s);
   const sources = sourcesOf(r, s);
-  // The job's own words may be named in a letter: its title and company, not its requirements.
   const textSources = `${sources}\n${v.title}\n${v.company}`;
   const edits: Edit[] = [];
   const dropped: Dropped[] = [];
-  // Resume lines here go without a final period; an edit follows the resume's own way.
   const bare = !lines.some((l) => /\.$/.test(l.text));
   (Array.isArray(raw?.edits) ? raw.edits : []).forEach((x, i) => {
     const after = bare && x?.section !== 'summary' ? str(x?.after).replace(/\.$/, '') : str(x?.after);
@@ -193,11 +167,8 @@ export function settle(raw: Raw, v: Vacancy, r: Resume, s: Session): { edits: Ed
       if (!r.summary || same(after, r.summary)) return;
       e = { id: `m${i}`, section: 'summary', before: r.summary, after, source: 'resume', sourceNote: 'О себе', state: 'pending' };
     } else if (line) {
-      // A small model gets the number wrong: a rewrite of line 2 sent as line 1. The rewrite goes to the line it is
-      // most like; like none of them, it isn't a rewrite of a line at all and is left out.
       const best = lines.reduce((top, l) => (likeness(l.text, after) > likeness(top.text, after) ? l : top), line);
       if (likeness(best.text, after) < 0.34) {
-        // Not a rewrite of any line. A fact from nowhere in it is still worth showing in the honesty report.
         const issues = findMadeUp(after, sources, v);
         if (issues.length) dropped.push({ after, issues });
         return;
@@ -208,7 +179,6 @@ export function settle(raw: Raw, v: Vacancy, r: Resume, s: Session): { edits: Ed
         ? { id: `m${i}`, section: 'experience', before: best.text, after, source: 'answer', sourceNote: answer[0], state: 'pending' }
         : { id: `m${i}`, section: 'experience', before: best.text, after, source: 'resume', sourceNote: `${job.role}, ${job.company}`, state: 'pending' };
     } else if (answer) {
-      // A new line comes only from an answer: the resume's own facts are already in its lines.
       const job = Number.isInteger(x.job) && x.job >= 1 && x.job <= r.experience.length ? x.job - 1 : 0;
       e = { id: `m${i}`, section: 'experience', before: '', after, job, source: 'answer', sourceNote: answer[0], state: 'pending' };
     } else return;
@@ -254,12 +224,10 @@ export async function generatePackage(v: Vacancy, r: Resume, s: Session, opts: {
   return settle(data, v, r, s);
 }
 
-/** F-02: which fact from the resume or the answers stands behind each requirement of the job. */
 export type CoverLink = { req: string; fact?: string; where?: string; source: 'resume' | 'answer' | 'skills' | 'none' };
 
 export function coverLinks(v: Vacancy, doc: Resume, s: Session): CoverLink[] {
   const matched = v.matched.map((req): CoverLink => {
-    // What the model found when it read the job against the resume (vacancies/model/analyze.ts), then a line that names it.
     const seen = v.evidence?.[req];
     if (seen) return { req, fact: seen, source: 'resume' };
     for (const x of doc.experience) {
@@ -277,7 +245,6 @@ export function coverLinks(v: Vacancy, doc: Resume, s: Session): CoverLink[] {
   return [...matched, ...gaps];
 }
 
-/** «Другой вариант»: the same facts in other words, through the same check. Null if the model found nothing safe. */
 export async function rephrase(e: Edit, v: Vacancy, r: Resume, s: Session): Promise<Edit | null> {
   const sources = `${e.before}\n${sourcesOf(r, s)}`;
   const { data } = await ask<{ after: string }>({
@@ -294,7 +261,6 @@ export async function rephrase(e: Edit, v: Vacancy, r: Resume, s: Session): Prom
   return { ...e, after, state: 'pending' };
 }
 
-/** The resume as it will be exported: kept and pending edits applied, reverted ones not. */
 export function applyEdits(r: Resume, edits: Edit[]) {
   const live = edits.filter((e) => e.state !== 'reverted');
   const exp = r.experience.map((x, i) => ({

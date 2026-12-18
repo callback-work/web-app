@@ -10,7 +10,6 @@ import { useApplications, useChangeStatus, useResolveReview, useUpdateApplicatio
 import { mailSearchUrl, useMail } from '@/features/mail/model/store';
 import { LetterDialog } from './EventDialogs';
 
-/** E-05: test task with a deadline, or without one. */
 export function TestTaskBlock({ app }: { app: Application }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -45,7 +44,6 @@ export function TestTaskBlock({ app }: { app: Application }) {
   );
 }
 
-/** E-06: a rejection is a quiet neutral block, with a way forward. */
 export function RejectionBlock({ app }: { app: Application }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -68,7 +66,6 @@ export function RejectionBlock({ app }: { app: Application }) {
   );
 }
 
-/** «Похоже на отказ»: the classifier is unsure, the user decides. */
 export function ReviewBlock({ app }: { app: Application }) {
   const { t } = useT('tracker');
   const resolve = useResolveReview();
@@ -85,7 +82,6 @@ export function ReviewBlock({ app }: { app: Application }) {
   );
 }
 
-/** E-07: offer with optional terms and a reminder before the deadline. */
 export function OfferBlock({ app }: { app: Application }) {
   const { t } = useT('events');
   const f = useFormat();

@@ -5,7 +5,6 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { connectLocal, findLocalModels } from '../model/store';
 
-/** B-06: Ollama on this computer. The check is a real request to the address. */
 export function LocalModelDialog({ open, onClose, example }: { open: boolean; onClose: () => void; example?: boolean }) {
   const { t } = useT('models');
   const f = useFormat();
@@ -15,7 +14,7 @@ export function LocalModelDialog({ open, onClose, example }: { open: boolean; on
     mutationFn: async () => (example ? [{ name: 'llama3.1:8b', size: 4.9e9 }, { name: 'qwen2.5:7b', size: 4.7e9 }] : findLocalModels(url)),
     onSuccess: (list) => setModel(list[0]?.name ?? ''),
   });
-  useEffect(() => { if (open) find.reset(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) find.reset(); }, [open]);
   const steps = t('local.steps', { returnObjects: true }) as string[];
 
   return (

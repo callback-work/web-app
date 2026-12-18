@@ -6,7 +6,6 @@ import { useFormat } from '@/shared/lib/intl';
 import { useExtension } from '@/features/extension';
 import { mailboxName, markChecked, revoke, setBackground, useMail } from '../model/store';
 
-/** N-01: the connected mailbox, the last check and background checking. */
 export function MailSettings() {
   const { t } = useT('mail');
   const f = useFormat();
@@ -43,7 +42,6 @@ export function MailSettings() {
   );
 }
 
-/** F-38: the user's own parsing rules, born from their corrections, and the shared pack version. */
 function RulesCard() {
   const { t } = useT('mail');
   const f = useFormat();

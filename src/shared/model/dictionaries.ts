@@ -1,21 +1,15 @@
-/**
- * Short lists for the suggestions of free-text fields. Not a limit: any value can still be typed.
- * Names are spelled the way vacancies spell them, so the profile matches jobs without aliases.
- */
 export const CITIES = [
   'Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань', 'Нижний Новгород', 'Красноярск', 'Челябинск', 'Самара', 'Уфа',
   'Ростов-на-Дону', 'Краснодар', 'Омск', 'Воронеж', 'Пермь', 'Волгоград', 'Тюмень', 'Иркутск', 'Томск', 'Калининград',
   'Ярославль', 'Владивосток', 'Хабаровск', 'Тула', 'Ижевск', 'Барнаул', 'Сочи', 'Иннополис', 'Минск', 'Алматы', 'Ташкент', 'Ереван', 'Тбилиси',
 ] as const;
 
-/** Entry-level roles Callback is tuned for now: analytics, product, research. F-30 adds office professions. */
 export const ROLES = [
   'Аналитик данных', 'Продуктовый аналитик', 'Бизнес-аналитик', 'Системный аналитик', 'BI-аналитик', 'Маркетинговый аналитик', 'Финансовый аналитик',
   'Data Scientist', 'Стажёр-аналитик', 'Junior Product Analyst', 'Junior Data Analyst', 'UX-исследователь', 'Продакт-менеджер', 'Project-менеджер',
   'Аналитик BI', 'Веб-аналитик', 'Риск-аналитик', 'Аналитик-разработчик',
 ] as const;
 
-/** Universities a junior analyst most often comes from, by the names they use themselves. */
 export const UNIVERSITIES = [
   'МГУ им. М. В. Ломоносова', 'СПбГУ', 'НИУ ВШЭ', 'МФТИ', 'Университет ИТМО', 'МГТУ им. Н. Э. Баумана', 'НИЯУ МИФИ', 'НИТУ МИСИС', 'СПбПУ Петра Великого',
   'Финансовый университет', 'РЭУ им. Г. В. Плеханова', 'РАНХиГС', 'МГИМО', 'РУДН', 'УрФУ', 'НГУ', 'Казанский федеральный университет', 'ТГУ', 'ТПУ',

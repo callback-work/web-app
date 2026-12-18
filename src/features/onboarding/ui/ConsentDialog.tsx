@@ -3,7 +3,6 @@ import { Button, Modal, TextLink } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { giveConsent, useOnboarding } from '../model/store';
 
-/** O-02: consent to personal data processing. Without `onSample` the second button is «Не сейчас». */
 export function ConsentDialog({ open, onClose, onAccept, onSample }: { open: boolean; onClose: () => void; onAccept: () => void; onSample?: () => void }) {
   const { t } = useT('onboarding');
   const points = t('consent.points', { returnObjects: true }) as string[];
@@ -19,10 +18,6 @@ export function ConsentDialog({ open, onClose, onAccept, onSample }: { open: boo
   );
 }
 
-/**
- * F-44: the first real action with personal data (connecting mail, adding a resume) waits for consent.
- * `gate(action)` runs the action at once if consent is given, otherwise after «Принимаю».
- */
 export function useConsentGate(): { gate: (action: () => void) => void; dialog: ReactNode } {
   const consent = useOnboarding((s) => s.consent);
   const [pending, setPending] = useState<(() => void) | null>(null);

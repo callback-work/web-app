@@ -13,7 +13,6 @@ const CHANNELS: { k: Exclude<Channel, 'chat'>; icon: IconName; href: (v: string)
   { k: 'linkedin', icon: 'link', href: (v) => (/^https?:/.test(v) ? v : `https://${v}`) },
 ];
 
-/** The old free-text contact («Анна, HR · anna@company.ru») read into fields, so nothing typed before is lost. */
 export function personOf(a: Application): Person | undefined {
   if (a.person) return a.person;
   if (!a.contact) return undefined;
@@ -22,10 +21,8 @@ export function personOf(a: Application): Person | undefined {
   return { name: name ?? a.contact, role, email, prefer: email ? 'email' : undefined };
 }
 
-/** The line letters and banners use: name, role and the address. */
 const lineOf = (p: Person) => [[p.name, p.role].filter(Boolean).join(', '), p.email].filter(Boolean).join(' · ');
 
-/** F-43: who writes from the company, where they came from and how to reach them. */
 export function ContactCard({ a }: { a: Application }) {
   const { t } = useT('tracker');
   const [edit, setEdit] = useState(false);
@@ -76,7 +73,6 @@ function ContactDialog({ a, initial, onClose }: { a: Application; initial?: Pers
   const roles = t('targets:people.roles', { returnObjects: true }) as string[];
   const email = p.email?.trim();
   const badEmail = !!email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  // «Как удобнее» offers only channels that are filled in, plus the chat on the board the application came from.
   const can: Channel[] = ['chat', ...CHANNELS.filter((c) => p[c.k]?.trim()).map((c) => c.k)];
   const prefer = p.prefer && can.includes(p.prefer) ? p.prefer : undefined;
   const save = () => {

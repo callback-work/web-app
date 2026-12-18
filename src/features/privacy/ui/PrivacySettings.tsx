@@ -10,7 +10,6 @@ import { lastBackup } from '../model/backup';
 import { BackupDialog } from './BackupDialog';
 import { DeleteAllDialog } from './DeleteAllDialog';
 
-/** X-01 with the X-05 stats card: what is stored, what leaves the browser, and how to delete it all. */
 export function PrivacySettings() {
   const { t } = useT('privacy');
   const address = useMail((s) => s.address);

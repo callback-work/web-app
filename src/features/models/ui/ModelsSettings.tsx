@@ -13,7 +13,6 @@ import { LocalModelDialog } from './LocalModelDialog';
 
 const BADGE = { ok: 'success', limit: 'warning', invalid: 'error' } as const;
 
-/** B-04: where the model runs, keys, a model per task, and what happens when it doesn't answer. Callback has no server: the user's key or this computer. */
 export function ModelsSettings() {
   const { t } = useT('models');
   const navigate = useNavigate();
@@ -92,7 +91,6 @@ function KeysCard({ keys, onAdd, onDelete }: { keys: ApiKey[]; onAdd: () => void
   );
 }
 
-/** Every model of every working key, and the local one. */
 function taskOptions(s: ModelsState, t: TFunction) {
   const opts: { value: string; label: string }[] = [];
   for (const k of s.keys.filter((x) => x.status !== 'invalid')) {

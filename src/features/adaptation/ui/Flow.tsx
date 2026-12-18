@@ -9,7 +9,6 @@ import { getSession, useAdaptation, type Session } from '../model/store';
 
 export interface FlowData { v: Vacancy; r: Resume; s: Session; resumes: Resume[] }
 
-/** Frame of the adaptation flow: header with the company, numbered steps, then the step itself. */
 export function Flow({ step, actions, children }: { step: number; actions?: (d: FlowData) => ReactNode; children: (d: FlowData) => ReactNode }) {
   const { vacancyId } = useParams({ strict: false }) as { vacancyId: string };
   const { t } = useT('adaptation');

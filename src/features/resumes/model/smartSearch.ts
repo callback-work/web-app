@@ -2,11 +2,6 @@ import type { Resume, Vacancy } from '@/shared/model/types';
 import type { Profile } from '@/features/profile/model/store';
 import { profileFit } from '@/features/vacancies/model/rank';
 
-/**
- * F-13: what hh «Smart search» probably matches on: the titles and skills that the target jobs repeat.
- * We don't know how hh ranks, so this only lines the resume up with the market's words, and only with facts
- * the resume already has. A skill without a fact is named, never added.
- */
 export interface SmartTips {
   targets: number;
   title?: { now: string; top: string; n: number };
@@ -22,10 +17,6 @@ const low = (s: string) => s.toLowerCase();
 export type SkillHas = 'skills' | 'fact' | 'none';
 export interface Demand { skill: string; n: number; has: SkillHas; fact?: string }
 
-/**
- * F-22: how often each skill is asked for across the given jobs, and what the resume has for it: listed in skills,
- * a fact in the experience, or nothing. Each job counts a skill once.
- */
 export function skillDemand(targets: Vacancy[], r: Resume, min = 2): Demand[] {
   const count = new Map<string, { skill: string; n: number }>();
   for (const v of targets) {

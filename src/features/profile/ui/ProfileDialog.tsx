@@ -5,7 +5,6 @@ import { profileStore, saveProfile, useProfile } from '../model/store';
 import { ProfileForm } from './ProfileForm';
 import { AutosearchCard } from './AutosearchPage';
 
-/** P-01 as a sheet right after the resume is confirmed. */
 export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('profile');
   const [draft, setDraft] = useState(() => profileStore.get());
@@ -17,7 +16,6 @@ export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () =>
   );
 }
 
-/** P-01 as a settings tab: saves as you go. */
 export function ProfileSettings() {
   const { t } = useT('profile');
   const p = useProfile((s) => s);

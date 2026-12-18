@@ -10,6 +10,4 @@ import '@/shared/ui/ui.css';
 import '@/app/layout/shell.css';
 import { openData } from '@/app/data';
 
-// The data opens first: stores of features read it as their modules load.
-// If the database can't be opened the app still starts, from memory.
 void openData().catch((e) => console.error('[callback] local data did not open', e)).then(() => import('@/app/start'));

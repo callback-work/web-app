@@ -8,10 +8,6 @@ import { setMailStatus, useMail, type MailStatus } from '@/features/mail/model/s
 import { inSample, leaveSample, startSample } from '@/features/onboarding/model/store';
 import { setLocale, type Locale } from '@/shared/i18n';
 
-/**
- * Development only: screen states and what integrations will tell later. The example data is the onboarding one,
- * a separate IndexedDB database: «Демо-данные» opens it, «Свои данные» goes back without touching them.
- */
 export function DemoPanel({ variant = 'fab' }: { variant?: 'fab' | 'icon' }) {
   const { t, i18n } = useTranslation('common');
   const [open, setOpen] = useState(false);

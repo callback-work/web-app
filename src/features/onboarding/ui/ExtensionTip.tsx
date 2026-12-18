@@ -3,7 +3,6 @@ import { useT } from '@/shared/i18n';
 import { useExtension } from '@/features/extension';
 import { dismissExtTip, extensionSupported, useOnboarding } from '../model/store';
 
-/** O-04: a tip, not a modal. Shown once, until dismissed. */
 export function ExtensionTip() {
   const { t } = useT('onboarding');
   const { installed } = useExtension();

@@ -7,7 +7,6 @@ import { applyBackup, backupName, makeBackup, markBackup, readBackup } from '../
 
 type Mode = 'save' | 'restore';
 
-/** X-03: save a backup file or restore from one. Restoring first saves the current data. */
 export function BackupDialog({ open, onClose, initial = 'save' }: { open: boolean; onClose: () => void; initial?: Mode }) {
   const { t } = useT('privacy');
   const f = useFormat();

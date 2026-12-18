@@ -1,12 +1,7 @@
-/**
- * F-23: how many resumes there are per open job, by job area and region. The real source is hh.index from hh's public
- * monthly reports; until there is a server to fetch it, these are demo numbers, and the card says so.
- */
 export type Area = 'analytics' | 'product' | 'dev' | 'qa' | 'design' | 'marketing' | 'sales' | 'hr' | 'pm' | 'other';
 export type Region = 'msk' | 'spb' | 'ru';
 export type Level = 'low' | 'normal' | 'high' | 'veryHigh';
 
-/** The date of the report the numbers are from. Updated once a month. */
 export const REPORT_DATE = '2026-12-01';
 
 const AREAS: [Area, RegExp][] = [
@@ -22,7 +17,6 @@ const AREAS: [Area, RegExp][] = [
 ];
 const REGIONS: [Region, RegExp][] = [['msk', /москв|moscow/i], ['spb', /петербург|спб|petersburg/i]];
 
-/** Resumes per job: [this month, last month]. Demo numbers shaped like hh's public reports. */
 const INDEX: Record<Area, Record<Region, [number, number]>> = {
   analytics: { msk: [11.4, 10.2], spb: [12.8, 12.1], ru: [9.6, 9.1] },
   product: { msk: [14.2, 13.5], spb: [15.1, 15.6], ru: [12.3, 11.8] },
@@ -39,12 +33,10 @@ const INDEX: Record<Area, Record<Region, [number, number]>> = {
 export const areaOf = (role: string): Area => AREAS.find(([, re]) => re.test(role))?.[0] ?? 'other';
 export const regionsOf = (cities: string): Region[] => REGIONS.filter(([, re]) => re.test(cities)).map(([r]) => r);
 
-/** Up to 4: below 4 resumes per job a candidate is noticed, above 12 a plain resume is lost in the pile. */
 export const levelOf = (n: number): Level => (n < 4 ? 'low' : n < 8 ? 'normal' : n < 12 ? 'high' : 'veryHigh');
 
 export interface CompetitionRow { role: string; area: Area; region: Region; index: number; prev: number; level: Level }
 
-/** One row per profile role and region; the whole of Russia is always there to compare with. */
 export function competition(roles: string[], cities: string): CompetitionRow[] {
   const regions = [...regionsOf(cities), 'ru' as const];
   return roles.filter((r) => r.trim()).flatMap((role) => {

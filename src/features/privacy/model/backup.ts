@@ -1,9 +1,6 @@
 import { db, migrateDb, replaceDb, type SavedDb } from '@/shared/api/db';
 import { readStored, storedKeys, writeStored } from '@/shared/lib/storage';
 
-/** X-03: a real backup file of everything stored here. With a password it is AES-GCM encrypted with a PBKDF2 key. */
-// Not data: development switches, a draft to support, the bookkeeping of the backup itself and copies made before upgrades.
-// API keys are sealed with a key that can't leave this browser: in a backup they would be useless.
 const SKIP = /^(demo|supportDraft|lastBackup|dbVersion|db\.v\d+|deviceKey|secrets)$/;
 
 interface Plain { app: 'callback'; version: 1; createdAt: string; db: unknown; stores: Record<string, unknown> }

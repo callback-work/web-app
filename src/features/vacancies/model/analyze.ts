@@ -1,11 +1,6 @@
 import type { Gap, Resume, Vacancy } from '@/shared/model/types';
 import { ask } from '@/features/models/model/llm';
 
-/**
- * V-02, F-08: what a job asks for and how the resume covers it.
- * The model reads the text and judges each requirement against the resume; the score is counted here,
- * by one rule for every model, so a weaker model can't inflate it.
- */
 export type Have = 'yes' | 'partly' | 'no';
 export interface Requirement { text: string; must: boolean; have: Have; evidence?: string }
 
@@ -85,12 +80,10 @@ export async function analyzeText(text: string, r: Resume | undefined, company?:
   return clean(data, !!r);
 }
 
-/** Models leave blanks, repeats and odd values; what reaches the data is tidy. */
 function clean(p: Parsed, hasResume: boolean): Parsed {
   const seen = new Set<string>();
   const requirements = (Array.isArray(p.requirements) ? p.requirements : [])
     .filter((x) => x && typeof x.text === 'string' && x.text.trim())
-    // A small model sometimes repeats the section in the name: «ClickHouse (nice to have)».
     .map((x) => ({ text: x.text.trim().replace(/\s*\((?:nice to have|желательно|будет плюсом|плюсом|optional)\)$/i, ''), must: x.must !== false, have: hasResume && ['yes', 'partly', 'no'].includes(x.have) ? x.have : 'no' as Have, evidence: x.evidence?.trim() || undefined }))
     .filter((x) => !seen.has(x.text.toLowerCase()) && seen.add(x.text.toLowerCase()));
   const num = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.round(n) : null);
@@ -106,7 +99,6 @@ function clean(p: Parsed, hasResume: boolean): Parsed {
   };
 }
 
-/** Must-haves weigh twice as much as nice-to-haves; «partly» counts half. No requirements found: no opinion, 50. */
 export function scoreOf(reqs: Pick<Requirement, 'must' | 'have'>[]): number {
   if (!reqs.length) return 50;
   const weight = (r: Pick<Requirement, 'must'>) => (r.must ? 2 : 1);
@@ -114,7 +106,6 @@ export function scoreOf(reqs: Pick<Requirement, 'must' | 'have'>[]): number {
   return Math.round((got / reqs.reduce((s, r) => s + weight(r), 0)) * 100);
 }
 
-/** What the vacancy keeps: covered requirements as matched, the rest as gaps; a missing must-have is critical. */
 export function coverage(reqs: Requirement[]): Pick<Vacancy, 'requirements' | 'matched' | 'gaps' | 'score' | 'evidence'> {
   return {
     requirements: reqs.map((r) => r.text),
@@ -125,15 +116,12 @@ export function coverage(reqs: Requirement[]): Pick<Vacancy, 'requirements' | 'm
   };
 }
 
-// Without a model: requirements are the lines under «Требования», and a requirement counts if its words are in the resume.
 const REQ_HEAD = /^(требовани|что мы ж[её]д|мы ж[её]д|ожида|наши ожидания|ты нам подх|ты нам подойд|вы нам подх|вы нам подойд|что (?:для нас )?важно|нам важно|что нужно|кого мы ищем|мы ищем|необходим|квалификаци|наш стек|стек|requirements|what we expect|what you|you have|you will need|must have|qualifications)/i;
-/** «Ключевые навыки: React, TypeScript», «Навыки: Vue.js, Nuxt.js. Квалификация: Lead»: a list in one line, as hh and Habr write skills. */
 const LIST_LINE = /^(?:ключевые навыки|навыки|стек|технологии|key skills|skills|tech stack)\s*:\s*(.+)$/i;
 const listItems = (s: string) => (s.split(/\.\s/)[0] ?? '').split(/[,;]|\s·\s/).map((x) => x.trim()).filter((x) => x.length > 1 && x.length <= 40).slice(0, 12);
 const NICE_HEAD = /^(будет плюсом|желательно|преимуществ|nice to have|bonus|plus)/i;
 const HEAD = /^[^\s•\-–*·].{0,60}:?\s*$/;
 
-/** V-02: the quick look, free and offline. Rough on purpose: the model replaces it. */
 export function quickAnalyze(text: string, r?: Resume): Requirement[] {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   const out: Requirement[] = [];
@@ -147,9 +135,7 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
     if (HEAD.test(line) && !/^[•\-–*·]/.test(line) && line.endsWith(':')) { mode = null; continue; }
     if (mode && bare.length > 1 && bare.length < 140) out.push({ text: bare, must: mode === 'must', have: 'no' });
   }
-  // The labels («Опыт:», «Образование:») are not the candidate's words: «высшее образование» isn't half met by the label.
   const resume = resumeText(r).replaceAll(/^[^:\n]{1,30}:\s/gm, '').toLowerCase();
-  // A requirement is covered when its main words (or a latin tool name) are in the resume.
   const words = (s: string) => (s.match(/[a-zа-яё0-9+#/]{3,}/gi) ?? []).map((w) => w.toLowerCase().slice(0, 6));
   const seen = new Set<string>();
   return out.filter((q) => !seen.has(q.text.toLowerCase()) && seen.add(q.text.toLowerCase())).slice(0, 20).map((q) => {

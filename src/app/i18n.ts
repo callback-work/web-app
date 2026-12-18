@@ -25,7 +25,6 @@ import { sourcesI18n } from '@/features/sources';
 import { targetsI18n } from '@/features/targets';
 import { companyI18n } from '@/features/company';
 
-/** Each feature brings its own namespace in ru and en. */
 initI18n([
   commonI18n, trackerI18n, statsI18n, eventsI18n, searchI18n, todayI18n, vacanciesI18n, adaptationI18n, modelsI18n, settingsI18n,
   mailI18n, notificationsI18n, billingI18n, privacyI18n, helpI18n, resumesI18n, profileI18n, onboardingI18n, landingI18n, extensionI18n, catalogI18n, memoryI18n, targetsI18n, companyI18n, offerI18n, sourcesI18n,

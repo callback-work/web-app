@@ -1,6 +1,6 @@
 import type { IconName } from '@/shared/ui';
 
-export interface NavItem { id: string; to: string; icon: IconName; /** Path prefixes that make this item current. */ match: string[] }
+export interface NavItem { id: string; to: string; icon: IconName; match: string[] }
 
 export const MAIN_NAV: NavItem[] = [
   { id: 'today', to: '/today', icon: 'today', match: ['/today', '/week', '/prep', '/finish'] },

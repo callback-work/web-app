@@ -9,7 +9,6 @@ import { mailSearchUrl, useMail } from '../model/store';
 
 interface Letter { company: string; from: string; text: string; status: AppStatus }
 
-/** M-06: a short queue of emails Callback isn't sure about. */
 export function ReviewPage() {
   const { t } = useT('mail');
   const letters = t('review.letters', { returnObjects: true }) as Letter[];
@@ -24,7 +23,6 @@ export function ReviewPage() {
     return <BareFrame><h1 className="sr-only" data-page-title>{t('review.title')}</h1><Card><Empty icon="check" title={t('review.done.title')} text={t('review.done.text')} actions={<Button size="md" to="/today">{t('review.done.go')}</Button>} /></Card></BareFrame>;
   }
   const raw = letters[i];
-  // F-38: a letter like one the user corrected before is read by their rule, not by the parser.
   const rule = ruleFor(raw.text);
   const l = rule ? { ...raw, status: rule.now } : raw;
   const letter = mailSearchUrl(address, `from:${l.from}`);

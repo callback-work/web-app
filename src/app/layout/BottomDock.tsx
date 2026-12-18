@@ -11,11 +11,6 @@ const ACTIONS: { id: string; icon: IconName; to: string }[] = [
   { id: 'addResume', icon: 'upload', to: '/resumes' },
 ];
 
-/**
- * Phones: the tab bar is a VegaUI Sheet that never closes (non-modal, two snap points). Collapsed it shows the tabs.
- * Pulled up, or opened with «Ещё» or the handle, it shows quick actions and the remaining sections.
- * The sheet is non-modal, so the dimmed area, Escape and the inert page behind are ours while it is pulled up.
- */
 export function BottomDock({ badges, onSearch }: { badges: Partial<Record<string, number>>; onSearch: () => void }) {
   const { t } = useTranslation('common');
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -23,7 +18,7 @@ export function BottomDock({ badges, onSearch }: { badges: Partial<Record<string
   const head = useRef<HTMLDivElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const [snap, setSnap] = useState(0);
-  const [bar, setBar] = useState(88); // visible height of the collapsed sheet: its top padding, the handle and the tabs
+  const [bar, setBar] = useState(88);
   const open = snap === 1;
 
   const tabs = MAIN_NAV.slice(0, 4);
@@ -45,10 +40,8 @@ export function BottomDock({ badges, onSearch }: { badges: Partial<Record<string
     if (focusMore) moreBtn.current?.focus();
   }, []);
 
-  // A new page closes the sheet.
   useEffect(() => setSnap(0), [path]);
 
-  // While open, the page behind is out of reach for focus and screen readers.
   useEffect(() => {
     const behind = [document.getElementById('content'), document.querySelector('.cb-topbar')];
     behind.forEach((el) => el?.toggleAttribute('inert', open));

@@ -24,7 +24,6 @@ const SOURCE_COLOR: Record<Source, string> = {
 const SOURCES = Object.keys(SOURCE_COLOR) as Source[];
 const MIN_FOR_STATS = 10;
 
-/** F-49: a reply is a move by the company. «Просмотрен» is not one: it says nothing about the answer. */
 const ANSWER: AppStatus[] = ['test_task', 'invited', 'interview', 'offer', 'rejected'];
 const SERIES = [
   { key: 'sent', color: 'var(--color-blue-accent-500)' },
@@ -51,7 +50,6 @@ function compute(apps: Application[]) {
     const end = now - i * 7 * 86_400_000;
     const start = end - 7 * 86_400_000;
     const inWeek = (iso: string) => at(iso) > start && at(iso) <= end;
-    // Each application counts once per series: its first answer and its first invitation.
     const first = (a: Application, ss: AppStatus[]) => a.history.find((h) => ss.includes(h.status))?.at;
     const n: Record<Series, number> = {
       sent: apps.filter((a) => inWeek(firstSent(a)!)).length,
@@ -60,12 +58,10 @@ function compute(apps: Application[]) {
     };
     return { start: new Date(start), n };
   }).reverse();
-  // Replies by source: where the user is answered, not only where they apply.
   const answeredBy = (src: Source) => apps.filter((a) => a.source === src && a.history.some((h) => ANSWER.includes(h.status))).length;
   return { funnel, bySource: bySource.map((x) => ({ ...x, answered: answeredBy(x.s) })), replied: replied.length, avgWait, minWait, maxWait, weeks, rejected: apps.filter((a) => a.status === 'rejected').length };
 }
 
-/** T-06: palette colours live in charts and badges only. Every chart also has the numbers as text. */
 export function StatsPage() {
   const { t } = useT('stats');
   const q = useApplications();
@@ -131,7 +127,6 @@ function Charts({ apps }: { apps: Application[] }) {
   );
 }
 
-/** The funnel as bars with the step-to-step conversion next to each stage: where applications drop off is the point. */
 function FunnelCard({ funnel }: { funnel: { s: AppStatus; n: number }[] }) {
   const { t } = useT('stats');
   const f = useFormat();
@@ -156,7 +151,6 @@ function FunnelCard({ funnel }: { funnel: { s: AppStatus; n: number }[] }) {
   );
 }
 
-/** Weeks as in Health: one series at a time, its weekly average as a dashed line and the value over each bar. */
 function WeeksCard({ weeks }: { weeks: { start: Date; n: Record<Series, number> }[] }) {
   const { t } = useT('stats');
   const f = useFormat();
@@ -205,7 +199,6 @@ function WeeksCard({ weeks }: { weeks: { start: Date; n: Record<Series, number> 
 
 const HAS_TONE: Record<SkillHas, 'success' | 'info' | 'warning'> = { skills: 'success', fact: 'info', none: 'warning' };
 
-/** F-22: what all the user's jobs ask for most, and what the resume has for each. A gap is a question for adaptation, never a line to invent. */
 function GapMap() {
   const { t } = useT('stats');
   const f = useFormat();

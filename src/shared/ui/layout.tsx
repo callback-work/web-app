@@ -6,8 +6,6 @@ import { Accordion, AccordionContent, AccordionHeader, AccordionIcon, AccordionI
 import { ChevronDownIcon } from '@vega-ui/icons';
 import type { IconName } from './icons';
 
-/* ---------- page ---------- */
-
 export function PageHeader({ title, back, actions, sub }: { title: ReactNode; back?: string | true; actions?: ReactNode; sub?: ReactNode }) {
   const { t } = useTranslation('common');
   const router = useRouter();
@@ -27,9 +25,6 @@ export function PageHeader({ title, back, actions, sub }: { title: ReactNode; ba
   );
 }
 
-/* ---------- surfaces ---------- */
-
-/** The gap of a card that holds a form: the same as between fields (--form-gap). */
 export const FORM_GAP = 'var(--form-gap)';
 
 export function Card({ title, aside, children, tint, gap = 16, footer, className, id, as = 'section', headingLevel = 2 }: {
@@ -56,7 +51,6 @@ export function Card({ title, aside, children, tint, gap = 16, footer, className
   );
 }
 
-/** `tile` gives the icon a row-sized container, as in the FAQ: for a list where each row is its own topic, not a repeated mark. */
 export function InfoRow({ icon, tile, title, text, right, last }: { icon?: IconName; tile?: boolean; title: ReactNode; text?: ReactNode; right?: ReactNode; last?: boolean }) {
   return (
     <div className="cb-info-row" data-last={last || undefined} data-plain={icon ? undefined : true} data-tile={tile && icon ? true : undefined}>
@@ -70,11 +64,9 @@ export function InfoRow({ icon, tile, title, text, right, last }: { icon?: IconN
   );
 }
 
-/** A row of a list. `tags` stand next to the title (state of the thing), `right` holds the numbers and actions in fixed columns. */
 export function ListRow({ left, title, tags, sub, right, to, search, last, onClick }: {
   left?: ReactNode; title: ReactNode; tags?: ReactNode; sub?: ReactNode; right?: ReactNode; to?: string; search?: Record<string, unknown>; last?: boolean; onClick?: () => void;
 }) {
-  // The title is cut inside the link, so the link's focus ring is not cut with it.
   const text = <span className="truncate">{title}</span>;
   const t = to ? <ButtonBase asChild><Link to={to} search={search as never} className="cb-row-link">{text}</Link></ButtonBase>
     : onClick ? <ButtonBase type="button" className="cb-row-link" onClick={onClick}>{text}</ButtonBase> : text;
@@ -90,11 +82,6 @@ export function ListRow({ left, title, tags, sub, right, to, search, last, onCli
   );
 }
 
-/**
- * A row that opens something, as in Apple's settings lists: the whole row is the control, it fills on hover
- * and its chevron steps 2 px to the right. Put rows in <NavList> so the fill reaches past the text to the card's padding.
- * `left` is an avatar or a tile, `meta` a badge or a short value before the chevron. Nothing inside may be a control of its own.
- */
 export function NavRow({ left, icon, title, sub, meta, to, search, href, onClick, last }: {
   left?: ReactNode; icon?: IconName; title: ReactNode; sub?: ReactNode; meta?: ReactNode; to?: string; search?: Record<string, unknown>; href?: string; onClick?: () => void; last?: boolean;
 }) {
@@ -114,14 +101,12 @@ export function NavRow({ left, icon, title, sub, meta, to, search, href, onClick
   return <ButtonBase type="button" onClick={onClick} {...common}>{inner}</ButtonBase>;
 }
 
-/** The list for NavRow: pulls the rows out by their padding, so text lines up with the card and the fill has room. */
 export function NavList({ children, label }: { children: ReactNode; label?: string }) {
   return <div className="cb-nav-list" role={label ? 'group' : undefined} aria-label={label}>{children}</div>;
 }
 
 export interface AccordionEntry { value: string; icon?: IconName; title: ReactNode; sub?: ReactNode; body: ReactNode }
 
-/** Questions with answers under them (VegaUI Accordion). Several may be open at once; a closed answer is still found by find in page. */
 export function AccordionList({ items, headingLevel = 3 }: { items: AccordionEntry[]; headingLevel?: 2 | 3 | 4 }) {
   return (
     <Accordion multiple className="cb-acc">
@@ -141,8 +126,6 @@ export function AccordionList({ items, headingLevel = 3 }: { items: AccordionEnt
   );
 }
 
-/* ---------- states ---------- */
-
 const TONES: Record<'neutral' | 'info' | 'success' | 'warning' | 'error', Tone | undefined> = {
   neutral: undefined, info: 'info', success: 'positive', warning: 'warning', error: 'negative',
 };
@@ -150,11 +133,6 @@ export type LineTone = keyof typeof TONES;
 
 export interface LineAction { label: string; onClick?: () => void; to?: string; search?: Record<string, unknown>; loading?: boolean }
 
-/** S-07: a quiet line next to what it concerns, one way out. Blue waits, green confirms, amber asks to check, red failed. */
-/**
- * `busy`: a spinner instead of the icon, and the text is a live status that changes in place, one line, as work goes on.
- * Pass the current step as a string: each new one fades in.
- */
 export function StatusLine({ tone = 'info', icon, children, action, busy }: { tone?: LineTone; icon?: IconName; children: ReactNode; action?: LineAction; busy?: boolean }) {
   const defaultIcon: IconName = tone === 'success' ? 'check' : tone === 'error' || tone === 'warning' ? 'alert' : 'info';
   return (
@@ -206,7 +184,6 @@ export function SkeletonRows({ n = 4, avatar = true }: { n?: number; avatar?: bo
   );
 }
 
-/** Concrete steps instead of «Загрузка…». Done steps get a check, the current one a spinner. */
 export function ProgressSteps({ steps, current, spin = true, failed }: { steps: string[]; current: number; spin?: boolean; failed?: boolean }) {
   return (
     <ol className="cb-steps" aria-live="polite">
@@ -225,7 +202,6 @@ export function ProgressSteps({ steps, current, spin = true, failed }: { steps: 
   );
 }
 
-/** Numbered steps of a flow (adaptation). */
 export function Stepper({ steps, current, label }: { steps: string[]; current: number; label: string }) {
   return (
     <nav aria-label={label} className="cb-stepper">
@@ -241,7 +217,6 @@ export function Stepper({ steps, current, label }: { steps: string[]; current: n
   );
 }
 
-/** VegaUI Meter. Without a label the bar only repeats a number shown next to it and is hidden from screen readers. */
 export function Bar({ value, max = 100, color = 'var(--label)', label, size = 'sm' }: { value: number; max?: number; color?: string; label?: string; size?: 'sm' | 'lg' }) {
   return (
     <Meter
@@ -253,7 +228,6 @@ export function Bar({ value, max = 100, color = 'var(--label)', label, size = 's
   );
 }
 
-/** Shares of a whole in one bar (VegaUI MeterStack): each segment is a meter with its own label. */
 export function StackBar({ label, items }: { label: string; items: { key: string; value: number; color: string; label: string }[] }) {
   const total = items.reduce((sum, it) => sum + it.value, 0);
   return (
@@ -265,7 +239,6 @@ export function StackBar({ label, items }: { label: string; items: { key: string
   );
 }
 
-/** Horizontal rule between groups inside a card (VegaUI Separator, an <hr>). */
 export function Separator() {
   return <VSeparator className="cb-sep" />;
 }
@@ -274,7 +247,6 @@ export function Kbd({ children }: { children: ReactNode }) {
   return <VKbd textStyle="caption" className="cb-kbd">{children}</VKbd>;
 }
 
-/** Pages outside the app shell: logo on top, narrow column. */
 export function BareFrame({ children, width = 720, home = '/today' }: { children: ReactNode; width?: number; home?: string }) {
   return (
     <div className="cb-bare-frame">

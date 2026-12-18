@@ -6,7 +6,6 @@ import { saveSession, type Answer, type Session } from '../model/store';
 import type { Vacancy } from '@/shared/model/types';
 import { Flow } from './Flow';
 
-/** A-02: one question at a time. «Нет такого опыта» is a full answer, nothing gets made up. */
 export function QuestionsStep() {
   return <Flow step={1}>{({ v, s }) => <Questions key={v.id} v={v} s={s} />}</Flow>;
 }

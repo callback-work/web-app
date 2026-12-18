@@ -7,7 +7,6 @@ import { copyText } from '@/features/events';
 import { useConsentGate } from '@/features/onboarding';
 import { detect, markChecked, providerName, useMail } from '../model/store';
 
-/** M-01: one field. The way to connect is picked by the domain. */
 export function ConnectPage() {
   const { t } = useT('mail');
   const navigate = useNavigate();
@@ -52,7 +51,6 @@ export function ConnectPage() {
   );
 }
 
-/** M-04: forwarding instructions with a rule to copy. */
 export function ForwardDialog({ from, onClose }: { from?: string; onClose: () => void }) {
   const { t } = useT('mail');
   const f = useFormat();

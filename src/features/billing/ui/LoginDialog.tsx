@@ -3,7 +3,6 @@ import { Button, CodeInput, Field, Modal, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { setDemo } from '@/shared/lib/demo';
 
-/** B-02: sign in with an email code. No passwords. */
 export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('billing');
   const [email, setEmail] = useState('v.dodonov@gmail.com');

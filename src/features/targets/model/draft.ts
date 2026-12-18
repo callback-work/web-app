@@ -1,11 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { Person } from './targets';
 
-/**
- * F-20: a personal message, short and specific. One fact from career memory instead of a list of skills,
- * one clear ask. The user edits it before sending; Callback never sends it.
- */
-/** «Писал запросы» after a colon reads «писал запросы»; «SQL-отчёты» keeps its capitals. */
 const midSentence = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 export function draftMessage(t: TFunction, p: Person, d: { company: string; role: string; fact?: string; job?: string }) {

@@ -8,10 +8,6 @@ import { BOARDS, disconnect, reconnect, SETUP, useSetup, useTurnedOn, type Board
 import { SourceIcon } from './SourceIcon';
 import { SetupDialog } from './SetupDialog';
 
-/**
- * Settings → Sources, as a list of modules. Connected boards on top, each opens its own page of settings;
- * the rest below by region, each opens its setup. A board works once its setup is done.
- */
 export function SourcesSettings() {
   const { t } = useT('sources');
   const ext = useExtension().installed;
@@ -49,13 +45,11 @@ export function SourcesSettings() {
 function ConnectedRow({ b, last, onOpen, onSetup }: { b: BoardInfo; last: boolean; onOpen: () => void; onSetup: () => void }) {
   const { t } = useT('sources');
   const s = useSetup(b.id);
-  // Turned on before setups existed: it starts working after the setup.
   if (!s) return <NavRow left={<SourceIcon id={b.id} />} title={t(`name.${b.id}`)} sub={t('status.neededText')} meta={<Badge variant="warning">{t('status.needed')}</Badge>} onClick={onSetup} last={last} />;
   const sub = [s.site, s.place, s.channels?.length ? t('status.channels', { count: s.channels.length }) : '', ...s.imports.map((k) => t(`setup.import.${k}`).toLowerCase())].filter(Boolean).join(' · ');
   return <NavRow left={<SourceIcon id={b.id} />} title={t(`name.${b.id}`)} sub={sub} meta={<Badge variant="success">{t('status.on')}</Badge>} onClick={onOpen} last={last} />;
 }
 
-/** One connected board: what it brings, when it was set up, and the two ways out — change the setup or turn it off. */
 function ManageDialog({ id, onClose, onChange }: { id: Board; onClose: () => void; onChange: () => void }) {
   const { t } = useT('sources');
   const f = useFormat();

@@ -9,14 +9,12 @@ const DEGREES: Degree[] = ['bachelor', 'specialist', 'master', 'phd', 'college',
 const month = (iso?: string) => (iso ? `${iso.slice(0, 7)}-01` : '');
 const thisMonth = () => `${new Date().toISOString().slice(0, 7)}-01`;
 
-/** A removed entry comes back from the toast: deleting a job by a slip shouldn't cost retyping it. */
 function removeAt<T>(list: T[], i: number, onChange: (l: T[]) => void, msg: string, undo: string) {
   const item = list[i];
   onChange(list.filter((_, k) => k !== i));
   toast(msg, { icon: 'trash', action: { label: undo, onClick: () => onChange([...list.slice(0, i), item, ...list.slice(i)]) } });
 }
 
-/** One entry of a list editor: a heading with what it is, so a long list reads as separate jobs, and a delete. */
 function Entry({ icon, title, removeLabel, onRemove, children }: { icon: 'work' | 'education' | 'puzzle' | 'star' | 'link'; title: string; removeLabel: string; onRemove: () => void; children: React.ReactNode }) {
   const id = useId();
   return (
@@ -31,7 +29,6 @@ function Entry({ icon, title, removeLabel, onRemove, children }: { icon: 'work' 
   );
 }
 
-/** R-03: jobs, each with its role, company, months and what was done. */
 export function ExperienceEditor({ list, onChange, roles }: { list: ResumeExperience[]; onChange: (l: ResumeExperience[]) => void; roles: string[] }) {
   const { t } = useT('resumes');
   const set = (i: number, patch: Partial<ResumeExperience>) => onChange(list.map((x, k) => (k === i ? { ...x, ...patch } : x)));
@@ -66,7 +63,6 @@ export function ExperienceEditor({ list, onChange, roles }: { list: ResumeExperi
   );
 }
 
-/** R-03: places of study with suggestions, so «ВШЭ» and «Высшая школа экономики» end up the same. */
 export function EducationEditor({ list, onChange }: { list: Education[]; onChange: (l: Education[]) => void }) {
   const { t } = useT('resumes');
   const now = new Date().getFullYear();
@@ -96,13 +92,11 @@ export function EducationEditor({ list, onChange }: { list: Education[]; onChang
   );
 }
 
-/** Summary on top of the resume: two or three sentences, the role and what the user is strong at. */
 export function SummaryEditor({ value, onChange }: { value?: string; onChange: (v: string | undefined) => void }) {
   const { t } = useT('resumes');
   return <TextAreaField label={t('review.summary')} hint={t('review.summaryHint')} value={value ?? ''} onChange={(v) => onChange(v.trim() ? v : undefined)} rows={4} />;
 }
 
-/** Contacts as they go into the file: phone and links next to the email. A link shows by its label, the address goes in the file. */
 export function ContactsEditor({ r, onChange }: { r: Pick<Resume, 'email' | 'phone' | 'city' | 'links'>; onChange: (patch: Partial<Resume>) => void }) {
   const { t } = useT('resumes');
   const links = r.links ?? [];
@@ -128,7 +122,6 @@ export function ContactsEditor({ r, onChange }: { r: Pick<Resume, 'email' | 'pho
 }
 const LINK_LABELS = ['LinkedIn', 'GitHub', 'Telegram', 'Портфолио', 'Behance', 'Сайт'];
 
-/** Open source, hackathons, own projects: the block between experience and education. */
 export function ProjectsEditor({ list, onChange }: { list: ResumeProject[]; onChange: (l: ResumeProject[]) => void }) {
   const { t } = useT('resumes');
   const set = (i: number, patch: Partial<ResumeProject>) => onChange(list.map((x, k) => (k === i ? { ...x, ...patch } : x)));
@@ -157,7 +150,6 @@ export function ProjectsEditor({ list, onChange }: { list: ResumeProject[]; onCh
   );
 }
 
-/** «Additional information»: a label and a line, as languages, awards, volunteering or interests. */
 export function ExtraEditor({ list, onChange }: { list: NonNullable<Resume['extra']>; onChange: (l: NonNullable<Resume['extra']>) => void }) {
   const { t } = useT('resumes');
   const set = (i: number, patch: Partial<{ label: string; text: string }>) => onChange(list.map((x, k) => (k === i ? { ...x, ...patch } : x)));
@@ -187,7 +179,6 @@ export function EducationView({ list }: { list: Education[] }) {
 export function ExperienceView({ list }: { list: ResumeExperience[] }) {
   const { t } = useT('resumes');
   const f = useFormat();
-  // The standalone month name and the year, «июнь 2025»: the «с … по …» phrasing needed cases the formatter doesn't give.
   const m = (iso: string) => { const d = new Date(iso); return `${new Intl.DateTimeFormat(f.locale, { month: 'long' }).format(d)} ${d.getFullYear()}`; };
   return <div>{list.map((x, i) => <InfoRow key={i} icon="work" title={[x.role, x.company].filter(Boolean).join(', ') || t('review.jobN', { n: i + 1 })} last={i === list.length - 1}
     text={`${f.cap(`${m(x.from)} – ${x.to ? m(x.to) : t('review.nowShort')}`)}${x.bullets.some(Boolean) ? ` · ${x.bullets.filter(Boolean).join(', ')}` : ''}`} />)}</div>;

@@ -12,7 +12,6 @@ import { StatusDialog } from './StatusDialog';
 import { ContactCard } from './ContactCard';
 import type { Application } from '../types';
 
-/** T-02: one application: the next move on top, then what changed, the contact and notes side by side, the path under them. */
 export function ApplicationPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const { t } = useT('tracker');
@@ -121,7 +120,6 @@ function NextMove({ a }: { a: Application }) {
 
 const EXPECT: Partial<Record<AppStatus, true>> = { sent: true, viewed: true, test_task: true, invited: true, interview: true };
 
-/** «Путь отклика»: a vertical timeline. Each event says where it came from. */
 function PathCard({ a, since }: { a: Application; since: string }) {
   const { t } = useT('tracker');
   const f = useFormat();
@@ -129,7 +127,6 @@ function PathCard({ a, since }: { a: Application; since: string }) {
   const undo = useUndoMail();
   const update = useUpdateApplication();
   const [wrong, setWrong] = useState(false);
-  // F-05: only the latest status from mail can be taken back; an earlier one has later events built on it.
   const latestFromMail = events[0]?.source === 'mail' && a.history.length > 1 && !a.needsReview;
   const takeBack = () => {
     const before = { status: a.status, history: a.history, next: a.next, archived: a.archived, needsReview: a.needsReview, interview: a.interview, testTask: a.testTask, offer: a.offer };
@@ -170,7 +167,6 @@ function PathCard({ a, since }: { a: Application; since: string }) {
 
 const MAIL_STATUSES: AppStatus[] = ['viewed', 'test_task', 'invited', 'interview', 'offer', 'rejected'];
 
-/** F-48: «распознано неверно» with the right answer. The letter's quote leaves the device only if the user says so. */
 function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
   const { t } = useT('tracker');
   const correct = useCorrectMail();
@@ -179,7 +175,6 @@ function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
   const [now, setNow] = useState<AppStatus | 'none'>(MAIL_STATUSES.find((s) => s !== last.status) ?? 'none');
   const [share, setShare] = useState(false);
   const done = () => {
-    // The letter stays on the device for the local rule either way; `shared` decides whether its template leaves.
     reportMistake({ company: a.company, was: last.status, now, quote: last.quote, shared: share });
     toast(t('mail.thanks'), { detail: share ? t('mail.sentQuote') : t('mail.sentStatuses') });
     onClose();
@@ -195,7 +190,6 @@ function WrongDialog({ a, onClose }: { a: Application; onClose: () => void }) {
   );
 }
 
-/** F-43: the likely next statuses, one tap each. «Отменить» in the toast puts everything back. */
 const QUICK: Partial<Record<AppStatus, AppStatus[]>> = {
   saved: ['sent'], sent: ['viewed', 'invited', 'rejected'], viewed: ['invited', 'test_task', 'rejected'],
   test_task: ['invited', 'rejected'], invited: ['interview', 'rejected'], interview: ['offer', 'rejected'],
@@ -227,7 +221,6 @@ function QuickStatus({ a, onOther }: { a: Application; onOther: () => void }) {
   );
 }
 
-/** Notes read as a short text in the row of cards; writing happens in a dialog, so the card stays the size of its neighbours. */
 function NotesCard({ a }: { a: Application }) {
   const { t } = useT('tracker');
   const [open, setOpen] = useState(false);

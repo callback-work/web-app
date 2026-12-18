@@ -4,7 +4,6 @@ import { useT } from '@/shared/i18n';
 import { checkText, type HonestyFinding } from '../model/honesty';
 import { HonestyReport } from './HonestyReport';
 
-/** F-24: the free way in. Paste a resume and see what an interviewer will ask to back up. No account, nothing sent. */
 export function CheckPage() {
   const { t } = useT('resumes');
   const [text, setText] = useState('');

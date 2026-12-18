@@ -5,10 +5,8 @@ import type { Advice } from './navigator';
 import { PACE_PLAN, saveProfile, useProfile, type Pace } from '@/features/profile/model/store';
 
 export interface TodayState {
-  /** Task ids hidden for a given day: `{ '2026-12-04': ['fintech'] }`. */
   hidden: Record<string, string[]>;
   pausedUntil?: string;
-  /** Monday of the week whose plan the user accepted. */
   planFor?: string;
 }
 
@@ -24,7 +22,6 @@ export function unhideTask(id: string) {
   todayStore.set((s) => ({ ...s, hidden: { ...s.hidden, [dayKey()]: (s.hidden[dayKey()] ?? []).filter((x) => x !== id) } }));
 }
 export const setPause = (until?: string) => todayStore.set((s) => ({ ...s, pausedUntil: until }));
-/** The pace is the search profile's. A new pace drops the accepted plan: it was planned for another number. */
 export function setPace(pace: Pace) {
   saveProfile({ pace });
   todayStore.set((s) => ({ ...s, planFor: undefined }));
@@ -34,19 +31,12 @@ export const acceptPlan = (monday: Date) => todayStore.set((s) => ({ ...s, planF
 export const planAccepted = (s: TodayState, monday: Date) => s.planFor === dayKey(monday);
 
 export type AppTask = { id: string; kind: Exclude<NextKind, 'wait'>; app: Application };
-/** F-07: a fresh top job with its package already prepared. */
-/** `ready`: the package is made. Packages aren't made ahead any more: each is a model run the user asks for. */
 export type ApplyTask = { id: string; kind: 'apply'; vacancy: Vacancy; score: number; ready: boolean };
-/** F-19: one piece of advice on how the search goes. */
 export type AdviceTask = { id: string; kind: 'advice'; advice: Advice };
 export type Task = AppTask | ApplyTask | AdviceTask;
 
 const ORDER: Task['kind'][] = ['choose_time', 'offer', 'test', 'confirm_reject', 'prepare', 'remind', 'advice', 'apply'];
 
-/**
- * D-01, F-06: at most three moves for today, each with its draft or package ready. Answers to companies come first,
- * the free places go to fresh jobs. While paused, only interviews and deadlines stay.
- */
 export function buildTasks(apps: Application[], hidden: string[], paused: boolean, picks: { vacancy: Vacancy; score: number; ready?: boolean }[] = [], silenceDays?: number, advice: Advice[] = []): Task[] {
   const g = groupApplications(apps);
   const pool = [...g.attention, ...g.interviews, ...g.waiting];
@@ -59,10 +49,8 @@ export function buildTasks(apps: Application[], hidden: string[], paused: boolea
     .filter((x): x is AppTask => !!x)
     .filter((x) => !paused || x.kind === 'prepare' || x.kind === 'test' || x.kind === 'choose_time');
   if (!paused) {
-    // One piece of advice a day at most: more would read as pressure.
     const first = advice.find((a) => !hidden.includes(`n:${a.kind}`));
     if (first) tasks.push({ id: `n:${first.kind}`, kind: 'advice', advice: first });
-    // With too many interviews new jobs would contradict the advice.
     if (first?.kind !== 'overload') tasks.push(...picks.map((p): ApplyTask => ({ id: `v:${p.vacancy.id}`, kind: 'apply', ...p, ready: !!p.ready })));
   }
   return tasks.filter((t) => !hidden.includes(t.id)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).slice(0, 3);
@@ -91,15 +79,10 @@ export const WEEK_PLAN = PACE_PLAN;
 
 export type PlanDay = { date: Date } & ({ kind: 'apply'; count: number } | { kind: 'interview' | 'prep'; company: string } | { kind: 'review' | 'rest' });
 
-/**
- * D-03: next week, Monday to Friday. Interviews come from the tracker, the day before is for preparation,
- * the weekly number of applications is spread over the free days, Friday is the summary.
- */
 export function weekPlan(apps: Application[], pace: Pace, weekStart: Date): PlanDay[] {
   const monday = new Date(weekStart);
   monday.setDate(monday.getDate() + 7);
   const days = Array.from({ length: 5 }, (_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d; });
-  // Calendar days are compared in local time: in UTC a Monday midnight is still Sunday.
   const sameDay = (x: Date, y: Date) => x.toDateString() === y.toDateString();
   const interviewOn = (d: Date) => apps.find((a) => !a.archived && a.interview?.at && sameDay(new Date(a.interview.at), d));
   const plan: PlanDay[] = days.map((date, i) => {

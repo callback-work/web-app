@@ -12,7 +12,6 @@ import { resetAdviceTally, resting, useAdviceTally, weight } from '../model/weig
 const ICON = { unseen: 'eye', noInvite: 'mail', afterInterview: 'chat', gap: 'flag' } as const;
 const TO = { adaptAll: '/vacancies', topFit: '/vacancies', prepEach: '/tracker', closeGap: '/memory' } as const;
 
-/** F-55: where the funnel breaks, with the numbers, and one experiment for each finding. */
 export function DiagnosisCard({ apps, vacancies }: { apps: Application[]; vacancies: Vacancy[] }) {
   const { t } = useT('today');
   const debriefs = useDebriefs();
@@ -35,7 +34,6 @@ export function DiagnosisCard({ apps, vacancies }: { apps: Application[]; vacanc
 
 const pct = (r: Rate, f: ReturnType<typeof useFormat>, of: string) => (r.of ? `${f.percent(r.n / r.of)} · ${of}` : '—');
 
-/** F-55: the experiment of the week: what was changed, whether it was done, and whether it moved the number. */
 export function ExperimentCard({ apps, vacancies }: { apps: Application[]; vacancies: Vacancy[] }) {
   const { t } = useT('today');
   const f = useFormat();
@@ -78,7 +76,6 @@ export function ExperimentCard({ apps, vacancies }: { apps: Application[]; vacan
   );
 }
 
-/** F-55: the navigator says how it adapted, and the user can undo it. Hidden adaptation would feel like being ignored. */
 export function TuningNote() {
   const { t } = useT('today');
   const kinds = useAdviceTally();

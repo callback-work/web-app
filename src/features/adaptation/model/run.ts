@@ -6,10 +6,6 @@ import type { Resume, Vacancy } from '@/shared/model/types';
 import { generatePackage, type GenProgress } from './generate';
 import { getSession, saveSession } from './store';
 
-/**
- * A-03: the generation runs here, not in the screen: the user may leave for another section and is told when
- * the package is ready. One run per job at a time; the state is in memory, a reload starts over.
- */
 export interface Run extends GenProgress { error?: string }
 
 const runs = createStore<Record<string, Run>>({});
@@ -30,7 +26,6 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
   const s = getSession(v.id, r.id);
   generatePackage(v, r, s, { via, signal: stop.signal, onProgress: (p) => set(v.id, p) })
     .then((made) => {
-      // Answers can't change while it runs, but take the session as it is now, not as it was.
       saveSession({ ...getSession(v.id, r.id), ...made, generatedAt: new Date().toISOString(), ahead: false });
       set(v.id, null);
       const here = location.hash.startsWith(`#/adapt/${v.id}/generate`);

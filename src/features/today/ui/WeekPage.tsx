@@ -9,7 +9,6 @@ import type { Pace } from '@/features/profile/model/store';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { DiagnosisCard, ExperimentCard, TuningNote } from './NavigatorCards';
 
-/** D-03: what the week gave and the plan for the next one. */
 export function WeekPage() {
   const { t } = useT('today');
   const f = useFormat();
@@ -17,7 +16,6 @@ export function WeekPage() {
   const apps = (useApplications().data ?? []).filter((a) => a.status !== 'saved');
   const vacancies = useVacancies().data ?? [];
   const pace = usePace();
-  // F-14: the deadline from the search profile frames the summary.
   const until = useProfile((p) => p.until);
   const s = weekStats(apps);
   const plan = WEEK_PLAN[pace];

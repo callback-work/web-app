@@ -5,14 +5,13 @@ import { useT } from '@/shared/i18n';
 import { ApiError } from '@/shared/api/client';
 import { useAddVacancy } from '../model/useVacancies';
 
-/** V-02: a link or the text of a job. Errors say what to do instead. */
 export function AddVacancyDialog({ open, onClose, initial }: { open: boolean; onClose: () => void; initial?: string }) {
   const { t } = useT('vacancies');
   const navigate = useNavigate();
   const add = useAddVacancy();
   const [value, setValue] = useState(initial ?? '');
   const [pasteFailed, setPasteFailed] = useState(false);
-  useEffect(() => { if (open) { setValue(initial ?? ''); add.reset(); setPasteFailed(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setValue(initial ?? ''); add.reset(); setPasteFailed(false); } }, [open]);
 
   const err = add.error instanceof ApiError ? add.error.message : add.error ? 'generic' : null;
   const dupId = (add.error as { id?: string } | null)?.id;

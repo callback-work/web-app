@@ -12,13 +12,8 @@ import { copyText } from '@/features/events';
 import { useResume } from '../model/useResumes';
 import { COUNTRIES, DOC, editLine, FORMAT, LEVELS, pagesOf, period, setRelocate, translate, translit, useRelocate, type Country, type Lang, type Level, type Line, type Status } from '../model/relocate';
 
-/** The user's time zone as foreign recruiters write it: «UTC+3». */
 const utc = () => { const m = -new Date().getTimezoneOffset(); return `UTC${m >= 0 ? '+' : '−'}${Math.floor(Math.abs(m) / 60)}${m % 60 ? `:${String(Math.abs(m) % 60).padStart(2, '0')}` : ''}`; };
 
-/**
- * F-33: the resume for relocation. The same facts in English or German, laid out for the target country,
- * every line editable, and a check against what recruiters there look at first.
- */
 export function RelocatePage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const { t } = useT('resumes');
@@ -56,7 +51,6 @@ function Body({ r }: { r: Resume }) {
     { kind: 'section', text: d.experience },
     ...r.experience.flatMap((x, i): SheetBlock[] => {
       const role = tr(`exp${i}.role`), company = tr(`exp${i}.company`);
-      // A job without a role and a company is an empty draft in the editor, not a line of the resume.
       if (!x.role.trim() && !x.company.trim()) return [];
       return [
         { kind: 'job', text: role?.text ?? x.role, right: period(x.from, x.to, s.country, lang), ...td(role?.todo) },
@@ -99,7 +93,6 @@ function Body({ r }: { r: Resume }) {
           <Card title={t('relocate.preview', { country: t(`relocate.country.${s.country}`) })} gap={16}
             aside={<span data-text-style="body-sm" className="muted">{t('relocate.paper', { paper: fmt.paper, count: pages })}</span>}>
             {todo > 0 && <StatusLine tone="warning">{t('relocate.todoLine', { count: todo })}</StatusLine>}
-            {/* A sheet of the country's paper, white in both themes: this is how the recruiter sees the file. */}
             <ResumeSheet blocks={blocks} paper={fmt.paper === 'Letter' ? 'letter' : 'a4'} lang={lang} />
             <div className="row-wrap">
               <Button size="md" icon="download" onClick={() => downloadBlob(buildDocx(toDocBlocks(blocks)), `${file}.docx`)}>{t('relocate.docx')}</Button>

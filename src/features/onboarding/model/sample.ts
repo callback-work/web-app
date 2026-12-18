@@ -2,10 +2,6 @@ import type { Application, Resume, Vacancy } from '@/shared/model/types';
 import { at } from '@/shared/lib/intl';
 import type { OutEntry } from '@/features/privacy/model/outbox';
 
-/**
- * O-03: the example shown before the user has data of their own. Seed dates are relative to today, so it always looks current.
- * Loaded only when the example is opened, so it stays out of the main bundle.
- */
 const ago = (days: number, h = 12, m = 0) => at(-days, h, m);
 
 export function seedApplications(): Application[] {
@@ -61,7 +57,6 @@ export function seedApplications(): Application[] {
     a({ id: 'agro', company: 'Агро Цифра', title: 'Junior BI-аналитик', status: 'sent', source: 'site', history: [{ status: 'sent', at: ago(3), source: 'manual' }], next: { kind: 'wait' } }),
     a({ id: 'north', company: 'Северный код', title: 'Junior QA-инженер', status: 'sent', history: [{ status: 'sent', at: ago(6), source: 'manual' }], next: { kind: 'wait' } }),
     a({ id: 'tasks', company: 'Мир задач', title: 'Junior аналитик', status: 'sent', source: 'telegram', history: [{ status: 'sent', at: ago(1), source: 'manual' }], next: { kind: 'wait' } }),
-    // archive
     a({ id: 'vostok-old', company: 'Медиагруппа Восход', title: 'Junior Frontend', status: 'rejected', archived: true, archiveNote: '«Пока мы не готовы двигаться дальше по этой позиции»', history: [{ status: 'sent', at: ago(20), source: 'manual' }, { status: 'rejected', at: ago(1), source: 'mail' }] }),
     a({ id: 'lab', company: 'Лаборатория Т', title: 'Стажёр-аналитик', status: 'offer', archived: true, archiveNote: 'Вы отказались: выбрали другую стажировку', history: [{ status: 'sent', at: ago(30), source: 'manual' }, { status: 'offer', at: ago(7), source: 'mail' }] }),
     a({ id: 'city', company: 'Город Сервис', title: 'Junior Product Analyst', status: 'rejected', archived: true, archiveNote: 'Без объяснения причин', history: [{ status: 'sent', at: ago(25), source: 'manual' }, { status: 'rejected', at: ago(12), source: 'mail' }] }),
@@ -134,7 +129,6 @@ export function seedResumes(): Resume[] {
 const DAY = 86_400_000;
 const msAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 
-// What a fresh demo browser has already sent: a day of normal use.
 const OUTBOX: OutEntry[] = [
   { id: 's1', at: msAgo(2 * 3600_000), kind: 'adapt', to: { name: 'Anthropic', model: 'Claude Haiku 5.5', via: 'callback' }, removed: ['name', 'email', 'phone'], vars: { company: 'Альфа Лаб' },
     sent: 'Резюме: Аналитик данных. Опыт: Сбор и визуализация метрик продукта в Power BI… Навыки: SQL, Python, Power BI. Вакансия Альфа Лаб: Junior Data Analyst…' },
@@ -145,7 +139,6 @@ const OUTBOX: OutEntry[] = [
 ];
 
 
-/** The rest of the example: a search profile, a connected mailbox and a day of sent requests. */
 export function seedStored(): [string, unknown][] {
   return [
     ['profile', { roles: ['Аналитик данных', 'Продуктовый аналитик'], level: 'junior', cities: 'Москва', salary: 80000, format: 'hybrid', pace: 'normal', stop: '', employers: ['Ритейл Медиа'], hideEmployers: true }],

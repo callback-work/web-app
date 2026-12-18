@@ -14,12 +14,6 @@ import { notifyPrefs } from '@/features/notifications/model/prefs';
 import type { Vacancy } from '@/shared/model/types';
 import { markPresent, type ExtFeature } from './presence';
 
-/**
- * F-42: the extension's way in. Callback has no server: the extension's content script on this page passes
- * the jobs sent from other sites, and gets back what the popup needs, the main resume (for the quick score)
- * and the links of the jobs saved (for «already in Callback»). Same protocol as extension/lib/bridge.ts.
- * Only this page talks to it: messages from frames or other origins are ignored.
- */
 const PROTOCOL = 1;
 const FROM_APP = 'callback-app';
 const FROM_EXT = 'callback-ext';
@@ -32,8 +26,6 @@ type FromExt =
 
 const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
-/** The example tells it nothing real: the extension keeps scoring against the user's own resume. */
-/** The package's cover letter, for the extension to put into the board's response form. Only a package made. */
 function letterOf(v: Vacancy): string | undefined {
   const s = adaptationStore.get().sessions[v.id];
   const r = db.resumes.find((x) => x.id === s?.resumeId);
@@ -57,7 +49,6 @@ function sendState(ask = false) {
   });
 }
 
-/** F-06: the board's statuses into the tracker. Never into the example: they're the user's own responses. */
 function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: boolean) {
   if (currentSpace() === 'sample' || !Array.isArray(items)) return;
   trackerApi.fromBoard({ items, add }).then(({ changed, added }) => {
@@ -65,14 +56,9 @@ function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: b
     void qc.invalidateQueries();
     if (changed + added > 0) toast(i18next.t('extension:statuses', { changed, added }), { action: { label: i18next.t('extension:openTracker'), onClick: () => { location.hash = '#/tracker'; } } });
   }).catch(() => {
-    // The statuses stay in the extension and come again with the next Callback tab.
   });
 }
 
-/**
- * R-02: the user's resume from a board opens in «add a resume» with its text, to be checked and parsed there:
- * the model and the consent to it work as for a pasted text. In the example it waits in the extension.
- */
 let resumeShown: string | null = null;
 function takeResume(qid: string, r: Incoming) {
   if (currentSpace() === 'sample') {
@@ -97,18 +83,15 @@ export function startBridge(qc: QueryClient) {
     if (m.type === 'statuses') return takeStatuses(qc, m.qid, m.items, m.add);
     if (m.type === 'resume') return takeResume(m.qid, m.resume);
     if (m.type !== 'vacancy') return;
-    // A job sent into the example would vanish with it: it waits in the extension for the user's own data.
     if (currentSpace() === 'sample') return post({ type: 'refuse', qid: m.qid, reason: 'demo' });
     vacanciesApi.capture(m.vacancy).then(({ v, existed }) => {
       post({ type: 'ack', qid: m.qid, id: v.id, score: v.score, existed });
       void qc.invalidateQueries();
       if (!existed) toast(i18next.t('extension:got', { title: v.title }), { action: { label: i18next.t('extension:open'), onClick: () => { location.hash = `#/vacancies/${v.id}`; } } });
     }).catch((err: unknown) => {
-      // Offline in the dev demo panel or another failure: the job stays in the extension and comes again later.
       if (err instanceof ApiError && err.code === 'invalid') post({ type: 'refuse', qid: m.qid, reason: 'invalid' });
     });
   });
-  // The resume or the jobs changed, here or in another tab: the extension hears it at once, not on its next hello.
   let timer: ReturnType<typeof setTimeout> | undefined;
   qc.getQueryCache().subscribe((ev) => {
     const key = ev.query.queryKey[0];
@@ -116,13 +99,11 @@ export function startBridge(qc: QueryClient) {
     clearTimeout(timer);
     timer = setTimeout(() => sendState(), 300);
   });
-  // A package made or edited: its letter is ready for the response form. Settings changed: other reminders.
   for (const store of [adaptationStore, notifyPrefs]) {
     store.subscribe(() => {
       clearTimeout(timer);
       timer = setTimeout(() => sendState(), 300);
     });
   }
-  // «Who's there?»: an extension that loaded before this page missed nothing, it answers with its hello.
   sendState(true);
 }

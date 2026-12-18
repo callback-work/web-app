@@ -10,17 +10,13 @@ import { saveDebrief } from '../model/debrief';
 import { DebriefFields, type DebriefDraft } from './DebriefFields';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 
-/** A letter to the company that the user sends from their own mail. Callback fills the draft from the application, the user checks it. */
 export function LetterDialog({ app, open, onClose, title, meta, draft, children, onSend }: {
   app: Application; open: boolean; onClose: () => void; title: string; meta?: string; draft: string; children?: ReactNode;
-  /** What the letter means for the application, done when the user opens it in mail. */
   onSend?: () => void;
 }) {
   const { t } = useT('events');
-  // The contact is free text («Анна, HR · anna@company.ru»): only the address goes into «Кому». No address, no guess.
   const [to, setTo] = useState(app.contact?.match(/[^\s<>,;·]+@[^\s<>,;·]+/)?.[0] ?? '');
   const [body, setBody] = useState(draft);
-  // A new draft (another time picked) replaces the text only while the user hasn't edited it.
   const [shown, setShown] = useState(draft);
   if (draft !== shown) { setShown(draft); if (body === shown) setBody(draft); }
   return (
@@ -37,7 +33,6 @@ export function LetterDialog({ app, open, onClose, title, meta, draft, children,
   );
 }
 
-/** E-01: a polite follow-up after a long silence. */
 export function SilenceDialog({ app, open, onClose }: { app: Application; open: boolean; onClose: () => void }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -55,7 +50,6 @@ export function SilenceDialog({ app, open, onClose }: { app: Application; open: 
   );
 }
 
-/** F-06: the company offered times. Pick one, and the reply is ready; opening it in mail saves the time. */
 export function ChooseTimeDialog({ app, open, onClose, initial }: { app: Application; open: boolean; onClose: () => void; initial?: string }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -75,7 +69,6 @@ export function ChooseTimeDialog({ app, open, onClose, initial }: { app: Applica
   );
 }
 
-/** F-06: the test task goes back with a letter. Opening it in mail marks the task as submitted. */
 export function TestSubmitDialog({ app, open, onClose }: { app: Application; open: boolean; onClose: () => void }) {
   const { t } = useT('events');
   const update = useUpdateApplication();
@@ -85,7 +78,6 @@ export function TestSubmitDialog({ app, open, onClose }: { app: Application; ope
   );
 }
 
-/** E-04: the user marks an invitation by hand: date is required, the rest is optional. */
 export function InvitedDialog({ app, open, onClose }: { app: Application; open: boolean; onClose: () => void }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -119,7 +111,6 @@ export function InvitedDialog({ app, open, onClose }: { app: Application; open: 
   );
 }
 
-/** E-04 after: «Как прошло?» the day after an interview. */
 export function HowItWentDialog({ app, open, onClose }: { app: Application; open: boolean; onClose: () => void }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -133,7 +124,6 @@ export function HowItWentDialog({ app, open, onClose }: { app: Application; open
         <Button size="md" disabled={!d.how} loading={update.isPending} onClick={() => {
           const how = d.how!;
           const line = `${app.interview?.at ? `${f.day(app.interview.at)} · ` : ''}${t(`after.${how}`)}${d.asked.length ? `: ${d.asked.join(', ')}` : ''}`;
-          // F-18: the same answer starts the debrief in career memory; the full one is a tap away.
           saveDebrief({ appId: app.id, company: app.company, at: app.interview?.at, how, asked: d.asked.join('\n') });
           update.mutate({ id: app.id, patch: { notes: [app.notes, line].filter(Boolean).join('\n'), next: { kind: 'wait' } } }, { onSuccess: () => {
             toast(t('after.saved'), { action: { label: t('after.full'), onClick: () => void navigate({ to: `/prep/${app.id}`, search: { tab: 'after' } as never }) } });

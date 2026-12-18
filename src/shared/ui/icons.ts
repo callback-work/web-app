@@ -1,4 +1,3 @@
-// Icons from @vega-ui/icons (Lucide), by the names the app uses. The logo mark is RotateCw.
 import {
   ArrowRightIcon, BellIcon, BookOpenIcon, BriefcaseIcon, CalendarIcon, ChartNoAxesColumnIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon,
   ChevronRightIcon, CircleAlertIcon, CircleCheckIcon, CircleQuestionMarkIcon, ClockIcon, CopyIcon, CpuIcon, CreditCardIcon,

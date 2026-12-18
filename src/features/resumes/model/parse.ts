@@ -2,10 +2,6 @@ import type { Degree, Education, Resume, ResumeExperience, ResumeProject } from 
 import { ask } from '@/features/models/model/llm';
 import { educationLine } from './education';
 
-/**
- * R-02: a resume from a file, a text or a story. Contacts are taken out here, in the browser, and never reach the model:
- * it gets the text without the name, email, phone and links, and puts the rest into Callback's structure.
- */
 export interface Contacts { name?: string; email?: string; phone?: string; links: { label: string; url: string }[] }
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
@@ -17,7 +13,6 @@ const NAME = /^[А-ЯЁA-Z][а-яёa-z'-]+(?:\s+[А-ЯЁA-Z][а-яёa-z'-]+){1,2
 const LABELS: [RegExp, string][] = [[/linkedin/i, 'LinkedIn'], [/github/i, 'GitHub'], [/t\.me/i, 'Telegram'], [/vk\.com/i, 'VK'], [/hh\.ru/i, 'hh.ru'], [/behance/i, 'Behance'], [/dribbble/i, 'Dribbble']];
 const labelOf = (url: string) => LABELS.find(([re]) => re.test(url))?.[1] ?? url.replace(/^(https?:\/\/)?(www\.)?/, '').split('/')[0];
 
-/** The name is the first short line that looks like one, before any heading. */
 export function pullContacts(text: string): { contacts: Contacts; rest: string } {
   const lines = text.split('\n');
   const head = lines.slice(0, 6).map((l) => l.trim());
@@ -73,7 +68,6 @@ const SCHEMA = {
     extra: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, text: { type: 'string' } }, required: ['label', 'text'] }, description: 'Языки, награды, волонтёрство, интересы' },
     doubts: { type: 'array', items: { type: 'string' }, description: 'Что прочитано неуверенно: даты, должности, неясные места' },
   },
-  // The order the model writes in: top of the resume first, so progress can be told from what has appeared.
   required: ['role', 'city', 'summary', 'experience', 'projects', 'educations', 'skills', 'extra', 'doubts'],
 };
 
@@ -82,13 +76,8 @@ const RULES = `Не добавляй ничего, чего нет в текст
 Даты всегда переводи в ГГГГ-ММ, даже неточные: «лето 2025» — from 2025-06, to 2025-08; «2024» — from 2024-01, to 2024-12; «с 2023 по наст. время» — from 2023-01, to пусто. Каждую такую догадку запиши в doubts: «Лето 2025 прочитали как июнь–август 2025». Пустое to значит «работает сейчас», ставь его только тогда.
 Контакты в тексте заменены на [почта], [телефон], [ссылка], имя — на [имя]; не переноси их никуда.
 Пиши на языке текста.`;
-/**
- * Relative dates are put into years before the model reads the text: a small model doesn't do that arithmetic,
- * whatever it is told. Each replacement is a doubt the user sees on the review page.
- */
 export function absoluteDates(text: string, now = new Date()): { text: string; doubts: string[] } {
   const y = now.getFullYear();
-  // The last summer that has begun: in December it's this year's, in May the year before.
   const summer = now.getMonth() >= 5 ? y : y - 1;
   const rules: [RegExp, string][] = [
     [/(?:прошлым|этим|последним)\s+летом/gi, `летом ${summer}`],
@@ -125,7 +114,6 @@ const list = <T,>(a: unknown): T[] => (Array.isArray(a) ? a : []);
 const day = (s: string) => (/^\d{4}-\d{2}$/.test(s) ? `${s}-01` : /^\d{4}$/.test(s) ? `${s}-01-01` : /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '');
 const DEGREES: Degree[] = ['school', 'college', 'bachelor', 'specialist', 'master', 'phd', 'course'];
 
-/** Where the parse is: the file and contacts are local and quick, the rest is told by which part of the answer has appeared. */
 export interface ParseProgress { step: 'read' | 'contacts' | 'experience' | 'more' | 'skills'; jobs: number }
 const STAGES: [string, ParseProgress['step']][] = [['"experience"', 'experience'], ['"projects"', 'more'], ['"educations"', 'more'], ['"skills"', 'skills'], ['"extra"', 'skills'], ['"doubts"', 'skills']];
 export function progressOf(soFar: string): ParseProgress {

@@ -6,14 +6,12 @@ import type { Application } from '@/shared/model/types';
 import { copyText, downloadIcs } from '../model/calendar';
 
 const SERVICES: [RegExp, string][] = [[/telemost\.yandex/, 'Яндекс Телемост'], [/meet\.google/, 'Google Meet'], [/zoom\.us/, 'Zoom'], [/teams\.microsoft|teams\.live/, 'Microsoft Teams'], [/ktalk\.ru/, 'Толк'], [/sber-?jazz|salutejazz/, 'Jazz']];
-/** The service people say aloud, not the host: «Яндекс Телемост», not telemost.yandex.ru. */
 const service = (url: string) => {
   let h = url;
-  try { h = new URL(url).hostname.replace(/^www\./, ''); } catch { /* not a URL: show as is */ }
+  try { h = new URL(url).hostname.replace(/^www\./, ''); } catch {}
   return SERVICES.find(([re]) => re.test(h))?.[1] ?? h;
 };
 
-/** E-02: the interview banner. Amber while the company waits for your choice of time, blue once the meeting is set. */
 export function InterviewBanner({ app, onReply }: { app: Application; onReply?: () => void }) {
   const { t } = useT('events');
   const f = useFormat();
@@ -41,7 +39,6 @@ export function InterviewBanner({ app, onReply }: { app: Application; onReply?: 
           <Button size="md" to={`/tracker/${app.id}`} onClick={onReply}>{t('banner.reply')}</Button>
         ) : (
           <>
-            {/* One of the two: before the day the calendar, on the day joining. */}
             {today && iv?.link
               ? <Button size="md" icon="link" href={iv.link}>{t('banner.join')}</Button>
               : <Button size="md" icon="calendar" onClick={addToCalendar}>{t('banner.addCalendar')}</Button>}

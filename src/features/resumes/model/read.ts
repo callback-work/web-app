@@ -1,7 +1,3 @@
-/**
- * R-02: the text of a resume file, read in the browser. Nothing is uploaded: PDF goes through pdf.js,
- * DOCX is a zip the browser can unpack itself, TXT is text. A PDF without a text layer is a scan.
- */
 export class ReadError extends Error {
   constructor(public code: 'scan' | 'format' | 'tooBig' | 'broken') {
     super(code);
@@ -25,7 +21,6 @@ export async function readResumeFile(f: File): Promise<string> {
     throw new ReadError('broken');
   }
   const clean = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  // A PDF of pictures gives a few stray characters at most.
   if (clean.replace(/\s/g, '').length < 40) throw new ReadError(ext === 'pdf' ? 'scan' : 'broken');
   return clean;
 }
@@ -44,7 +39,6 @@ async function readPdf(f: File): Promise<string> {
   return pages.join('\n\n');
 }
 
-/** The few bytes of the zip format a DOCX needs: find word/document.xml in the central directory and inflate it. */
 async function readDocx(f: File): Promise<string> {
   const buf = new Uint8Array(await f.arrayBuffer());
   const view = new DataView(buf.buffer);
@@ -73,7 +67,6 @@ async function readDocx(f: File): Promise<string> {
   throw new ReadError('broken');
 }
 
-/** Paragraphs as lines, list items with a bullet, tabs and breaks kept: the model reads structure from them. */
 function docxText(xml: string): string {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';

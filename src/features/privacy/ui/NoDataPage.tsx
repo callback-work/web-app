@@ -3,7 +3,6 @@ import { BareFrame, Button, Icon } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { BackupDialog } from './BackupDialog';
 
-/** S-06: an empty browser is a screen, not an alert. The way back is a backup file. */
 export function NoDataPage() {
   const { t } = useT('privacy');
   const [restore, setRestore] = useState(false);

@@ -14,7 +14,6 @@ export function resolveTheme(c: ThemeChoice = choice): ThemeName {
   return c;
 }
 
-/** Writes the theme onto <html>. Styles switch on the .light/.dark class (theme.css); data-theme is kept for the host page. */
 function apply() {
   const root = document.documentElement;
   const name = resolveTheme();
@@ -37,17 +36,14 @@ export function setTheme(next: ThemeChoice) {
 }
 
 let started = false;
-/** Called once before the first render, so the page never flashes the wrong theme. */
 export function initTheme() {
   if (started) return;
   started = true;
   apply();
   media?.addEventListener('change', () => choice === 'system' && emit());
-  // The host page may set its own theme on <html>. The person's choice wins.
   new MutationObserver(() => {
     if (document.documentElement.dataset.theme !== resolveTheme()) apply();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  // Another tab changed the setting.
   window.addEventListener('storage', (e) => {
     if (e.key === `callback:${KEY}`) {
       choice = readStored<ThemeChoice>(KEY, 'light');

@@ -8,11 +8,6 @@ import { Button, CloseButton, Hint, Icon, Spinner } from './primitives';
 import { usePhone } from '@/shared/lib/media';
 import type { IconName } from './icons';
 
-/**
- * VegaUI puts `data-modal-open` on <html> (overflow: hidden) when a dialog opens and takes it off on the dialog's
- * `close` event. A dialog unmounted while open never fires that event, so the page stayed without scrolling.
- * When this window closes or unmounts, the flag goes if no other modal is open.
- */
 export function useReleaseScroll(open: boolean) {
   useEffect(() => {
     if (!open) return;
@@ -22,13 +17,8 @@ export function useReleaseScroll(open: boolean) {
   }, [open]);
 }
 
-/**
- * Modal window. Desktop: centred dialog. Phone: bottom sheet with a handle.
- * Both are native <dialog>: focus is trapped and returns to the trigger, Escape closes.
- */
 export function Modal({ open, onClose, title, children, footer, width = 560, sub, alert }: {
   open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; footer?: ReactNode; width?: number; sub?: ReactNode;
-  /** Destructive confirmation (X-04): role alertdialog, closed only by a button. */
   alert?: boolean;
 }) {
   const phone = usePhone();
@@ -71,7 +61,6 @@ export function Modal({ open, onClose, title, children, footer, width = 560, sub
   );
 }
 
-/** Small panel anchored to a trigger (D-02 «Почему?», T-03 status). */
 export function PopoverPanel({ trigger, children, label, placement = 'bottom-end', open, onOpenChange }: {
   trigger: ReactNode; children: ReactNode; label: string; placement?: string; open?: boolean; onOpenChange?: (o: boolean) => void;
 }) {
@@ -85,7 +74,6 @@ export function PopoverPanel({ trigger, children, label, placement = 'bottom-end
 
 export interface MenuAction { label: string; onSelect: () => void; danger?: boolean; icon?: IconName }
 
-/** Row menus are a quiet sm square. Next to a page action it takes the action's size and kind: `size="md" kind="ghost"`. */
 export function DotsMenu({ label, items, size = 'sm', kind = 'transparent' }: { label: string; items: MenuAction[]; size?: 'sm' | 'md'; kind?: 'transparent' | 'ghost' }) {
   return (
     <Menu placement="bottom-end" size="sm">
@@ -105,32 +93,21 @@ export function DotsMenu({ label, items, size = 'sm', kind = 'transparent' }: { 
   );
 }
 
-/* ---------- toasts ---------- */
-
 export interface ToastContent {
   text: string;
-  /** loading: work that goes on in the background. The code closes it with `toastQueue.close(key)` and adds the result. */
   tone?: 'neutral' | 'success' | 'error' | 'loading';
-  /** Second line. It may be live, like a counter: it is hidden from the screen reader, so the region announces only the title. */
   detail?: ReactNode;
   action?: { label: string; onClick: () => void };
-  /** What the toast is about, when a glyph says it faster than the words: copied, downloaded, in the calendar. The tone keeps its colour. */
   icon?: IconName;
-  /** A badge after the title, as in the lists: the new status of an application. */
   badge?: ReactNode;
 }
 export const toastQueue = createToastQueue<ToastContent>();
 
-/**
- * Two kinds of toast: plain text, or a title with text under it. Copy of two sentences with a short first one
- * («Пауза снята. Дела вернутся завтра утром.») becomes a title and its text; anything else stays one line.
- */
 function split(text: string): { text: string; detail?: string } {
   const m = /^(.{3,48}?)[.!]\s+(\S.*)$/s.exec(text);
   return m ? { text: m[1], detail: m[2] } : { text };
 }
 
-/** An error and a progress toast stay until they are closed, a toast with an action (Undo) gets more time to reach it, the rest close after 5 s. */
 export function toast(text: string, opts: Omit<ToastContent, 'text'> & { timeout?: number } = {}) {
   const { timeout = opts.tone === 'error' || opts.tone === 'loading' ? undefined : opts.action ? 8000 : 5000, ...rest } = opts;
   return toastQueue.add({ ...(rest.detail ? { text } : split(text)), ...rest }, { timeout });
@@ -138,13 +115,11 @@ export function toast(text: string, opts: Omit<ToastContent, 'text'> & { timeout
 
 const TOAST_ICON = { success: 'checkCircle', error: 'alertCircle' } as const;
 
-/** VegaUI Toast as in its reference template: the surface, size and motion are the toast's own. Success and error carry an icon in their color, a progress toast a Spinner. The region announces it. */
 function ToastView() {
   const { content } = useToastContext<ToastContent>();
   const textId = useId();
   const detailId = useId();
   const tone = content.tone ?? 'neutral';
-  // With a second line the action goes under the text and the close to the top corner, as in the VegaUI template.
   const action = content.action && <ToastClose asChild><Button kind="ghost" className="cb-toast-action" onClick={content.action.onClick}>{content.action.label}</Button></ToastClose>;
   return (
     <Toast className="cb-toast" aria-labelledby={textId} aria-describedby={typeof content.detail === 'string' ? detailId : undefined} data-tone={tone} data-detail={content.detail ? '' : undefined}>
@@ -158,7 +133,6 @@ function ToastView() {
           <span id={textId} data-text-style={content.detail ? 'label' : 'body'} className="truncate">{content.text}</span>
           {content.badge}
         </span>
-        {/* A live detail (a counter) is hidden from the reader, so the region doesn't repeat it on every tick. Text is read. */}
         {content.detail && <span id={detailId} data-text-style="body-sm" className="muted" aria-hidden={typeof content.detail === 'string' ? undefined : true}>{content.detail}</span>}
         {content.detail && action}
       </span>

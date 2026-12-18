@@ -55,7 +55,6 @@ export function TextAreaField({ label, hint, error, id, rows = 4, value, onChang
   );
 }
 
-/** `count` is shown apart from the label in a segmented control, so the number reads as a number. */
 export interface Option<V extends string = string> { value: V; label: string; count?: number }
 
 export function SelectField<V extends string>({ label, options, value, onChange, hint, ariaLabel, size = 'md' }: {
@@ -79,15 +78,8 @@ export function SelectField<V extends string>({ label, options, value, onChange,
   );
 }
 
-/**
- * VegaUI Combobox: free text with suggestions. The text is the value, so anything can be typed;
- * the list only saves typing and keeps names the same everywhere («Санкт-Петербург», not «спб»).
- * `multi` is for comma-separated values: suggestions are for the part after the last comma, and a pick replaces only that part.
- * `onPick` is for adding to a list (skills): a pick goes there and the text stays as the caller sets it.
- */
 export function ComboField({ label, hint, error, value, onChange, options, multi, onPick, limit = 8, id, triggerLabel, ...input }: FieldBase & {
   value: string; onChange: (v: string) => void; options: readonly string[]; multi?: boolean; onPick?: (v: string) => void; limit?: number; id?: string;
-  /** The accessible name of the button that opens the list. */
   triggerLabel?: string;
 } & Pick<InputHTMLAttributes<HTMLInputElement>, 'placeholder' | 'autoFocus' | 'autoComplete' | 'aria-label' | 'onBlur' | 'onKeyDown' | 'name' | 'type'>) {
   const auto = useId();
@@ -100,10 +92,8 @@ export function ComboField({ label, hint, error, value, onChange, options, multi
   const taken = new Set(parts.slice(0, -1).map((x) => x.trim().toLowerCase()));
   const shown = [...new Set(options)]
     .filter((o) => { const l = o.toLowerCase(); return l !== query && !taken.has(l) && (!query || l.includes(query)); })
-    // Names that start with the typed text first: «мо» finds Москва before Смоленск.
     .sort((a, b) => Number(b.toLowerCase().startsWith(query)) - Number(a.toLowerCase().startsWith(query)))
     .slice(0, limit);
-  // With several values, or a pick that goes to a list, the library's write of the label is cancelled and handled here.
   const own = multi || !!onPick;
   useEffect(() => {
     const el = ref.current;
@@ -156,10 +146,6 @@ export function SwitchRow({ label, description, checked, onChange, disabled, lef
   );
 }
 
-/**
- * One answer out of a few, as big tiles with an icon (VegaUI ToggleGroup). For a question asked in a moment, like «Как прошло?»:
- * one tap, no reading of radio rows.
- */
 export function ChoiceTiles<V extends string>({ label, value, onChange, items }: { label: string; value?: V; onChange: (v: V) => void; items: { value: V; title: string; icon: IconName }[] }) {
   return (
     <ToggleGroup aria-label={label} value={value ?? null} onChangeValue={(v: string | null) => v && onChange(v as V)} className="cb-tiles">
@@ -173,7 +159,6 @@ export function ChoiceTiles<V extends string>({ label, value, onChange, items }:
   );
 }
 
-/** Several answers as chips that turn on and off (VegaUI ToggleGroup, multiple). The order of `options` stays, not the order of taps. */
 export function Chips({ label, options, value, onChange }: { label: string; options: string[]; value: string[]; onChange: (v: string[]) => void }) {
   return (
     <ToggleGroup multiple aria-label={label} value={value} size="sm" onChangeValue={(v: string[]) => onChange(options.filter((o) => v.includes(o)))} className="cb-chips">
@@ -182,10 +167,6 @@ export function Chips({ label, options, value, onChange }: { label: string; opti
   );
 }
 
-/**
- * VegaUI SegmentedControl. As wide as its options when it switches a view or filters a list;
- * `stretch` when it is a field of a form, a dialog or a narrow card, lined up with the inputs around it.
- */
 export function Segmented<V extends string>({ items, value, onChange, label, size = 'sm', name, stretch }: {
   items: Option<V>[]; value: V; onChange: (v: V) => void; label: string; size?: ControlSize; name?: string; stretch?: boolean;
 }) {
@@ -204,11 +185,6 @@ export function Segmented<V extends string>({ items, value, onChange, label, siz
   );
 }
 
-/**
- * Sections of one page or dialog (VegaUI Tabs). TabList and the TabPanels go anywhere inside, other elements may sit between them.
- * The root does not take part in the layout, so the list and the panels line up in the parent's stack.
- * A hidden panel stays mounted (hidden="until-found"), so find in page reaches it.
- */
 export function Tabs<V extends string>({ value, onChange, children }: { value: V; onChange: (v: V) => void; children: ReactNode }) {
   return <VTabs value={value} onChangeValue={(v) => onChange(v as V)} size="sm" className="cb-tabs">{children}</VTabs>;
 }
@@ -225,10 +201,6 @@ export function TabPanel({ value, children, className }: { value: string; childr
   return <TabsPanel value={value} className={className}>{children}</TabsPanel>;
 }
 
-/**
- * A dashed area for one file (VegaUI FileField with FileFieldTarget): drop it, paste it, or choose it with the button.
- * A file that `accept` does not match goes to `onReject` and never reaches `onFile`.
- */
 export function FileDrop({ accept, title, hint, pickLabel, loading, onFile, onReject, inputRef }: {
   accept: string; title: ReactNode; hint?: ReactNode; pickLabel: ReactNode; loading?: boolean;
   onFile: (f: File) => void; onReject?: () => void; inputRef?: Ref<HTMLInputElement>;
@@ -249,8 +221,6 @@ export function FileDrop({ accept, title, hint, pickLabel, loading, onFile, onRe
   );
 }
 
-/** Short values the user edits in place (VegaUI TokenGroup): a cross on each, or Delete and Backspace on the focused token. */
-/** `size="sm"` where the same values are shown as small badges outside editing, so the size doesn't jump. */
 export function TagEditor({ label, values, onRemove, removeLabel, size = 'md' }: { label: string; values: string[]; onRemove: (v: string) => void; removeLabel: (v: string) => string; size?: 'sm' | 'md' }) {
   return (
     <TokenGroup size={size} aria-label={label} className="cb-tags">
@@ -266,14 +236,12 @@ export function TagEditor({ label, values, onRemove, removeLabel, size = 'md' }:
   );
 }
 
-/** VegaUI Radio alone, for choices that draw their own card around it (theme tiles, plans). Put it inside the card's <label>. */
 export function RadioInput(props: ComponentProps<typeof Radio>) {
   return <Radio size="md" {...props} />;
 }
 
 export interface RadioItem<V extends string = string> { value: V; title: ReactNode; text?: ReactNode; disabled?: boolean; aside?: ReactNode }
 
-/** Choice of one with a description under each option. Native radios, arrow keys work. */
 export function RadioRows<V extends string>({ items, value, onChange, label, name }: { items: RadioItem<V>[]; value: V; onChange: (v: V) => void; label: string; name?: string }) {
   const auto = useId();
   return (
@@ -297,7 +265,6 @@ export function RadioRows<V extends string>({ items, value, onChange, label, nam
 
 export interface CheckItem<V extends string = string> { value: V; title: ReactNode; text?: ReactNode }
 
-/** A checklist with a description under each item, the checkbox twin of RadioRows (VegaUI Checkbox). */
 export function CheckRows<V extends string>({ items, value, onChange, label }: { items: CheckItem<V>[]; value: V[]; onChange: (v: V[]) => void; label: string }) {
   const auto = useId();
   return (
@@ -319,7 +286,6 @@ export function CheckRows<V extends string>({ items, value, onChange, label }: {
   );
 }
 
-/* ---------- date ---------- */
 import {
   CalendarContent, CalendarDays, CalendarDaysScroller, CalendarHeader, CalendarHeading, CalendarMonthLabel, CalendarMonths,
   CalendarNextButton, CalendarPrevButton, CalendarViewButton, CalendarWeekday, CalendarWeekdays, CalendarYearLabel, CalendarYears,
@@ -330,7 +296,6 @@ import {
 } from '@vega-ui/react';
 import { useTranslation } from 'react-i18next';
 
-/** VegaUI DateField: typed with a mask, or picked in the calendar. Value is `YYYY-MM-DD`. */
 export function DateInput({ label, value, onChange, hint, min, max }: {
   label: ReactNode; value: string; onChange: (v: string) => void; hint?: ReactNode; min?: string; max?: string;
 }) {
@@ -377,14 +342,12 @@ export function DateInput({ label, value, onChange, hint, min, max }: {
   );
 }
 
-/* ---------- time, number, password, code, month ---------- */
 import {
   MonthField, MonthFieldInput, NumberField, NumberFieldInput,
   PasswordField, PasswordFieldHiddenIcon, PasswordFieldInput, PasswordFieldShownIcon, PasswordFieldToggle, PinField, PinFieldInput, PinFieldSlot,
   TimeField, TimeFieldColumn, TimeFieldInput, TimeFieldOption, TimeFieldTrigger, WheelPicker, WheelPickerFace,
 } from '@vega-ui/react';
 
-/** Label, control and hint of a VegaUI field, as in Field. */
 function FieldFrame({ id, label, hint, error, children }: FieldBase & { id: string; children: ReactNode }) {
   return (
     <div className="cb-field" data-invalid={error ? true : undefined}>
@@ -399,7 +362,6 @@ const described = (id: string, hint?: ReactNode, error?: ReactNode) => ({
   'aria-describedby': hint || error ? `${id}-h` : undefined, 'aria-invalid': error ? true : undefined,
 });
 
-/** VegaUI TimeField: typed with a mask, or turned on the wheels. Value is `HH:mm`, `''` while incomplete. */
 export function TimeInput({ label, value, onChange, hint, error, min, max }: FieldBase & {
   value: string; onChange: (v: string) => void; min?: string; max?: string;
 }) {
@@ -426,7 +388,6 @@ export function TimeInput({ label, value, onChange, hint, error, min, max }: Fie
   );
 }
 
-/** VegaUI NumberField for whole amounts, grouped by thousands. Value is a number, `NaN` while empty. */
 export function NumberInput({ label, value, onChange, hint, error, min = 0, max }: FieldBase & {
   value: number; onChange: (v: number) => void; min?: number; max?: number;
 }) {
@@ -442,7 +403,6 @@ export function NumberInput({ label, value, onChange, hint, error, min = 0, max 
   );
 }
 
-/** VegaUI PasswordField with the show/hide toggle. */
 export function PasswordInput({ label, value, onChange, hint, error, autoComplete, placeholder }: FieldBase & {
   value: string; onChange: (v: string) => void; autoComplete: 'new-password' | 'current-password'; placeholder?: string;
 }) {
@@ -461,7 +421,6 @@ export function PasswordInput({ label, value, onChange, hint, error, autoComplet
   );
 }
 
-/** VegaUI PinField: one cell per digit of a code from a message. */
 export function CodeInput({ label, value, onChange, hint, error, length = 6 }: FieldBase & {
   value: string; onChange: (v: string) => void; length?: number;
 }) {
@@ -476,10 +435,6 @@ export function CodeInput({ label, value, onChange, hint, error, length = 6 }: F
   );
 }
 
-/**
- * VegaUI MonthField for a month of a career: typed as `MM.yyyy` or picked in the month and year grid.
- * Value is `YYYY-MM-01`, `''` while empty or incomplete.
- */
 export function MonthYearInput({ label, value, onChange, hint, error, min, max, disabled }: FieldBase & {
   value: string; onChange: (v: string) => void; min?: string; max?: string; disabled?: boolean;
 }) {
@@ -513,7 +468,6 @@ export function MonthYearInput({ label, value, onChange, hint, error, min, max, 
   );
 }
 
-/** VegaUI MonthField without a calendar, for a card expiry typed as `MM/yy`. Value is `YYYY-MM-01`, `''` while incomplete. */
 export function MonthInput({ label, value, onChange, hint, error, min, placeholder }: FieldBase & {
   value: string; onChange: (v: string) => void; min?: string; placeholder?: string;
 }) {

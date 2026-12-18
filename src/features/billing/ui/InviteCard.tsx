@@ -3,7 +3,6 @@ import { useT } from '@/shared/i18n';
 import { copyText } from '@/features/events/model/calendar';
 import { inviteLink, useInvite } from '../model/invite';
 
-/** F-52: invite a friend. Organic growth instead of ads: a month of Pro for both. */
 export function InviteCard() {
   const { t } = useT('billing');
   const inv = useInvite();

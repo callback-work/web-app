@@ -21,7 +21,6 @@ import { smartTips } from '../model/smartSearch';
 import { SourceIcon, useBoardsWith } from '@/features/sources';
 import type { Board } from '@/shared/model/types';
 
-/** R-01: the base resume and its versions for each job, plus R-04 profile tips for the turned-on job boards. */
 export function ResumesPage() {
   const { t } = useT('resumes');
   const f = useFormat();
@@ -100,13 +99,8 @@ export function ResumesPage() {
   );
 }
 
-/** Boards whose profile has a salary field: on LinkedIn and Indeed the tip would have nowhere to go. */
 const SALARY: Board[] = ['hh', 'habr', 'superjob'];
 
-/**
- * R-04: tips for the profile on each turned-on job board. The analysis is the same (titles and skills the user's jobs repeat),
- * the board decides where the edit goes and whether a salary field exists. Without the resume from there, a way to load it.
- */
 function HhTips({ r, vacancies }: { r?: Resume; vacancies: Vacancy[] }) {
   const { t } = useT('resumes');
   const f = useFormat();

@@ -1,9 +1,5 @@
 import { readStored, writeStored } from '@/shared/lib/storage';
 
-/**
- * API keys are kept encrypted with a key of this browser. That key is created non-extractable: the browser uses it
- * for Callback but never hands its bytes out, so a copy of the database or a backup file holds no usable API key.
- */
 const DEVICE = 'deviceKey';
 const SECRETS = 'secrets';
 
@@ -41,5 +37,4 @@ export function dropSecret(id: string) {
   writeStored(SECRETS, rest);
 }
 
-/** Not data to back up: the device key can't leave the browser, so what it sealed is useless anywhere else. */
 export const SECRET_KEYS = [DEVICE, SECRETS];

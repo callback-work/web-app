@@ -7,7 +7,6 @@ import { setDemo } from '@/shared/lib/demo';
 
 const PRICE: Record<string, number> = { month: 790, quarter: 1690, week: 299, pack: 390 };
 
-/** W-02: the payment provider's page, as a clearly marked demo. Nothing is charged or sent. */
 export function PayPage() {
   const { t } = useT('billing');
   const f = useFormat();

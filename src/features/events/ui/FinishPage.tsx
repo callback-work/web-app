@@ -11,7 +11,6 @@ import { useCloseSearch, useFinished, useReopenSearch } from '../model/finish';
 import { LetterDialog } from './EventDialogs';
 import { ShareCard } from './ShareCard';
 
-/** E-08: the search is over. Numbers come from the user's own tracker. */
 export function FinishPage() {
   const { t } = useT('events');
   const f = useFormat();
@@ -25,7 +24,6 @@ export function FinishPage() {
   const close = useCloseSearch();
   const reopen = useReopenSearch();
   const lessons = useLessons(apps);
-  // Closing the search archives everything, but those companies still wait for an answer.
   const inProgress = apps.filter((a) => (!a.archived || done?.archived.includes(a.id)) && a.company !== company && ['invited', 'interview', 'test_task'].includes(a.status));
   const start = apps.map((a) => firstSent(a)).filter(Boolean).sort()[0];
   const weeks = start ? Math.max(1, Math.round(((done ? new Date(done.at) : new Date()).getTime() - new Date(start).getTime()) / (7 * 86_400_000))) : 0;
@@ -83,10 +81,6 @@ export function FinishPage() {
   );
 }
 
-/**
- * F-51: what worked, from the user's own tracker. A lesson is said only when both sides have at least 3 applications:
- * fewer would be a coincidence dressed as advice.
- */
 function useLessons(apps: Application[]): string[] {
   const { t } = useT('events');
   const f = useFormat();

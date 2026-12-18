@@ -6,7 +6,6 @@ export const COLLECT_TOTAL = 380;
 export type CollectStatus = 'idle' | 'run' | 'done' | 'stopped' | 'expired' | 'empty';
 export interface CollectState { status: CollectStatus; n: number; resumed: boolean }
 
-/** M-05: the collection runs here, not in the page, so "Continue in the background" leaves it running. */
 export const collectStore = createStore<CollectState>({ status: 'idle', n: 0, resumed: false });
 export const useCollect = <S,>(select: (s: CollectState) => S) => useStore(collectStore, select);
 
@@ -28,13 +27,11 @@ export function startCollect() {
   run();
 }
 
-/** After the access is confirmed again: on from the same letter. */
 export function resumeCollect() {
   collectStore.set((s) => ({ ...s, status: 'run', resumed: true }));
   run();
 }
 
-/** What is found is kept. */
 export function stopCollect() {
   clearInterval(timer);
   collectStore.set((s) => ({ ...s, status: 'stopped' }));

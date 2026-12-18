@@ -6,7 +6,6 @@ import type { Resume, Vacancy } from '@/shared/model/types';
 import { startGenerate, stopGenerate, useRun } from '../model/run';
 import { Flow } from './Flow';
 
-/** A-03: concrete steps instead of «Загрузка…», moved by the model's answer as it streams in. */
 export function GenerateStep() {
   return <Flow step={2}>{({ v, r }) => <Generate key={v.id} v={v} r={r} />}</Flow>;
 }
@@ -17,8 +16,7 @@ function Generate({ v, r }: { v: Vacancy; r: Resume }) {
   const model = useModelReady();
   const run = useRun(v.id);
   const [modelOpen, setModelOpen] = useState(false);
-  // Opening the step starts the run, unless one is going or has just failed: a failure waits for «Повторить».
-  useEffect(() => { if (model && !run) startGenerate(v, r); }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (model && !run) startGenerate(v, r); }, [model]);
 
   const error = run?.error;
   const failed = !!error && error !== 'nomodel';

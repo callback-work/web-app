@@ -2,15 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-/** On every layout, app and bare: screen readers hear the new page, focus moves to its heading, the tab title follows. */
 export function RouteAnnouncer() {
   const { t } = useTranslation('common');
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [msg, setMsg] = useState('');
   const first = useRef(true);
   useEffect(() => {
-    // A page that is still loading shows «Загружаем» as its heading. Wait for the real one before naming the tab,
-    // announcing the page and moving focus; give up after a few seconds and use whatever is there.
     const loading = t('loading');
     let done = false;
     const settle = (force = false) => {
