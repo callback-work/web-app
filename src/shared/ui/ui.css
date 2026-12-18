@@ -396,7 +396,12 @@
 /* AccordionList (layout.tsx): VegaUI Accordion. Строка вопроса сеткой: плитка, вопрос с подзаголовком, шеврон. */
 .cb-acc-item { border-bottom: 1px solid var(--sep); }
 .cb-acc-item:last-child { border-bottom: 0; }
-.cb-acc-trigger { display: grid; grid-template-columns: minmax(0, 1fr) 16px; gap: 14px; align-items: center; min-height: 64px; padding: 8px 0; }
+.cb-acc-trigger { display: grid; grid-template-columns: minmax(0, 1fr) 16px; gap: 14px; align-items: center; min-height: 64px;
+  inline-size: calc(100% + 24px); margin-inline: -12px; padding: 8px 12px; border-radius: 14px; transition: background-color var(--transition-fast-state-delay) ease-in-out; }
+/* Hover and press as a neutral transparent button (and NavRow); the separators touching the fill hide. */
+.cb-acc-trigger:hover { background: var(--fills-tertiary-strong); }
+.cb-acc-trigger:active { background: var(--fills-tertiary-stronger); }
+.cb-acc-item:has(+ .cb-acc-item .cb-acc-trigger:hover), .cb-acc-item:has(.cb-acc-trigger:hover):has(> .cb-acc-body[hidden]) { border-bottom-color: transparent; }
 .cb-acc-trigger[data-icon] { grid-template-columns: var(--tile-md) minmax(0, 1fr) 16px; }
 .cb-acc-q { display: flex; flex-direction: column; }
 .cb-acc-chev { display: inline-flex; color: var(--label-2); }
