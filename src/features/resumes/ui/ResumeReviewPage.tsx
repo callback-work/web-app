@@ -115,7 +115,8 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
         </div>
       </div>
       {!loading && (() => {
-        const found = checkHonesty(d.experience.flatMap((x) => [x.role, ...x.bullets]), d.skills);
+        const found = checkHonesty(d.experience.flatMap((x) => [x.role, ...x.bullets]), d.skills,
+          [d.role, d.summary ?? '', ...d.experience.map((x) => x.about ?? ''), ...(d.projects ?? []).flatMap((p) => [p.title, p.role ?? '', p.text ?? '', ...p.bullets])]);
         return <Card title={t('honesty.title')} gap={12} aside={<span data-text-style="body-sm" className="muted">{t('honesty.result', { count: found.length })}</span>}>
           <p data-text-style="body-sm" className="muted">{t('honesty.text')}</p>
           <HonestyReport findings={found} />

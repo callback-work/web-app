@@ -14,16 +14,49 @@ const RULES: [HonestyKind, RegExp][] = [
   ['buzz', /(стрессоустойчив\p{L}*|коммуникабельн\p{L}*|ответственн\p{L}*|обучаем\p{L}*|командн\p{L}* игрок\p{L}*|многозадачн\p{L}*|целеустремл\p{L}*|team player)/iu],
 ];
 
-/** Lines of experience, plus the skills list: a skill that no line uses is a claim without a story. */
-export function checkHonesty(lines: string[], skills: string[] = []): HonestyFinding[] {
+// One tool, several spellings: «Vue.js» is backed by a line about Vue, «PostgreSQL» by one about Postgres.
+const ALIASES: string[][] = [
+  ['javascript', 'js'], ['typescript', 'ts'], ['postgresql', 'postgres'], ['golang', 'go'], ['kubernetes', 'k8s'],
+  ['machine learning', 'ml', 'машинное обучение'], ['power bi', 'powerbi'], ['google sheets', 'гугл таблиц'], ['excel', 'эксель'],
+];
+/** Spellings of a skill to look for: as written, without «.js», and its known other names. */
+function spellings(skill: string): string[] {
+  const s = skill.trim().toLowerCase();
+  const bare = s.replace(/\.?js$/, '');
+  // «WebSockets» in the list, «WebSocket» in the line.
+  const one = /[a-z]{3,}s$/.test(bare) ? bare.slice(0, -1) : bare;
+  const out = new Set([s, bare, one]);
+  for (const group of ALIASES) if (group.includes(s) || group.includes(bare)) group.forEach((g) => out.add(g));
+  return [...out].filter((x) => x.length > 0);
+}
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** As a word, not inside one: «Go» isn't found in «good», «R» isn't found anywhere a letter r is. */
+const mentions = (text: string, skill: string) => spellings(skill).some((w) => new RegExp(`(?<![\\p{L}\\p{N}])${esc(w)}s?(?![\\p{L}\\p{N}])`, 'iu').test(text));
+
+/**
+ * Skills that come with the work and that nobody asks to back up: whoever built a web client wrote HTML and CSS.
+ * Each is implied by the words that show such work.
+ */
+const IMPLIED: [RegExp, RegExp][] = [
+  [/^(html5?|css3?)$/i, /front-?end|фронтенд|web|веб|сайт|лендинг|вёрст|верст|интерфейс|\bui\b|react|vue|angular|svelte|next\.?js|nuxt/iu],
+  [/^(javascript|js|es6)$/i, /typescript|react|vue|angular|svelte|node\.?js|next\.?js|nuxt|front-?end|фронтенд/iu],
+  [/^git$/i, /разраб|develop|engineer|программ|\bci\b|pull request|код/iu],
+];
+const implied = (text: string, skill: string) => IMPLIED.some(([s, by]) => s.test(skill.trim()) && by.test(text));
+
+/**
+ * Lines of experience, plus the skills list: a skill that no line uses is a claim without a story.
+ * `context` (projects, «О себе», what the company does) can back a skill too, but draws no findings of its own.
+ */
+export function checkHonesty(lines: string[], skills: string[] = [], context: string[] = []): HonestyFinding[] {
   const clean = lines.map((l) => l.trim()).filter(Boolean);
   const out: HonestyFinding[] = [];
   for (const line of clean) {
     const hits = RULES.flatMap(([kind, re]) => [...line.matchAll(new RegExp(re.source, 'giu'))].map((m) => ({ word: m[1], kind })));
     if (hits.length) out.push({ line, hits });
   }
-  const text = clean.join(' ').toLowerCase();
-  for (const s of skills) if (s.trim() && !text.includes(s.trim().toLowerCase())) out.push({ line: s, hits: [{ word: s, kind: 'skill' }] });
+  const text = [...clean, ...context].join('\n');
+  for (const s of skills) if (s.trim() && !mentions(text, s) && !implied(text, s)) out.push({ line: s, hits: [{ word: s, kind: 'skill' }] });
   return out;
 }
 
