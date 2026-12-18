@@ -27,13 +27,18 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const model = useModelReady();
   const [progress, setProgress] = useState<ParseProgress | null>(null);
   const [fromFile, setFromFile] = useState(false);
+  // Real progress, in the button that started it: the label changes as the model's answer streams in, by which section it is writing.
+  const status = !progress || progress.step === 'read' ? t(fromFile ? 'addDialog.steps.readFile' : 'addDialog.steps.readText')
+    : progress.step === 'experience' && progress.jobs > 0 ? t('addDialog.steps.experienceN', { count: progress.jobs })
+      : t(`addDialog.steps.${progress.step}`);
+  const live = <span key={status} className="cb-live" aria-hidden="true">{status}</span>;
   const code = parse.error instanceof ApiError ? parse.error.code : null;
   const run = (p: ParseInput) => gate(() => { setProgress(null); setFromFile(p.kind === 'file'); parse.mutate({ ...p, onProgress: setProgress }, { onSuccess: (r) => { onClose(); setView('pick'); setText(''); void navigate({ to: `/resumes/${r.id}`, search: { parsed: true } as never }); } }); });
   const file = (f: File) => { setRejected(false); run({ kind: 'file', file: f }); };
 
   return (<>
     <Modal open={open} onClose={() => { onClose(); setView('pick'); setRejected(false); parse.reset(); }} title={t('addDialog.title')} width={560}
-      footer={view !== 'pick' ? <><Button kind="ghost" size="md" onClick={() => setView('pick')}>{t('addDialog.back')}</Button><Button size="md" loading={parse.isPending} disabled={!ready} onClick={() => run(view === 'link' ? { kind: 'link', url: url.trim() } : { kind: view === 'text' ? 'text' : 'story', text })}>{parse.isPending ? t('addDialog.parsing') : t('addDialog.parse')}</Button></> : undefined}>
+      footer={view !== 'pick' ? <><Button kind="ghost" size="md" onClick={() => setView('pick')}>{t('addDialog.back')}</Button><Button size="md" loading={parse.isPending} disabled={!ready} onClick={() => run(view === 'link' ? { kind: 'link', url: url.trim() } : { kind: view === 'text' ? 'text' : 'story', text })}>{parse.isPending ? live : t('addDialog.parse')}</Button></> : undefined}>
       {err === 'scan' && <StatusLine tone="error" action={{ label: t('addDialog.another'), onClick: () => input.current?.click() }}>{t('addDialog.scan')}</StatusLine>}
       {err === 'format' && <StatusLine tone="error">{t('addDialog.format')}</StatusLine>}
       {err === 'tooBig' && <StatusLine tone="error">{t('addDialog.tooBig')}</StatusLine>}
@@ -42,16 +47,11 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
       {(!model || code === 'nomodel') && <NoModelLine />}
       {code && !['invalid', 'nomodel', 'network'].includes(code) && <StatusLine tone="error" action={{ label: t('common:retry'), onClick: () => parse.variables && run(parse.variables) }}>{t('addDialog.failed')}</StatusLine>}
       {code === 'network' && <StatusLine tone="warning" icon="wifi">{t('common:errors.network')}</StatusLine>}
-      {/* Real progress: the line changes as the model's answer streams in, by which section it is writing. */}
-      {parse.isPending && <StatusLine tone="neutral" busy>{
-        !progress || progress.step === 'read' ? t(fromFile ? 'addDialog.steps.readFile' : 'addDialog.steps.readText')
-          : progress.step === 'experience' && progress.jobs > 0 ? t('addDialog.steps.experienceN', { count: progress.jobs })
-            : t(`addDialog.steps.${progress.step}`)
-      }</StatusLine>}
+      {parse.isPending && <span className="cb-sr" role="status">{status}</span>}
       {view === 'pick' ? <>
         <FileDrop
           accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" inputRef={input} loading={parse.isPending}
-          title={t('addDialog.drop')} hint={t('addDialog.formats')} pickLabel={parse.isPending ? t('addDialog.parsing') : t('addDialog.pick')}
+          title={t('addDialog.drop')} hint={t('addDialog.formats')} pickLabel={parse.isPending ? live : t('addDialog.pick')}
           onFile={file} onReject={() => { parse.reset(); setRejected(true); }}
         />
         <NavList>

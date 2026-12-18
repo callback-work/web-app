@@ -111,12 +111,14 @@
 /* A live status: each new step fades in, and a soft highlight runs over the text while the work goes on. */
 .cb-live {
   display: inline-block; animation: cb-live-in .3s ease-out, cb-live-shine 2s linear infinite;
-  background: linear-gradient(90deg, var(--label-2) 0 40%, var(--label) 50%, var(--label-2) 60% 100%) 0 0 / 250% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  /* From the text's own colour, so it works on any button or line: dimmed, with a full-strength band passing. */
+  background: linear-gradient(90deg, color-mix(in oklch, currentColor 70%, transparent) 0 40%, currentColor 50%, color-mix(in oklch, currentColor 70%, transparent) 60% 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+.cb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes cb-live-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes cb-live-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .cb-live { animation: none; background: none; color: var(--label-2); } }
+@media (prefers-reduced-motion: reduce) { .cb-live { animation: none; background: none; -webkit-text-fill-color: currentColor; } }
 @media (max-width: 479px) { .cb-line { flex-wrap: wrap; padding: 10px 8px 6px 14px; } .cb-line > :last-child:is(a, button) { margin-left: 16px; } }
 
 /* empty */
