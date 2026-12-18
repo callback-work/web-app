@@ -8,6 +8,7 @@ import { resumeText } from '@/features/vacancies/model/analyze';
 import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.api';
 import { adaptationStore, packageTexts } from '@/features/adaptation';
 import { trackerApi, type BoardStatus } from '@/features/tracker/api/tracker.api';
+import { groupApplications } from '@/features/tracker/model/useTracker';
 import { incomingResume, type Incoming } from '@/features/resumes/model/incoming';
 import { currentReminders } from '@/features/notifications/model/reminders';
 import { notifyPrefs } from '@/features/notifications/model/prefs';
@@ -46,6 +47,7 @@ function sendState(ask = false) {
     type: 'state', v: PROTOCOL, space, ...(ask ? { ask: true } : {}),
     resume: space === 'own' && main ? { title: main.title, text: resumeText(main) } : null,
     reminders: currentReminders(),
+    tasks: space === 'own' ? groupApplications(db.applications).attention.length : 0,
     saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => {
       const letter = letterOf(v);
       const status = db.applications.find((a) => a.vacancyId === v.id)?.status;

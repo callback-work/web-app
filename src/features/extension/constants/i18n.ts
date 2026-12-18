@@ -44,7 +44,7 @@ export const extensionI18n: Messages = {
       { t: 'Проверка на hh', s: 'hh просит пройти проверку. Пройдите её и повторите.', b: 'Повторить' },
       { t: 'Другой профиль Chrome', s: 'Расширение связано с данными другого профиля. Вакансии уйдут туда.', b: 'Связать с этим' },
     ],
-    bg: 'Проверять почту в фоне', bgText: 'Пока открыт Chrome, даже без вкладки Callback', bgLast: 'Последняя проверка в {{time}}. Новых писем нет', checkNow: 'Проверить сейчас',
+    bg: 'Проверять почту в фоне', bgText: 'Пока открыт Chrome, даже без вкладки Callback', bgLast: 'Последняя проверка в {{time}}. Новых писем нет', bgNever: 'Проверок ещё не было', checkNow: 'Проверить сейчас',
     bgExpired: 'Доступ к {{mailbox}} истёк. Статусы не обновляются', confirm: 'Подтвердить доступ',
     iconMenu: { open: 'Открыть Callback', tasks: 'дела: {{n}}', call: 'Отметить звонок', last: 'Последняя проверка почты в {{time}}' },
     notes: [
@@ -96,7 +96,7 @@ export const extensionI18n: Messages = {
       { t: 'hh check', s: 'hh asks you to pass a check. Pass it and try again.', b: 'Try again' },
       { t: 'Another Chrome profile', s: 'The extension is linked to another profile’s data. Jobs will go there.', b: 'Link to this one' },
     ],
-    bg: 'Check mail in the background', bgText: 'While Chrome is open, even without a Callback tab', bgLast: 'Last check at {{time}}. No new emails', checkNow: 'Check now',
+    bg: 'Check mail in the background', bgText: 'While Chrome is open, even without a Callback tab', bgLast: 'Last check at {{time}}. No new emails', bgNever: 'No checks yet', checkNow: 'Check now',
     bgExpired: '{{mailbox}} access expired. Statuses aren’t updating', confirm: 'Confirm access',
     iconMenu: { open: 'Open Callback', tasks: 'tasks: {{n}}', call: 'Log a call', last: 'Last mail check at {{time}}' },
     notes: [

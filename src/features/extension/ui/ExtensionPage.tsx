@@ -127,13 +127,13 @@ function Popup({ sc }: { sc: Sc }) {
     body = mailStatus === 'expired'
       ? <><SwitchRow label={t('bg')} checked={bg} onChange={setBg} /><StatusLine tone="warning" action={{ label: t('confirm'), to: '/mail/connect' }}>{t('bgExpired', { mailbox })}</StatusLine></>
       : <><SwitchRow label={t('bg')} description={t('bgText')} checked={bg} onChange={setBg} /><Separator />
-        <div className="row"><span data-text-style="body-sm" className="muted" style={{ flex: 1 }}>{t('bgLast', { time: f.time(lastCheck) })}</span><Button kind="ghost">{t('checkNow')}</Button></div></>;
+        <div className="row"><span data-text-style="body-sm" className="muted" style={{ flex: 1 }}>{lastCheck ? t('bgLast', { time: f.time(lastCheck) }) : t('bgNever')}</span><Button kind="ghost">{t('checkNow')}</Button></div></>;
   } else if (sc === 'icon') {
     return (
       <div className="cb-ext-menu">
         <ButtonBase type="button" className="cb-ext-menu-item" onClick={() => void navigate({ to: '/today' })}><Icon name="arrow" size="sm" /><span data-text-style="body" style={{ flex: 1 }}>{t('iconMenu.open')}</span>{attention > 0 && <Badge variant="warning">{t('iconMenu.tasks', { n: attention })}</Badge>}</ButtonBase>
         <ButtonBase type="button" className="cb-ext-menu-item" onClick={() => void navigate({ to: '/tracker' })}><Icon name="phone" size="sm" /><span data-text-style="body">{t('iconMenu.call')}</span></ButtonBase>
-        <div data-text-style="body-sm" className="muted cb-ext-menu-foot">{t('iconMenu.last', { time: f.time(lastCheck) })}</div>
+        {lastCheck && <div data-text-style="body-sm" className="muted cb-ext-menu-foot">{t('iconMenu.last', { time: f.time(lastCheck) })}</div>}
       </div>
     );
   }
