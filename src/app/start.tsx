@@ -8,6 +8,7 @@ import { router } from '@/app/router';
 import { initTheme } from '@/features/settings';
 import { onDbChange } from '@/shared/api/db';
 import { startBridge } from '@/features/extension/model/bridge';
+import { startReminders } from '@/features/notifications';
 
 /** The app itself. Loaded by main.tsx once the local data is open. */
 initTheme();
@@ -19,6 +20,8 @@ const queryClient = new QueryClient({
 onDbChange(() => void queryClient.invalidateQueries());
 // The extension hands jobs over through this page (F-42).
 startBridge(queryClient);
+// Reminders of interviews and deadlines while the page is open; the extension has them when it's not (S-04).
+startReminders();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

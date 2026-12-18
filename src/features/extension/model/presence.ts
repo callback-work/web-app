@@ -2,7 +2,7 @@ import { createStore, useStore } from '@/shared/lib/store';
 import { useDemo } from '@/shared/lib/demo';
 
 /** What an extension can do. It says so itself when it greets the page: older ones simply say less. */
-export type ExtFeature = 'vacancy' | 'resume' | 'mail' | 'insert' | 'marks' | 'sync';
+export type ExtFeature = 'vacancy' | 'resume' | 'mail' | 'insert' | 'marks' | 'sync' | 'notify';
 
 interface Presence { seen: boolean; version?: string; features: ExtFeature[] }
 

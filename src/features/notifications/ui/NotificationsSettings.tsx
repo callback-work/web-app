@@ -11,7 +11,7 @@ const SILENCE_DAYS = [5, 7, 10, 14];
 export function NotificationsSettings() {
   const { t } = useT('notifications');
   const p = useNotifyPrefs((s) => s);
-  const ext = useExtension().has('mail');
+  const ext = useExtension().has('notify');
   const [perm, setPerm] = useState<NotifyPermission>(permission());
   const [ask, setAsk] = useState(false);
   const set = setNotifyPrefs;

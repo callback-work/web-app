@@ -15,10 +15,12 @@ export async function requestPermission(): Promise<NotifyPermission> {
   }
 }
 
-export function notify(title: string, body: string): boolean {
+/** `path`: where a click on it leads in Callback. */
+export function notify(title: string, body: string, path?: string): boolean {
   if (permission() !== 'granted') return false;
   try {
-    new Notification(title, { body, tag: 'callback' });
+    const n = new Notification(title, { body, tag: path ?? 'callback' });
+    if (path) n.onclick = () => { window.focus(); location.hash = `#${path}`; n.close(); };
     return true;
   } catch {
     return false;

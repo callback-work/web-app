@@ -9,6 +9,8 @@ import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.
 import { adaptationStore, packageTexts } from '@/features/adaptation';
 import { trackerApi, type BoardStatus } from '@/features/tracker/api/tracker.api';
 import { incomingResume, type Incoming } from '@/features/resumes/model/incoming';
+import { currentReminders } from '@/features/notifications/model/reminders';
+import { notifyPrefs } from '@/features/notifications/model/prefs';
 import type { Vacancy } from '@/shared/model/types';
 import { markPresent, type ExtFeature } from './presence';
 
@@ -46,6 +48,7 @@ function sendState(ask = false) {
   post({
     type: 'state', v: PROTOCOL, space, ...(ask ? { ask: true } : {}),
     resume: space === 'own' && main ? { title: main.title, text: resumeText(main) } : null,
+    reminders: currentReminders(),
     saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => {
       const letter = letterOf(v);
       const status = db.applications.find((a) => a.vacancyId === v.id)?.status;
@@ -113,11 +116,13 @@ export function startBridge(qc: QueryClient) {
     clearTimeout(timer);
     timer = setTimeout(() => sendState(), 300);
   });
-  // A package made or edited: its letter is ready for the response form.
-  adaptationStore.subscribe(() => {
-    clearTimeout(timer);
-    timer = setTimeout(() => sendState(), 300);
-  });
+  // A package made or edited: its letter is ready for the response form. Settings changed: other reminders.
+  for (const store of [adaptationStore, notifyPrefs]) {
+    store.subscribe(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => sendState(), 300);
+    });
+  }
   // «Who's there?»: an extension that loaded before this page missed nothing, it answers with its hello.
   sendState(true);
 }
