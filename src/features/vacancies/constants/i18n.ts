@@ -38,8 +38,8 @@ export const vacanciesI18n: Messages = {
     filterEmpty: { title: 'В «{{name}}» пусто', text: 'Здесь появятся вакансии, когда вы их сохраните или начнёте готовить отклик.', reset: 'Показать свежие' },
     offline: 'Нет сети. Список доступен, новые вакансии придут, когда сеть вернётся.',
     rescore: {
-      line: 'Модель пересчитывает оценки по резюме «{{title}}»: {{done}} из {{total}}. Пока — оценки по словам, со знаком ≈',
-      stop: 'Остановить', done: 'Оценки вакансий пересчитаны по резюме «{{title}}»',
+      line: 'Модель пересчитывает лучшие вакансии по резюме «{{title}}»: {{done}} из {{total}}. Остальные — по словам, со знаком ≈, модель уточнит их при открытии',
+      stop: 'Остановить', done: 'Лучшие вакансии пересчитаны по резюме «{{title}}»',
       failed: 'Модель пересчитала {{done}} из {{total}} и остановилась. У остальных — оценки по словам, со знаком ≈',
     },
     addPop: {
@@ -116,8 +116,8 @@ export const vacanciesI18n: Messages = {
     filterEmpty: { title: '“{{name}}” is empty', text: 'Jobs appear here when you save them or start preparing an application.', reset: 'Show fresh' },
     offline: 'You’re offline. The list is available, new jobs arrive when you’re back online.',
     rescore: {
-      line: 'The model is rescoring jobs against «{{title}}»: {{done}} of {{total}}. Meanwhile, scores by words, marked ≈',
-      stop: 'Stop', done: 'Job scores are updated for «{{title}}»',
+      line: 'The model is rescoring the best jobs against «{{title}}»: {{done}} of {{total}}. The rest are scored by words, marked ≈, and refined when opened',
+      stop: 'Stop', done: 'The best jobs are rescored against «{{title}}»',
       failed: 'The model rescored {{done}} of {{total}} and stopped. The rest have scores by words, marked ≈',
     },
     addPop: {
