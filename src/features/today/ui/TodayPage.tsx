@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useDueTargets } from '@/features/targets';
 import { PopoverClose } from '@/shared/ui/vega';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -15,7 +15,7 @@ import { query } from '@/shared/api/client';
 import { silenceDays, useApplications } from '@/features/tracker';
 import { ChooseTimeDialog, InterviewBanner, remindDue, SilenceDialog, TestSubmitDialog, useFinished, useReopenSearch } from '@/features/events';
 import { freshPicks, profileFit, useVacancies } from '@/features/vacancies';
-import { FREE_LIMIT, prepareAhead, useAdaptation, usedThisMonth } from '@/features/adaptation';
+import { FREE_LIMIT, useAdaptation, usedThisMonth } from '@/features/adaptation';
 import { useProfile } from '@/features/profile';
 import { useNotifyPrefs } from '@/features/notifications';
 import { useIsPro } from '@/features/billing';
@@ -103,8 +103,8 @@ export function TodayPage() {
 }
 
 /**
- * F-07: the top fresh jobs for the profile, each with a package prepared ahead. On the free plan that only happens
- * while adaptations are left this month: a package nobody can take isn't worth making.
+ * F-07: the top fresh jobs for the profile. A package is made when the user asks: it's a model run, on their key
+ * or their computer. On the free plan the picks show while adaptations are left this month.
  */
 function usePicks(resume: Resume | undefined) {
   const vacancies = useVacancies().data ?? [];
@@ -114,10 +114,8 @@ function usePicks(resume: Resume | undefined) {
   const sessions = useAdaptation((s) => s.sessions);
   const can = !!resume && (pro || left > 0);
   const picks = can ? freshPicks(vacancies, profile) : [];
-  const ids = picks.map((v) => v.id).join();
-  useEffect(() => { if (resume) picks.forEach((v) => prepareAhead(v, resume)); }, [ids, resume?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // The profile only orders the picks; the number shown is the resume score, the one used everywhere else.
-  return picks.filter((v) => sessions[v.id]?.generatedAt).map((vacancy) => ({ vacancy, score: vacancy.score }));
+  return picks.map((vacancy) => ({ vacancy, score: vacancy.score, ready: !!sessions[vacancy.id]?.generatedAt }));
 }
 
 /** F-19: where each piece of advice leads. The material is already there: picks with packages, settings, the pause. */
@@ -138,7 +136,7 @@ function adviceVars(a: Advice, t: TFunction) {
 }
 
 function taskSub(task: Task, t: TFunction, f: Format) {
-  if (task.kind === 'apply') return t('today:task.apply.sub', { score: task.score });
+  if (task.kind === 'apply') return t(task.ready ? 'today:task.apply.sub' : 'today:task.apply.subNew', { score: task.score });
   if (task.kind === 'advice') return t(`today:advice.${task.advice.kind}.sub`, adviceVars(task.advice, t));
   const a = task.app;
   switch (task.kind) {
@@ -157,7 +155,7 @@ function whyText(task: Task, t: TFunction, f: Format, profile: Profile) {
   if (task.kind === 'apply') {
     const { reasons } = profileFit(task.vacancy, profile);
     const good = reasons.filter((r) => ['role', 'city', 'remote', 'salary'].includes(r)).map((r) => t(`today:fit.${r}`, { city: task.vacancy.city }));
-    return t('today:whyText.apply', { date: f.relDays(task.vacancy.postedAt), score: task.vacancy.score, fit: good.length ? f.list(good) : t('today:fit.none') });
+    return t(task.ready ? 'today:whyText.apply' : 'today:whyText.applyNew', { date: f.relDays(task.vacancy.postedAt), score: task.vacancy.score, fit: good.length ? f.list(good) : t('today:fit.none') });
   }
   if (task.kind === 'advice') return t(`today:advice.${task.advice.kind}.why`, adviceVars(task.advice, t));
   const a = task.app;
@@ -185,7 +183,7 @@ function TasksCard({ tasks, onLetter }: { tasks: Task[]; onLetter: (task: AppTas
         {tasks.map((task, i) => {
           const title = task.kind === 'apply' ? t('task.apply.title', { title: task.vacancy.title })
             : task.kind === 'advice' ? t(`advice.${task.advice.kind}.title`) : t(`task.${task.kind}.title`);
-          const action = task.kind === 'advice' ? t(`advice.${task.advice.kind}.action`) : t(`task.${task.kind}.action`);
+          const action = task.kind === 'advice' ? t(`advice.${task.advice.kind}.action`) : task.kind === 'apply' && !task.ready ? t('task.apply.actionNew') : t(`task.${task.kind}.action`);
           const company = task.kind === 'apply' ? task.vacancy.company : task.kind === 'advice' ? t('advice.from') : task.app.company;
           return (
             <li key={task.id} className="cb-task" data-last={i === tasks.length - 1 || undefined}>
@@ -201,7 +199,7 @@ function TasksCard({ tasks, onLetter }: { tasks: Task[]; onLetter: (task: AppTas
                 <PopoverPanel label={t('whyTitle')} trigger={<Button kind="transparent">{t('why')}</Button>}>
                   <WhyContent task={task} onHide={(m) => hide(task, m)} />
                 </PopoverPanel>
-                {task.kind === 'apply' ? <Button kind="ghost" to={`/adapt/${task.vacancy.id}/package`}>{action}</Button>
+                {task.kind === 'apply' ? <Button kind="ghost" to={task.ready ? `/adapt/${task.vacancy.id}/package` : `/adapt/${task.vacancy.id}`}>{action}</Button>
                   : task.kind === 'advice' ? <Button kind="ghost" {...ADVICE_TO[task.advice.kind]} onClick={() => recordAdvice(task.advice.kind, 'done')}>{action}</Button>
                   : LETTER.includes(task.kind) ? <Button kind="ghost" onClick={() => onLetter(task)}>{action}</Button>
                     : <Button kind="ghost" to={task.kind === 'prepare' ? `/prep/${task.app.id}` : `/tracker/${task.app.id}`}>{action}</Button>}

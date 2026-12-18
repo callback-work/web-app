@@ -35,7 +35,8 @@ export const planAccepted = (s: TodayState, monday: Date) => s.planFor === dayKe
 
 export type AppTask = { id: string; kind: Exclude<NextKind, 'wait'>; app: Application };
 /** F-07: a fresh top job with its package already prepared. */
-export type ApplyTask = { id: string; kind: 'apply'; vacancy: Vacancy; score: number };
+/** `ready`: the package is made. Packages aren't made ahead any more: each is a model run the user asks for. */
+export type ApplyTask = { id: string; kind: 'apply'; vacancy: Vacancy; score: number; ready: boolean };
 /** F-19: one piece of advice on how the search goes. */
 export type AdviceTask = { id: string; kind: 'advice'; advice: Advice };
 export type Task = AppTask | ApplyTask | AdviceTask;
@@ -46,7 +47,7 @@ const ORDER: Task['kind'][] = ['choose_time', 'offer', 'test', 'confirm_reject',
  * D-01, F-06: at most three moves for today, each with its draft or package ready. Answers to companies come first,
  * the free places go to fresh jobs. While paused, only interviews and deadlines stay.
  */
-export function buildTasks(apps: Application[], hidden: string[], paused: boolean, picks: { vacancy: Vacancy; score: number }[] = [], silenceDays?: number, advice: Advice[] = []): Task[] {
+export function buildTasks(apps: Application[], hidden: string[], paused: boolean, picks: { vacancy: Vacancy; score: number; ready?: boolean }[] = [], silenceDays?: number, advice: Advice[] = []): Task[] {
   const g = groupApplications(apps);
   const pool = [...g.attention, ...g.interviews, ...g.waiting];
   const tasks: Task[] = pool
@@ -62,7 +63,7 @@ export function buildTasks(apps: Application[], hidden: string[], paused: boolea
     const first = advice.find((a) => !hidden.includes(`n:${a.kind}`));
     if (first) tasks.push({ id: `n:${first.kind}`, kind: 'advice', advice: first });
     // With too many interviews new jobs would contradict the advice.
-    if (first?.kind !== 'overload') tasks.push(...picks.map((p): ApplyTask => ({ id: `v:${p.vacancy.id}`, kind: 'apply', ...p })));
+    if (first?.kind !== 'overload') tasks.push(...picks.map((p): ApplyTask => ({ id: `v:${p.vacancy.id}`, kind: 'apply', ...p, ready: !!p.ready })));
   }
   return tasks.filter((t) => !hidden.includes(t.id)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).slice(0, 3);
 }

@@ -4,4 +4,3 @@ export { QuestionsStep } from './ui/QuestionsStep';
 export { GenerateStep } from './ui/GenerateStep';
 export { PackageStep, ResumeDoc, usePackageTexts } from './ui/PackageStep';
 export { useAdaptation, FREE_LIMIT, usedThisMonth } from './model/store';
-export { prepareAhead } from './model/generate';

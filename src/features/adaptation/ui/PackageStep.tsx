@@ -4,7 +4,6 @@ import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import { Button, Card, ErrorLine, Hint, InfoRow, Modal, StatusLine, TabList, TabPanel, Tabs, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { demoStore } from '@/shared/lib/demo';
 import { copyText } from '@/features/events';
 import type { Resume, Vacancy } from '@/shared/model/types';
 import { saveSession, useAdaptation, type Edit, type Session } from '../model/store';
@@ -45,12 +44,14 @@ const inline = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCas
  */
 export function packageTexts(v: Vacancy, r: Resume, s: Session, t: TFunction, list: (x: string[]) => string) {
   const doc = applyEdits(r, s.edits);
+  const made = s.texts;
   const fact = doc.experience[0]?.bullets[0] ?? '';
   const links = coverLinks(v, doc, s);
   const backed = links.filter((l) => l.fact);
   const named = links.filter((l) => l.source === 'skills').map((l) => l.req);
   const gap = links.find((l) => l.source === 'none' && v.gaps.some((g) => g.text === l.req));
-  const cover = [
+  // The model's texts, checked line by line (model/generate.ts). The templates stay for older packages and for a text the check emptied.
+  const cover = made?.cover || [
     t('pkg.coverHello'),
     t('pkg.coverIntro', { title: v.title, company: v.company }),
     backed.length ? backed.map((l) => `— ${l.req}: ${dot(inline(l.fact!))}`).join('\n') : '',
@@ -60,11 +61,11 @@ export function packageTexts(v: Vacancy, r: Resume, s: Session, t: TFunction, li
     doc.name,
   ].filter(Boolean).join('\n\n');
   const skills = list(v.matched.slice(0, 3));
-  const about = t('pkg.hhAboutText', { fact: dot(fact), skills });
+  const about = made?.about || t('pkg.hhAboutText', { role: doc.role, fact: dot(fact), skills });
   // Answers to the employer and the recruiter message stand on the same facts as the resume, nothing else.
-  const qa = t('pkg.qa', { returnObjects: true, fact: dot(fact), factInline: dot(inline(fact)), skills }) as { q: string; a: string }[];
+  const qa = made?.qa.length ? made.qa : t('pkg.qa', { returnObjects: true, fact: dot(fact), factInline: dot(inline(fact)), skills }) as { q: string; a: string }[];
   const lead = backed[0]?.fact ?? fact;
-  const message = t('pkg.msgText', { name: doc.name.split(' ')[0], title: v.title, fact: dot(inline(lead)) });
+  const message = made?.message || t('pkg.msgText', { name: doc.name.split(' ')[0], title: v.title, fact: dot(inline(lead)) });
   return { doc, cover, about, skills: doc.skills, links, thin: backed.length < 2, qa, message };
 }
 
@@ -84,6 +85,7 @@ export function usePackageTexts(vacancyId: string) {
 
 /** F-35: what to be ready to say about an edit at the interview. */
 export function tellHint(e: Edit, t: TFunction) {
+  if (e.tell) return e.tell;
   if (e.section === 'skills') return t('pkg.tell.skills', { first: e.after.split(', ')[0] });
   if (e.source === 'answer') return t('pkg.tell.answer', { gap: e.sourceNote });
   return t('pkg.tell.reworded');
@@ -95,6 +97,7 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
   const [tab, setTab] = useState<Tab>('cv');
   const [i, setI] = useState(0);
   const [anotherFailed, setAnotherFailed] = useState(false);
+  const [rewording, setRewording] = useState(false);
   const edits = s.edits;
   const e = edits[i];
   const texts = useMemo(() => packageTexts(v, r, s, t, f.list), [v, r, s, t, f.list]);
@@ -102,10 +105,18 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
   const dropped = s.dropped ?? [];
 
   const setEdit = (next: Edit) => saveSession({ ...s, edits: edits.map((x) => (x.id === next.id ? next : x)) });
-  const another = () => {
-    if (['error', 'offline'].includes(demoStore.get().screen)) { setAnotherFailed(true); return; }
+  // «Другой вариант» goes to the model and through the same check; an unsafe or equal one leaves the edit as it was.
+  const another = async () => {
     setAnotherFailed(false);
-    setEdit(rephrase(e));
+    setRewording(true);
+    try {
+      const next = await rephrase(e, v, r, s);
+      if (next) setEdit(next); else setAnotherFailed(true);
+    } catch {
+      setAnotherFailed(true);
+    } finally {
+      setRewording(false);
+    }
   };
   const sourceText = (x: Edit) => x.source === 'answer' ? t('pkg.source.answer', { q: t('q.title', { gap: x.sourceNote }) }) : t('pkg.source.resume', { where: x.sourceNote });
 
@@ -125,7 +136,7 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
           <ResumeDoc r={r} edits={edits} current={e?.id} onPick={(id) => setI(edits.findIndex((x) => x.id === id))} />
           {e && (
             <Card gap={16}>
-              {anotherFailed && <ErrorLine text={t('pkg.anotherFail')} onRetry={another} />}
+              {anotherFailed && <ErrorLine text={t('pkg.anotherFail')} onRetry={() => void another()} />}
               <div className="row"><span data-text-style="label" style={{ flex: 1 }} aria-live="polite">{t('pkg.edit', { n: i + 1, total: edits.length })}</span>
                 <Hint label={t('pkg.prev')}><Button kind="transparent" square icon="back" aria-label={t('pkg.prev')} disabled={i === 0} onClick={() => setI(i - 1)} /></Hint>
                 <Hint label={t('pkg.next')}><Button kind="transparent" square icon="chev" aria-label={t('pkg.next')} disabled={i === edits.length - 1} onClick={() => setI(i + 1)} /></Hint></div>
@@ -138,7 +149,7 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
               <div className="row-wrap">
                 <Button icon="check" kind={e.state === 'kept' ? 'ghost' : 'primary'} onClick={() => { setEdit({ ...e, state: 'kept' }); toast(t('pkg.kept')); if (i < edits.length - 1) setI(i + 1); }}>{t('pkg.keep')}</Button>
                 <Button kind="ghost" disabled={e.state === 'reverted'} onClick={() => { setEdit({ ...e, state: 'reverted' }); toast(t('pkg.reverted'), { action: { label: t('common:undo'), onClick: () => setEdit({ ...e, state: 'pending' }) } }); }}>{t('pkg.revert')}</Button>
-                <Button kind="transparent" icon="refresh" onClick={another}>{t('pkg.another')}</Button>
+                <Button kind="transparent" icon="refresh" loading={rewording} disabled={e.section === 'skills'} onClick={() => void another()}>{t('pkg.another')}</Button>
               </div>
             </Card>
           )}

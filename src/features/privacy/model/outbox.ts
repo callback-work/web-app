@@ -1,5 +1,4 @@
 import { createStore, useStore } from '@/shared/lib/store';
-import type { Resume, Vacancy } from '@/shared/model/types';
 import { modelsStore, PROVIDER_NAME, routeFor, type TaskId } from '@/features/models/model/store';
 
 /**
@@ -57,22 +56,4 @@ export function anonymize(text: string, name?: string) {
   return { text: out.replace(/\[имя\](?:\s+\[имя\])+/g, '[имя]'), removed: [...removed] };
 }
 
-const short = (s: string, n = 240) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
 
-/** Adaptation sends the resume without the header (name, email, city) and the job text. */
-export function logAdaptation(v: Vacancy, r: Resume) {
-  const to = modelTarget('adapt');
-  if (!to) return;
-  const body = `${r.name}, ${r.email}. Резюме: ${r.role}. Опыт: ${r.experience.flatMap((e) => e.bullets).join(' ')} Навыки: ${r.skills.join(', ')}. Вакансия ${v.company}: ${v.title}. ${v.requirements.join('; ')}`;
-  const a = anonymize(body, r.name);
-  // The header is dropped entirely, not masked: the model doesn't need it.
-  const text = a.text.replace(/^\[имя\][^.]*\[почта\]\.\s*/, '');
-  logSend({ kind: 'adapt', to, removed: a.removed, sent: short(text), vars: { company: v.company } });
-}
-
-export function logAnalyze(input: string) {
-  const to = modelTarget('analyze');
-  if (!to) return;
-  const a = anonymize(input);
-  logSend({ kind: 'analyze', to, removed: a.removed, sent: short(a.text) });
-}
