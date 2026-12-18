@@ -4,6 +4,7 @@ import { useT } from '@/shared/i18n';
 import { useDemo } from '@/shared/lib/demo';
 import { clearStored } from '@/shared/lib/storage';
 import { downloadBlob } from '@/shared/lib/docx';
+import { disconnectMail } from '@/features/mail';
 import { backupName, makeBackup } from '../model/backup';
 
 export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -14,13 +15,14 @@ export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () 
   const run = async (backup: boolean) => {
     if (backup) downloadBlob(await makeBackup(), backupName());
     setStep(0);
+    const mailOff = disconnectMail().catch(() => undefined);
     let i = 0;
     const id = setInterval(() => {
       i += 1;
       setStep(i);
       if (i >= steps.length) {
         clearInterval(id);
-        void clearStored().then(() => { window.location.hash = '#/no-data'; window.location.reload(); });
+        void mailOff.then(clearStored).then(() => { window.location.hash = '#/no-data'; window.location.reload(); });
       }
     }, 700);
   };

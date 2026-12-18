@@ -181,6 +181,20 @@ describe('privacy settings', () => {
     expect(storedKeys()).toEqual([]);
   }, 10_000);
 
+  it('signs out of mail before wiping so the password leaves the keychain', async () => {
+    const app = await boot('/settings/privacy?delete=true');
+    const { mailStore } = await import('@/features/mail/model/store');
+    const { helper } = await import('@/features/mail/model/helper');
+    const logout = vi.spyOn(helper, 'logout').mockResolvedValue({ ok: true });
+    const watch = vi.spyOn(helper, 'watch').mockImplementation(() => {});
+    mailStore.set((s) => ({ ...s, status: 'connected', address: 'test.person@example.com' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Удалить все данные Callback?' });
+    await app.user.click(within(dialog).getByRole('button', { name: 'Удалить без копии' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/no-data'), { timeout: 5000 });
+    expect(logout).toHaveBeenCalledExactlyOnceWith('test.person@example.com');
+    expect(watch).toHaveBeenCalledWith(null);
+  }, 10_000);
+
   it('saves a backup before wiping when asked', async () => {
     const app = await boot('/settings/privacy?delete=true');
     const dialog = await screen.findByRole('alertdialog', { name: 'Удалить все данные Callback?' });
