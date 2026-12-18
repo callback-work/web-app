@@ -54,6 +54,7 @@ const SYSTEM = `Ты помогаешь кандидату решить, отк�
    yes — в резюме это прямо есть (навык, инструмент или опыт названы или явно следуют из описанного);
    partly — есть близкое или меньше требуемого (другой инструмент того же класса, меньше лет опыта, учебный проект вместо работы);
    no — в резюме этого нет.
+   Образование: вуз в резюме — это высшее образование; IT, Computer Science, инженерные и физико-математические направления — техническое. Если год окончания не позже текущего, образование получено: yes. partly — только если учёба ещё идёт или направление из другой области.
    Не засчитывай то, чего в резюме нет. Сомневаешься между yes и partly — ставь partly.
 Пиши на языке вакансии.`;
 
@@ -141,7 +142,8 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
     if (HEAD.test(line) && !/^[•\-–*·]/.test(line) && line.endsWith(':')) { mode = null; continue; }
     if (mode && bare.length > 1 && bare.length < 140) out.push({ text: bare, must: mode === 'must', have: 'no' });
   }
-  const resume = resumeText(r).toLowerCase();
+  // The labels («Опыт:», «Образование:») are not the candidate's words: «высшее образование» isn't half met by the label.
+  const resume = resumeText(r).replaceAll(/^[^:\n]{1,30}:\s/gm, '').toLowerCase();
   // A requirement is covered when its main words (or a latin tool name) are in the resume.
   const words = (s: string) => (s.match(/[a-zа-яё0-9+#/]{3,}/gi) ?? []).map((w) => w.toLowerCase().slice(0, 6));
   return out.slice(0, 20).map((q) => {
