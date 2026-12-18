@@ -100,7 +100,7 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
             {stage < 4 ? <Skeleton w="80%" h={24} r={12} /> : (
               <>
                 {edit === 'skills'
-                  ? <TagEditor label={t('review.skills')} values={d.skills} removeLabel={(s) => t('review.removeSkill', { skill: s })} onRemove={(s) => save({ skills: d.skills.filter((x) => x !== s) })} />
+                  ? <TagEditor size="sm" label={t('review.skills')} values={d.skills} removeLabel={(s) => t('review.removeSkill', { skill: s })} onRemove={(s) => save({ skills: d.skills.filter((x) => x !== s) })} />
                   : <div className="row-wrap">{d.skills.map((s) => <Badge key={s} size="sm" variant="neutral">{s}</Badge>)}</div>}
                 {edit === 'skills' && <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); addSkill(skill); }}>
                   <div style={{ flex: 1 }}><ComboField label={t('review.addSkill')} placeholder={t('review.skillPh')} value={skill} onChange={setSkill} onPick={addSkill} options={suggest.skills.filter((s) => !d.skills.includes(s))} /></div>

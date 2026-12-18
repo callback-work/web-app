@@ -250,9 +250,10 @@ export function FileDrop({ accept, title, hint, pickLabel, loading, onFile, onRe
 }
 
 /** Short values the user edits in place (VegaUI TokenGroup): a cross on each, or Delete and Backspace on the focused token. */
-export function TagEditor({ label, values, onRemove, removeLabel }: { label: string; values: string[]; onRemove: (v: string) => void; removeLabel: (v: string) => string }) {
+/** `size="sm"` where the same values are shown as small badges outside editing, so the size doesn't jump. */
+export function TagEditor({ label, values, onRemove, removeLabel, size = 'md' }: { label: string; values: string[]; onRemove: (v: string) => void; removeLabel: (v: string) => string; size?: 'sm' | 'md' }) {
   return (
-    <TokenGroup size="md" aria-label={label} className="cb-tags">
+    <TokenGroup size={size} aria-label={label} className="cb-tags">
       <TokenList>
         {values.map((v) => (
           <Token key={v} value={v}>
