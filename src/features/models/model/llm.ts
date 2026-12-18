@@ -53,7 +53,9 @@ function chain(a: Ask): string[] {
 async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typeof anonymize>['removed']): Promise<Answer<unknown>> {
   const s = modelsStore.get();
   const signal = a.signal ? AbortSignal.any([a.signal, AbortSignal.timeout(TIMEOUT)]) : AbortSignal.timeout(TIMEOUT);
-  const call = { system: a.system, prompt, schema: a.schema, maxTokens: a.maxTokens ?? 2048, signal };
+  // Models don't know what day it is: «прошлым летом» or «свежая вакансия» need it.
+  const today = new Date().toISOString().slice(0, 10);
+  const call = { system: `${a.system}\n\nСегодня ${today}.`, prompt, schema: a.schema, maxTokens: a.maxTokens ?? 2048, signal };
   if (ref === 'local' || ref.startsWith('local:')) {
     if (!s.local) throw new ApiError('nomodel');
     // A local model: nothing leaves the computer, so nothing is written to the outbox.

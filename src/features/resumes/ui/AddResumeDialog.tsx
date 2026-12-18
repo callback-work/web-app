@@ -6,6 +6,7 @@ import { ApiError } from '@/shared/api/client';
 import { useParseResume } from '../model/useResumes';
 import type { ParseInput } from '../api/resumes.api';
 import { useConsentGate } from '@/features/onboarding';
+import { NoModelLine, useModelReady } from '@/features/models';
 
 type View = 'pick' | 'text' | 'story' | 'link';
 
@@ -22,12 +23,10 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const input = useRef<HTMLInputElement>(null);
   const err = rejected ? 'format' : parse.error instanceof ApiError ? parse.error.message : null;
   const { gate, dialog } = useConsentGate();
+  const model = useModelReady();
+  const code = parse.error instanceof ApiError ? parse.error.code : null;
   const run = (p: ParseInput) => gate(() => parse.mutate(p, { onSuccess: (r) => { onClose(); setView('pick'); setText(''); void navigate({ to: `/resumes/${r.id}`, search: { parsed: true } as never }); } }));
-  const file = async (f: File) => {
-    setRejected(false);
-    const content = f.type === 'text/plain' ? await f.text() : undefined;
-    run({ kind: 'file', name: f.name, type: f.type, size: f.size, text: content });
-  };
+  const file = (f: File) => { setRejected(false); run({ kind: 'file', file: f }); };
 
   return (<>
     <Modal open={open} onClose={() => { onClose(); setView('pick'); setRejected(false); parse.reset(); }} title={t('addDialog.title')} width={560}
@@ -36,16 +35,19 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
       {err === 'format' && <StatusLine tone="error">{t('addDialog.format')}</StatusLine>}
       {err === 'tooBig' && <StatusLine tone="error">{t('addDialog.tooBig')}</StatusLine>}
       {err === 'notHh' && <StatusLine tone="error" action={{ label: t('addDialog.ways.ext'), to: '/extension' }}>{t('addDialog.notHh')}</StatusLine>}
-      {err === 'network' && <StatusLine tone="warning" icon="wifi">{t('common:errors.network')}</StatusLine>}
+      {err === 'broken' && <StatusLine tone="error">{t('addDialog.broken')}</StatusLine>}
+      {(!model || code === 'nomodel') && <NoModelLine />}
+      {code && !['invalid', 'nomodel', 'network'].includes(code) && <StatusLine tone="error" action={{ label: t('common:retry'), onClick: () => parse.variables && run(parse.variables) }}>{t('addDialog.failed')}</StatusLine>}
+      {code === 'network' && <StatusLine tone="warning" icon="wifi">{t('common:errors.network')}</StatusLine>}
+      {parse.isPending && <StatusLine tone="neutral" icon="spark">{t('addDialog.parsingLong')}</StatusLine>}
       {view === 'pick' ? <>
         <FileDrop
           accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" inputRef={input} loading={parse.isPending}
           title={t('addDialog.drop')} hint={t('addDialog.formats')} pickLabel={parse.isPending ? t('addDialog.parsing') : t('addDialog.pick')}
-          onFile={(f) => void file(f)} onReject={() => { parse.reset(); setRejected(true); }}
+          onFile={file} onReject={() => { parse.reset(); setRejected(true); }}
         />
         <NavList>
           <NavRow icon="edit" title={t('addDialog.ways.text')} sub={t('addDialog.ways.textSub')} onClick={() => setView('text')} />
-          <NavRow icon="link" title={t('addDialog.ways.link')} sub={t('addDialog.ways.linkSub')} onClick={() => setView('link')} />
           <NavRow icon="puzzle" title={t('addDialog.ways.ext')} sub={t('addDialog.ways.extSub')} to="/extension" />
           <NavRow icon="chat" title={t('addDialog.ways.story')} sub={t('addDialog.ways.storySub')} onClick={() => setView('story')} last />
         </NavList>
