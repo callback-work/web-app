@@ -10,14 +10,33 @@ ivan.petrov@mail.ru, +7 999 123-45-67
 Опыт: Альфа Лаб, стажёр-аналитик, июнь 2025 — сейчас. Собирал отчёты в Power BI, писал SQL-запросы.
 Навыки: SQL, Power BI, Python`;
 const PARSED = {
-  role: 'аналитик данных', city: 'Москва', summary: '',
-  experience: [{ company: 'Альфа Лаб', role: 'стажёр-аналитик', from: '2025-06', to: '', place: '', about: '', bullets: ['Собирал отчёты в Power BI', 'Писал SQL-запросы'] }],
-  projects: [], educations: [], skills: ['SQL', 'Power BI', 'Python'], extra: [], doubts: [],
+  role: 'аналитик данных',
+  city: 'Москва',
+  summary: '',
+  experience: [
+    {
+      company: 'Альфа Лаб',
+      role: 'стажёр-аналитик',
+      from: '2025-06',
+      to: '',
+      place: '',
+      about: '',
+      bullets: ['Собирал отчёты в Power BI', 'Писал SQL-запросы'],
+    },
+  ],
+  projects: [],
+  educations: [],
+  skills: ['SQL', 'Power BI', 'Python'],
+  extra: [],
+  doubts: [],
 };
-const ndjson = (content: string) => new Response(`${JSON.stringify({ message: { content } })}\n${JSON.stringify({ done: true })}\n`);
+const ndjson = (content: string) =>
+  new Response(`${JSON.stringify({ message: { content } })}\n${JSON.stringify({ done: true })}\n`);
 
 function ollama(content: string) {
-  const fn = vi.fn(async (url: RequestInfo | URL) => (String(url).endsWith('/api/chat') ? ndjson(content) : new Response('{}', { status: 404 })));
+  const fn = vi.fn(async (url: RequestInfo | URL) =>
+    String(url).endsWith('/api/chat') ? ndjson(content) : new Response('{}', { status: 404 }),
+  );
   vi.stubGlobal('fetch', fn);
   return fn;
 }
@@ -50,7 +69,9 @@ describe('AddResumeDialog', () => {
     await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/resumes\/r-/));
     expect(await screen.findByRole('heading', { name: 'Разбираем резюме' })).toBeInTheDocument();
-    const sent = JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    const sent = JSON.parse(
+      String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
+    );
     expect(sent.messages[1].content).not.toMatch(/ivan|999|Петров/);
     expect(sent.stream).toBe(true);
 
@@ -58,7 +79,12 @@ describe('AddResumeDialog', () => {
     const item = await screen.findByRole('listitem');
     expect(within(item).getByText('Аналитик данных')).toBeInTheDocument();
     expect(within(item).getByText('Основа')).toBeInTheDocument();
-    expect(db.resumes[0]).toMatchObject({ name: 'Иван Петров', email: 'ivan.petrov@mail.ru', main: true, skills: ['SQL', 'Power BI', 'Python'] });
+    expect(db.resumes[0]).toMatchObject({
+      name: 'Иван Петров',
+      email: 'ivan.petrov@mail.ru',
+      main: true,
+      skills: ['SQL', 'Power BI', 'Python'],
+    });
   });
 
   it('shows the parsed resume for review', async () => {
@@ -67,8 +93,11 @@ describe('AddResumeDialog', () => {
     const { user, dialog } = await openTextForm();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent) await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    expect(await screen.findByRole('heading', { name: 'Проверьте разбор резюме' }, { timeout: 5000 })).toBeInTheDocument();
+    if (consent)
+      await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Проверьте разбор резюме' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Стажёр-аналитик, Альфа Лаб')).toBeInTheDocument();
     expect(screen.getByText('ivan.petrov@mail.ru')).toBeInTheDocument();
     expect(screen.getByText('Python')).toBeInTheDocument();
@@ -80,7 +109,8 @@ describe('AddResumeDialog', () => {
     const { user, dialog, router } = await openTextForm();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent) await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
+    if (consent)
+      await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
     expect(await within(dialog).findByText(/Модель не разобрала резюме/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/resumes');
     expect(db.resumes).toHaveLength(0);
@@ -89,11 +119,18 @@ describe('AddResumeDialog', () => {
   it('asks to connect a model when there is none', async () => {
     const fetch = ollama('{}');
     const { user, dialog, router } = await openTextForm();
-    expect(within(dialog).getByText('Для этого нужна модель: свой ключ провайдера или модель на этом компьютере.')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        'Для этого нужна модель: свой ключ провайдера или модель на этом компьютере.',
+      ),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent) await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    await waitFor(() => expect(within(dialog).getAllByText(/Для этого нужна модель/)).toHaveLength(1));
+    if (consent)
+      await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
+    await waitFor(() =>
+      expect(within(dialog).getAllByText(/Для этого нужна модель/)).toHaveLength(1),
+    );
     expect(fetch).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('link', { name: 'Подключить' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/models'));

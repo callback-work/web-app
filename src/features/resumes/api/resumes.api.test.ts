@@ -5,9 +5,37 @@ import { resumesApi } from './resumes.api';
 
 vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
 const askMock = vi.mocked(ask);
-const PARSED = { role: 'аналитик данных', city: 'Москва', summary: '', experience: [{ company: 'Альфа', role: 'Стажёр', from: '2025-06', to: '', place: '', about: '', bullets: ['Собирал отчёты'] }], projects: [], educations: [], skills: ['SQL'], extra: [], doubts: [] };
-const TEXT = 'Иван Петров\nivan@mail.ru\nОпыт: Альфа, стажёр с июня 2025, собирал отчёты. Навыки: SQL';
-const codeOf = async (p: Promise<unknown>) => { try { await p; } catch (e) { return (e as Error).message; } return 'ok'; };
+const PARSED = {
+  role: 'аналитик данных',
+  city: 'Москва',
+  summary: '',
+  experience: [
+    {
+      company: 'Альфа',
+      role: 'Стажёр',
+      from: '2025-06',
+      to: '',
+      place: '',
+      about: '',
+      bullets: ['Собирал отчёты'],
+    },
+  ],
+  projects: [],
+  educations: [],
+  skills: ['SQL'],
+  extra: [],
+  doubts: [],
+};
+const TEXT =
+  'Иван Петров\nivan@mail.ru\nОпыт: Альфа, стажёр с июня 2025, собирал отчёты. Навыки: SQL';
+const codeOf = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (e) {
+    return (e as Error).message;
+  }
+  return 'ok';
+};
 
 beforeEach(() => {
   db.resumes.length = 0;
@@ -18,8 +46,20 @@ beforeEach(() => {
 describe('resumesApi.parse', () => {
   it('parses pasted text into the first, main resume', async () => {
     const steps: string[] = [];
-    const r = await resumesApi.parse({ kind: 'text', text: `  ${TEXT}  `, onProgress: (p) => steps.push(p.step) });
-    expect(r).toMatchObject({ title: 'Аналитик данных', fileName: 'Текст', main: true, name: 'Иван Петров', email: 'ivan@mail.ru', role: 'Аналитик данных', skills: ['SQL'] });
+    const r = await resumesApi.parse({
+      kind: 'text',
+      text: `  ${TEXT}  `,
+      onProgress: (p) => steps.push(p.step),
+    });
+    expect(r).toMatchObject({
+      title: 'Аналитик данных',
+      fileName: 'Текст',
+      main: true,
+      name: 'Иван Петров',
+      email: 'ivan@mail.ru',
+      role: 'Аналитик данных',
+      skills: ['SQL'],
+    });
     expect(r.id).toMatch(/^r-/);
     expect(steps).toEqual(['read', 'contacts']);
     expect(db.resumes).toHaveLength(1);
@@ -28,21 +68,40 @@ describe('resumesApi.parse', () => {
 
   it('makes later resumes not main and names a story without a role', async () => {
     await resumesApi.parse({ kind: 'text', text: TEXT });
-    askMock.mockResolvedValueOnce({ data: { ...PARSED, role: '' }, model: 'm', ref: 'local:m', local: true });
-    const r = await resumesApi.parse({ kind: 'story', text: 'Учился в ВШЭ, делал проекты на Python' });
+    askMock.mockResolvedValueOnce({
+      data: { ...PARSED, role: '' },
+      model: 'm',
+      ref: 'local:m',
+      local: true,
+    });
+    const r = await resumesApi.parse({
+      kind: 'story',
+      text: 'Учился в ВШЭ, делал проекты на Python',
+    });
     expect(r).toMatchObject({ main: false, title: 'Новое резюме' });
     expect(askMock.mock.calls[1][0].system).toContain('своими словами');
   });
 
   it('reads a file and names the resume after it', async () => {
-    const r = await resumesApi.parse({ kind: 'file', file: new File([TEXT], 'Резюме Петров.txt', { type: 'text/plain' }) });
+    const r = await resumesApi.parse({
+      kind: 'file',
+      file: new File([TEXT], 'Резюме Петров.txt', { type: 'text/plain' }),
+    });
     expect(r).toMatchObject({ title: 'Резюме Петров', fileName: 'Резюме Петров.txt' });
   });
 
   it('turns read errors into ApiError invalid with the reason', async () => {
-    expect(await codeOf(resumesApi.parse({ kind: 'file', file: new File(['x'], 'cv.png', { type: 'image/png' }) }))).toBe('scan');
-    expect(await codeOf(resumesApi.parse({ kind: 'file', file: new File(['x'], 'cv.odt') }))).toBe('format');
-    expect(await codeOf(resumesApi.parse({ kind: 'link', url: 'https://hh.ru/resume/1' }))).toBe('notHh');
+    expect(
+      await codeOf(
+        resumesApi.parse({ kind: 'file', file: new File(['x'], 'cv.png', { type: 'image/png' }) }),
+      ),
+    ).toBe('scan');
+    expect(await codeOf(resumesApi.parse({ kind: 'file', file: new File(['x'], 'cv.odt') }))).toBe(
+      'format',
+    );
+    expect(await codeOf(resumesApi.parse({ kind: 'link', url: 'https://hh.ru/resume/1' }))).toBe(
+      'notHh',
+    );
     expect(askMock).not.toHaveBeenCalled();
     expect(db.resumes).toHaveLength(0);
   });

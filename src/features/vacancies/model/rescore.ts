@@ -11,9 +11,22 @@ import type { Vacancy } from '@/shared/model/types';
 import { scoredKey, textOf, vacanciesApi } from '../api/vacancies.api';
 import { analyzeOnce, isFresh, useVacancies, vacancyKeys } from './useVacancies';
 
-export interface Rescore { key: string; title: string; total: number; done: number; running: boolean; failed?: boolean; stopped?: boolean; finished?: boolean; ids?: string[] }
+export interface Rescore {
+  key: string;
+  title: string;
+  total: number;
+  done: number;
+  running: boolean;
+  failed?: boolean;
+  stopped?: boolean;
+  finished?: boolean;
+  ids?: string[];
+}
 
-const store = createStore<Rescore>({ key: '', title: '', total: 0, done: 0, running: false }, 'rescore');
+const store = createStore<Rescore>(
+  { key: '', title: '', total: 0, done: 0, running: false },
+  'rescore',
+);
 export const useRescore = () => useStore(store, (s) => (s.key ? s : null));
 export const stopRescore = () => store.set((s) => ({ ...s, running: false, stopped: true }));
 export const retryRescore = () => store.set((s) => ({ ...s, failed: false, stopped: false }));
@@ -22,16 +35,22 @@ const TOP = 20;
 const SETTLE_MS = 3000;
 
 function waiting(list: Vacancy[], key: string, s: Rescore) {
-  const fit = (v: Vacancy) => v.scoredWith === key && v.quick && !v.hidden && !v.closed && !!textOf(v);
+  const fit = (v: Vacancy) =>
+    v.scoredWith === key && v.quick && !v.hidden && !v.closed && !!textOf(v);
   if (s.key === key && s.ids) return list.filter((v) => s.ids!.includes(v.id) && fit(v));
-  const ranked = list.filter((v) => v.scoredWith === key && !v.hidden && !v.closed && textOf(v))
+  const ranked = list
+    .filter((v) => v.scoredWith === key && !v.hidden && !v.closed && textOf(v))
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   const best = ranked.slice(0, TOP);
-  const kept = ranked.slice(TOP).filter((v) => v.saved || isFresh(v)).slice(0, TOP);
+  const kept = ranked
+    .slice(TOP)
+    .filter((v) => v.saved || isFresh(v))
+    .slice(0, TOP);
   return [...best, ...kept].filter(fit);
 }
 
-const settled = (s: Rescore, key: string) => s.key === key && !!(s.stopped || s.failed || s.finished);
+const settled = (s: Rescore, key: string) =>
+  s.key === key && !!(s.stopped || s.failed || s.finished);
 let mine = false;
 
 export function useRescoreAll() {
@@ -46,34 +65,50 @@ export function useRescoreAll() {
   useEffect(() => {
     if (!main || !model || !todo || mine || settled(s, key)) return;
     const quit = new AbortController();
-    const timer = setTimeout(() => void navigator.locks.request(`callback-rescore:${currentSpace()}`, { signal: quit.signal }, async () => {
-      const was = store.get();
-      if (settled(was, key)) return;
-      const left = waiting(await vacanciesApi.list(), key, was);
-      if (!left.length) return;
-      mine = true;
-      const ids = was.key === key && was.ids ? was.ids : left.map((v) => v.id);
-      store.set({ key, title: main.title, ids, total: ids.length, done: ids.length - left.length, running: true });
-      try {
-        for (const v of left) {
-          const now = store.get();
-          if (now.key !== key || !now.running) return;
-          try {
-            await analyzeOnce(v.id);
-          } catch {
-            store.set((x) => ({ ...x, running: false, failed: true }));
-            return;
-          }
-          store.set((x) => ({ ...x, done: x.done + 1 }));
-          void qc.invalidateQueries({ queryKey: vacancyKeys.all });
-          void qc.invalidateQueries({ queryKey: trackerKeys.all });
-        }
-        store.set((x) => ({ ...x, running: false, finished: true }));
-        toast(i18next.t('vacancies:rescore.done', { title: main.title }), { icon: 'check' });
-      } finally {
-        mine = false;
-      }
-    }).catch(() => {}), s.key === key ? 0 : SETTLE_MS);
-    return () => { clearTimeout(timer); quit.abort(); };
+    const timer = setTimeout(
+      () =>
+        void navigator.locks
+          .request(`callback-rescore:${currentSpace()}`, { signal: quit.signal }, async () => {
+            const was = store.get();
+            if (settled(was, key)) return;
+            const left = waiting(await vacanciesApi.list(), key, was);
+            if (!left.length) return;
+            mine = true;
+            const ids = was.key === key && was.ids ? was.ids : left.map((v) => v.id);
+            store.set({
+              key,
+              title: main.title,
+              ids,
+              total: ids.length,
+              done: ids.length - left.length,
+              running: true,
+            });
+            try {
+              for (const v of left) {
+                const now = store.get();
+                if (now.key !== key || !now.running) return;
+                try {
+                  await analyzeOnce(v.id);
+                } catch {
+                  store.set((x) => ({ ...x, running: false, failed: true }));
+                  return;
+                }
+                store.set((x) => ({ ...x, done: x.done + 1 }));
+                void qc.invalidateQueries({ queryKey: vacancyKeys.all });
+                void qc.invalidateQueries({ queryKey: trackerKeys.all });
+              }
+              store.set((x) => ({ ...x, running: false, finished: true }));
+              toast(i18next.t('vacancies:rescore.done', { title: main.title }), { icon: 'check' });
+            } finally {
+              mine = false;
+            }
+          })
+          .catch(() => {}),
+      s.key === key ? 0 : SETTLE_MS,
+    );
+    return () => {
+      clearTimeout(timer);
+      quit.abort();
+    };
   }, [key, model, todo, s.stopped, s.failed, s.finished]);
 }

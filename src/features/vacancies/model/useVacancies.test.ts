@@ -2,15 +2,44 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Vacancy } from '@/shared/model/types';
 import type { Profile } from '@/features/profile/model/store';
 import { vacanciesApi } from '../api/vacancies.api';
-import { analyzeOnce, filterVacancies, freshPicks, isAnalyzing, isFresh, verdict } from './useVacancies';
+import {
+  analyzeOnce,
+  filterVacancies,
+  freshPicks,
+  isAnalyzing,
+  isFresh,
+  verdict,
+} from './useVacancies';
 
 const NOW = Date.now();
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
 const vac = (id: string, p: Partial<Vacancy> = {}): Vacancy => ({
-  id, company: 'Альфа', title: 'Junior Data Analyst', city: 'Москва', format: 'office', source: 'hh', score: 70,
-  matched: [], gaps: [], requirements: [], duties: [], savedAt: ago(0), postedAt: ago(1), ...p,
+  id,
+  company: 'Альфа',
+  title: 'Junior Data Analyst',
+  city: 'Москва',
+  format: 'office',
+  source: 'hh',
+  score: 70,
+  matched: [],
+  gaps: [],
+  requirements: [],
+  duties: [],
+  savedAt: ago(0),
+  postedAt: ago(1),
+  ...p,
 });
-const P: Profile = { roles: ['Аналитик данных'], level: 'junior', cities: 'Москва', salary: 0, format: 'any', pace: 'normal', stop: 'казино', employers: [], hideEmployers: true };
+const P: Profile = {
+  roles: ['Аналитик данных'],
+  level: 'junior',
+  cities: 'Москва',
+  salary: 0,
+  format: 'any',
+  pace: 'normal',
+  stop: 'казино',
+  employers: [],
+  hideEmployers: true,
+};
 
 describe('isFresh and verdict', () => {
   it('calls vacancies under three days old fresh unless closed', () => {
@@ -20,23 +49,44 @@ describe('isFresh and verdict', () => {
   });
 
   it('turns a score into a verdict', () => {
-    expect([verdict(90), verdict(75), verdict(74), verdict(60), verdict(59)]).toEqual(['high', 'high', 'mid', 'mid', 'low']);
+    expect([verdict(90), verdict(75), verdict(74), verdict(60), verdict(59)]).toEqual([
+      'high',
+      'high',
+      'mid',
+      'mid',
+      'low',
+    ]);
   });
 });
 
 describe('filterVacancies', () => {
   const list = [
-    vac('low', { score: 40 }), vac('top', { score: 90 }), vac('closed', { score: 99, closed: true }),
-    vac('saved', { score: 50, saved: true }), vac('applied', { score: 80, applicationId: 'a1', saved: true }),
-    vac('stop', { score: 95, company: 'Казино Рояль' }), vac('stopApplied', { score: 95, company: 'Казино', applicationId: 'a2' }),
+    vac('low', { score: 40 }),
+    vac('top', { score: 90 }),
+    vac('closed', { score: 99, closed: true }),
+    vac('saved', { score: 50, saved: true }),
+    vac('applied', { score: 80, applicationId: 'a1', saved: true }),
+    vac('stop', { score: 95, company: 'Казино Рояль' }),
+    vac('stopApplied', { score: 95, company: 'Казино', applicationId: 'a2' }),
   ];
 
   it('sorts open ones by rank and closed last, hiding applied', () => {
-    expect(filterVacancies(list, 'fresh', []).map((v) => v.id)).toEqual(['stop', 'top', 'saved', 'low', 'closed']);
+    expect(filterVacancies(list, 'fresh', []).map((v) => v.id)).toEqual([
+      'stop',
+      'top',
+      'saved',
+      'low',
+      'closed',
+    ]);
   });
 
   it('hides stop-listed vacancies for a profile, unless already applied', () => {
-    expect(filterVacancies(list, 'fresh', [], P).map((v) => v.id)).toEqual(['top', 'saved', 'low', 'closed']);
+    expect(filterVacancies(list, 'fresh', [], P).map((v) => v.id)).toEqual([
+      'top',
+      'saved',
+      'low',
+      'closed',
+    ]);
     expect(filterVacancies(list, 'saved', [], P).map((v) => v.id)).toEqual(['applied', 'saved']);
   });
 
@@ -48,8 +98,13 @@ describe('filterVacancies', () => {
 describe('freshPicks', () => {
   it('takes fresh, open, well ranked vacancies', () => {
     const list = [
-      vac('a', { score: 70 }), vac('b', { score: 90 }), vac('old', { score: 99, postedAt: ago(5) }), vac('weak', { score: 40 }),
-      vac('hidden', { score: 99, hidden: true }), vac('applied', { score: 99, applicationId: 'x' }), vac('stop', { score: 99, title: 'Казино аналитик' }),
+      vac('a', { score: 70 }),
+      vac('b', { score: 90 }),
+      vac('old', { score: 99, postedAt: ago(5) }),
+      vac('weak', { score: 40 }),
+      vac('hidden', { score: 99, hidden: true }),
+      vac('applied', { score: 99, applicationId: 'x' }),
+      vac('stop', { score: 99, title: 'Казино аналитик' }),
       vac('c', { score: 60 }),
     ];
     expect(freshPicks(list, P).map((v) => v.id)).toEqual(['b', 'a', 'c']);
@@ -62,7 +117,12 @@ describe('analyzeOnce', () => {
 
   it('runs one analysis per vacancy at a time', async () => {
     let done!: (v: Vacancy) => void;
-    const spy = vi.spyOn(vacanciesApi, 'analyze').mockImplementation(() => new Promise((ok) => { done = ok; }));
+    const spy = vi.spyOn(vacanciesApi, 'analyze').mockImplementation(
+      () =>
+        new Promise((ok) => {
+          done = ok;
+        }),
+    );
     const a = analyzeOnce('v1');
     const b = analyzeOnce('v1');
     expect(a).toBe(b);

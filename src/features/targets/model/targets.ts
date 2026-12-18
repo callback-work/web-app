@@ -30,19 +30,30 @@ export const FOLLOW_UP_DAYS = 7;
 const store = createStore<{ list: Target[] }>({ list: [] }, 'targets');
 export const useTargets = () => useStore(store, (s) => s.list);
 export const useTarget = (id: string) => useStore(store, (s) => s.list.find((x) => x.id === id));
-export const useTargetOf = (company: string) => useStore(store, (s) => s.list.find((x) => x.company.trim().toLowerCase() === company.trim().toLowerCase()));
+export const useTargetOf = (company: string) =>
+  useStore(store, (s) =>
+    s.list.find((x) => x.company.trim().toLowerCase() === company.trim().toLowerCase()),
+  );
 
-const uid = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+const uid = (p: string) =>
+  `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 
 export function addTarget(company: string, tier: Tier): Target {
-  const t: Target = { id: uid('t'), company: company.trim(), tier, people: [], addedAt: new Date().toISOString() };
+  const t: Target = {
+    id: uid('t'),
+    company: company.trim(),
+    tier,
+    people: [],
+    addedAt: new Date().toISOString(),
+  };
   store.set((s) => ({ list: [...s.list, t] }));
   return t;
 }
 export const updateTarget = (id: string, patch: Partial<Target>) =>
   store.set((s) => ({ list: s.list.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
-export const removeTarget = (id: string) => store.set((s) => ({ list: s.list.filter((x) => x.id !== id) }));
+export const removeTarget = (id: string) =>
+  store.set((s) => ({ list: s.list.filter((x) => x.id !== id) }));
 
 export function addPerson(id: string, p: Omit<Person, 'id'>) {
   const t = store.get().list.find((x) => x.id === id);
@@ -61,5 +72,6 @@ export function markWritten(id: string, pid: string) {
   updateTarget(id, { nextAt: inDays(FOLLOW_UP_DAYS) });
 }
 
-export const isDue = (t: Target, now = Date.now()) => !!t.nextAt && new Date(t.nextAt).getTime() <= now;
+export const isDue = (t: Target, now = Date.now()) =>
+  !!t.nextAt && new Date(t.nextAt).getTime() <= now;
 export const useDueTargets = () => useStore(store, (s) => s.list).filter((t) => isDue(t));

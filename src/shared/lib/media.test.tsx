@@ -6,13 +6,25 @@ function fakeMatchMedia(initial: Record<string, boolean>) {
   const state = { ...initial };
   const subs = new Map<string, Set<() => void>>();
   const mm = vi.fn((query: string) => ({
-    get matches() { return !!state[query]; },
+    get matches() {
+      return !!state[query];
+    },
     media: query,
-    addEventListener: (_: string, cb: () => void) => { if (!subs.has(query)) subs.set(query, new Set()); subs.get(query)!.add(cb); },
+    addEventListener: (_: string, cb: () => void) => {
+      if (!subs.has(query)) subs.set(query, new Set());
+      subs.get(query)!.add(cb);
+    },
     removeEventListener: (_: string, cb: () => void) => subs.get(query)?.delete(cb),
   }));
   vi.stubGlobal('matchMedia', mm);
-  return { set: (q: string, v: boolean) => { state[q] = v; subs.get(q)?.forEach((cb) => cb()); }, subs, mm };
+  return {
+    set: (q: string, v: boolean) => {
+      state[q] = v;
+      subs.get(q)?.forEach((cb) => cb());
+    },
+    subs,
+    mm,
+  };
 }
 
 describe('useMedia', () => {
@@ -41,10 +53,14 @@ describe('useOnline', () => {
     const { result } = renderHook(() => useOnline());
     expect(result.current).toBe(true);
     online = false;
-    act(() => { window.dispatchEvent(new Event('offline')); });
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
     expect(result.current).toBe(false);
     online = true;
-    act(() => { window.dispatchEvent(new Event('online')); });
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
     expect(result.current).toBe(true);
   });
 });

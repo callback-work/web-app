@@ -11,7 +11,10 @@ describe('secrets', () => {
 
   it('keeps the secret encrypted at rest', async () => {
     await saveSecret('enc', 'sk-test-plain-0000');
-    const sealed = readStored<Record<string, { iv: Uint8Array; data: ArrayBuffer }>>('secrets', {}).enc;
+    const sealed = readStored<Record<string, { iv: Uint8Array; data: ArrayBuffer }>>(
+      'secrets',
+      {},
+    ).enc;
     expect(sealed.iv).toHaveLength(12);
     expect(new TextDecoder().decode(sealed.data)).not.toContain('sk-test-plain-0000');
   });
@@ -24,7 +27,10 @@ describe('secrets', () => {
   it('returns null when the sealed data is broken', async () => {
     await saveSecret('bad', 'sk-test-0000');
     const all = readStored<Record<string, { iv: Uint8Array; data: ArrayBuffer }>>('secrets', {});
-    writeStored('secrets', { ...all, bad: { iv: all.bad.iv, data: new Uint8Array([1, 2, 3]).buffer } });
+    writeStored('secrets', {
+      ...all,
+      bad: { iv: all.bad.iv, data: new Uint8Array([1, 2, 3]).buffer },
+    });
     expect(await readSecret('bad')).toBeNull();
   });
 

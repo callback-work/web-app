@@ -22,26 +22,54 @@ export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () 
       setStep(i);
       if (i >= steps.length) {
         clearInterval(id);
-        void mailOff.then(clearStored).then(() => { window.location.hash = '#/no-data'; window.location.reload(); });
+        void mailOff.then(clearStored).then(() => {
+          window.location.hash = '#/no-data';
+          window.location.reload();
+        });
       }
     }, 700);
   };
   if (step >= 0) {
     return (
-      <Modal open={open} onClose={() => {}} title={t('del.progress')} sub={t('del.progressSub')} width={480} alert>
+      <Modal
+        open={open}
+        onClose={() => {}}
+        title={t('del.progress')}
+        sub={t('del.progressSub')}
+        width={480}
+        alert
+      >
         <ProgressSteps steps={steps} current={step} />
       </Modal>
     );
   }
   return (
-    <Modal open={open} onClose={onClose} title={t('del.title')} width={440} alert
-      footer={<div className="stack-8" style={{ width: '100%' }}>
-        <Button size="md" fullWidth onClick={() => void run(true)}>{t('del.withBackup')}</Button>
-        <Button size="md" kind="negative" fullWidth onClick={() => void run(false)}>{t('del.without')}</Button>
-        <Button size="md" kind="transparent" fullWidth onClick={onClose}>{t('common:cancel')}</Button>
-      </div>}>
-      <span style={{ color: 'var(--red)' }}><Icon name="trash" size="xl" /></span>
-      <p data-text-style="body" className="muted">{t('del.text')}</p>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t('del.title')}
+      width={440}
+      alert
+      footer={
+        <div className="stack-8" style={{ width: '100%' }}>
+          <Button size="md" fullWidth onClick={() => void run(true)}>
+            {t('del.withBackup')}
+          </Button>
+          <Button size="md" kind="negative" fullWidth onClick={() => void run(false)}>
+            {t('del.without')}
+          </Button>
+          <Button size="md" kind="transparent" fullWidth onClick={onClose}>
+            {t('common:cancel')}
+          </Button>
+        </div>
+      }
+    >
+      <span style={{ color: 'var(--red)' }}>
+        <Icon name="trash" size="xl" />
+      </span>
+      <p data-text-style="body" className="muted">
+        {t('del.text')}
+      </p>
       {plan === 'pro' && <StatusLine tone="warning">{t('del.pro')}</StatusLine>}
     </Modal>
   );

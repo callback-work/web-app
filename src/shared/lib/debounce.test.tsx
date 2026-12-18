@@ -2,17 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useDebounced } from './debounce';
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('useDebounced', () => {
   it('runs once with the last argument after the delay', () => {
     const run = vi.fn();
     const { result } = renderHook(() => useDebounced(run, 300));
-    act(() => { result.current(1); result.current(2); });
+    act(() => {
+      result.current(1);
+      result.current(2);
+    });
     vi.advanceTimersByTime(299);
     expect(run).not.toHaveBeenCalled();
-    act(() => { result.current(3); });
+    act(() => {
+      result.current(3);
+    });
     vi.advanceTimersByTime(299);
     expect(run).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
@@ -50,7 +59,9 @@ describe('useDebounced', () => {
   it('uses the latest callback and keeps a stable function', () => {
     const first = vi.fn();
     const second = vi.fn();
-    const { result, rerender } = renderHook(({ fn }) => useDebounced(fn, 100), { initialProps: { fn: first } });
+    const { result, rerender } = renderHook(({ fn }) => useDebounced(fn, 100), {
+      initialProps: { fn: first },
+    });
     const call = result.current;
     call(1);
     rerender({ fn: second });

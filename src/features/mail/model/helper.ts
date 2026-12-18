@@ -2,16 +2,68 @@ import { useQuery } from '@tanstack/react-query';
 import { askExtension, postToExtension } from '@/features/extension/model/rpc';
 import { presenceStore, useExtension } from '@/features/extension/model/presence';
 
-export interface Cursor { validity: number; uid: number }
-export interface Person { name?: string; address: string }
-export interface Letter { id: string; date?: string; from: Person; to?: Person[]; subject: string; text: string; html?: string }
-export interface Page { letters: Letter[]; cursor: Cursor; more: boolean; remaining: number }
+export interface Cursor {
+  validity: number;
+  uid: number;
+}
+export interface Person {
+  name?: string;
+  address: string;
+}
+export interface Letter {
+  id: string;
+  date?: string;
+  from: Person;
+  to?: Person[];
+  subject: string;
+  text: string;
+  html?: string;
+}
+export interface Page {
+  letters: Letter[];
+  cursor: Cursor;
+  more: boolean;
+  remaining: number;
+}
 
 export type MailErrorCode =
-  | 'noExt' | 'noHelper' | 'helper' | 'timeout' | 'demo'
-  | 'auth' | 'connect' | 'host' | 'outlook' | 'keyring' | 'noAccount' | 'mailbox' | 'server' | 'gone' | 'request' | 'tooBig' | 'internal';
+  | 'noExt'
+  | 'noHelper'
+  | 'helper'
+  | 'timeout'
+  | 'demo'
+  | 'auth'
+  | 'connect'
+  | 'host'
+  | 'outlook'
+  | 'keyring'
+  | 'noAccount'
+  | 'mailbox'
+  | 'server'
+  | 'gone'
+  | 'request'
+  | 'tooBig'
+  | 'internal';
 
-const KNOWN: MailErrorCode[] = ['noExt', 'noHelper', 'helper', 'timeout', 'demo', 'auth', 'connect', 'host', 'outlook', 'keyring', 'noAccount', 'mailbox', 'server', 'gone', 'request', 'tooBig', 'internal'];
+const KNOWN: MailErrorCode[] = [
+  'noExt',
+  'noHelper',
+  'helper',
+  'timeout',
+  'demo',
+  'auth',
+  'connect',
+  'host',
+  'outlook',
+  'keyring',
+  'noAccount',
+  'mailbox',
+  'server',
+  'gone',
+  'request',
+  'tooBig',
+  'internal',
+];
 
 export class MailError extends Error {
   readonly code: MailErrorCode;
@@ -23,8 +75,10 @@ export class MailError extends Error {
   }
 }
 
-export const mailErrorCode = (e: unknown): MailErrorCode => (e instanceof MailError ? e.code : 'internal');
-export const mailErrorDetail = (e: unknown): string | undefined => (e instanceof MailError ? e.detail : undefined);
+export const mailErrorCode = (e: unknown): MailErrorCode =>
+  e instanceof MailError ? e.code : 'internal';
+export const mailErrorDetail = (e: unknown): string | undefined =>
+  e instanceof MailError ? e.detail : undefined;
 
 type Reply = { error: string } | ({ ok: true } & Record<string, unknown>);
 
@@ -36,20 +90,29 @@ async function call<T>(m: Record<string, unknown>, timeout: number): Promise<T> 
   } catch {
     throw new MailError('timeout');
   }
-  if ('error' in res) throw new MailError(String(res.error), 'detail' in res && typeof res.detail === 'string' ? res.detail : undefined);
+  if ('error' in res)
+    throw new MailError(
+      String(res.error),
+      'detail' in res && typeof res.detail === 'string' ? res.detail : undefined,
+    );
   return res as T;
 }
 
-const request = <T,>(req: Record<string, unknown>, timeout = 150_000) => call<T>({ type: 'mail', req }, timeout);
+const request = <T>(req: Record<string, unknown>, timeout = 150_000) =>
+  call<T>({ type: 'mail', req }, timeout);
 
 export const helper = {
   ping: () => request<{ version: string; accounts: string[] }>({ type: 'ping' }, 15_000),
   login: (address: string, password: string, host?: string) =>
-    request<{ address: string; host: string }>({ type: 'login', address, password, ...(host ? { host } : {}) }, 90_000),
+    request<{ address: string; host: string }>(
+      { type: 'login', address, password, ...(host ? { host } : {}) },
+      90_000,
+    ),
   logout: (address: string) => request<{ ok: true }>({ type: 'logout', address }, 15_000),
   fetch: (address: string, after: Cursor | undefined, sinceDays: number) =>
     request<Page>({ type: 'fetch', address, ...(after ? { after } : {}), sinceDays }),
-  get: async (address: string, id: string) => (await request<{ letter: Letter }>({ type: 'get', address, id })).letter,
+  get: async (address: string, id: string) =>
+    (await request<{ letter: Letter }>({ type: 'get', address, id })).letter,
   check: async () => (await call<{ letters: number }>({ type: 'mailCheck' }, 300_000)).letters,
   watch: (address: string | null, cursor?: Cursor) =>
     postToExtension({ type: 'mailWatch', watch: address && cursor ? { address, cursor } : null }),

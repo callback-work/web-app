@@ -11,7 +11,11 @@ async function open(path: string, sample = false) {
   return renderApp(path);
 }
 
-async function addTarget(user: Awaited<ReturnType<typeof open>>['user'], name: string, tier: RegExp) {
+async function addTarget(
+  user: Awaited<ReturnType<typeof open>>['user'],
+  name: string,
+  tier: RegExp,
+) {
   await user.click(screen.getAllByRole('button', { name: 'Добавить компанию' })[0]);
   const dialog = await screen.findByRole('dialog', { name: 'Новая цель' });
   await user.type(within(dialog).getByLabelText('Компания'), name);
@@ -20,7 +24,10 @@ async function addTarget(user: Awaited<ReturnType<typeof open>>['user'], name: s
 }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
 });
 
 describe('TargetsPage', () => {
@@ -31,7 +38,9 @@ describe('TargetsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Новая цель' });
     expect(within(dialog).getByRole('button', { name: 'Добавить компанию' })).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Новая цель' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Новая цель' })).not.toBeInTheDocument(),
+    );
     await addTarget(user, 'Яндекс', /Мечта/);
     await waitFor(() => expect(router.state.location.pathname).toBe('/company/Яндекс'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Яндекс' })).toBeInTheDocument();
@@ -124,7 +133,9 @@ describe('People and next move', () => {
 
     await user.click(within(people).getByRole('button', { name: 'Ещё: Мария Иванова' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Удалить', hidden: true }));
-    await waitFor(() => expect(within(people).queryByText('Мария Иванова')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(people).queryByText('Мария Иванова')).not.toBeInTheDocument(),
+    );
   });
 
   it('sets and clears a follow-up date', async () => {

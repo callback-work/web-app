@@ -3,7 +3,8 @@ import { currentReminders, type Reminder } from './reminders';
 import { notify } from './notify';
 
 const fired = createStore<{ ids: string[] }>({ ids: [] }, 'notify-fired');
-const markFired = (ids: string[]) => fired.set((s) => ({ ids: [...s.ids, ...ids.filter((id) => !s.ids.includes(id))].slice(-300) }));
+const markFired = (ids: string[]) =>
+  fired.set((s) => ({ ids: [...s.ids, ...ids.filter((id) => !s.ids.includes(id))].slice(-300) }));
 
 export function startReminders() {
   let known: Reminder[] = currentReminders();
@@ -12,7 +13,13 @@ export function startReminders() {
   const tick = () => {
     const now = Date.now();
     const done = new Set(fired.get().ids);
-    const due = known.filter((r) => !done.has(r.id) && Date.parse(r.at) <= now && Date.parse(r.at) >= opened && now < Date.parse(r.until));
+    const due = known.filter(
+      (r) =>
+        !done.has(r.id) &&
+        Date.parse(r.at) <= now &&
+        Date.parse(r.at) >= opened &&
+        now < Date.parse(r.until),
+    );
     for (const r of due) notify(r.title, r.body, r.path);
     if (due.length) markFired(due.map((r) => r.id));
     known = currentReminders(new Date(opened));

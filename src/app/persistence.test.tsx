@@ -10,12 +10,24 @@ async function boot(path: string) {
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 50));
-const app = (id: string, company: string): Application => ({ id, company, title: 'Аналитик данных', status: 'sent', city: 'Москва', source: 'manual', archived: false, history: [{ status: 'sent', at: new Date().toISOString(), source: 'manual' }] });
+const app = (id: string, company: string): Application => ({
+  id,
+  company,
+  title: 'Аналитик данных',
+  status: 'sent',
+  city: 'Москва',
+  source: 'manual',
+  archived: false,
+  history: [{ status: 'sent', at: new Date().toISOString(), source: 'manual' }],
+});
 
 describe('local-first persistence', () => {
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
   });
 
   it('keeps data across a reload', async () => {
@@ -57,7 +69,19 @@ describe('local-first persistence', () => {
     const storage = await import('@/shared/lib/storage');
     const { db, persist } = await import('@/shared/api/db');
 
-    act(() => storage.writeStored('targets', { list: [{ id: 't1', company: 'Новая', tier: 'dream', people: [], addedAt: new Date().toISOString() }] }));
+    act(() =>
+      storage.writeStored('targets', {
+        list: [
+          {
+            id: 't1',
+            company: 'Новая',
+            tier: 'dream',
+            people: [],
+            addedAt: new Date().toISOString(),
+          },
+        ],
+      }),
+    );
     expect(await screen.findByText('В целях: Мечта')).toBeInTheDocument();
 
     db.applications.push(app('a2', 'Новая'));
@@ -71,7 +95,17 @@ describe('local-first persistence', () => {
     window.localStorage.setItem('callback:space', 'sample');
     vi.resetModules();
     const storage = await import('@/shared/lib/storage');
-    storage.writeStored('targets', { list: [{ id: 't1', company: 'Чужая', tier: 'dream', people: [], addedAt: new Date().toISOString() }] });
+    storage.writeStored('targets', {
+      list: [
+        {
+          id: 't1',
+          company: 'Чужая',
+          tier: 'dream',
+          people: [],
+          addedAt: new Date().toISOString(),
+        },
+      ],
+    });
     await settle();
     expect(screen.getByText('Чужая: ничего нет')).toBeInTheDocument();
   });

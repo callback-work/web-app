@@ -5,9 +5,14 @@ import { db } from '@/shared/api/db';
 import type { Letter } from '@/features/mail/model/helper';
 
 const toast = vi.fn();
-vi.mock('@/shared/ui', async (orig) => ({ ...(await orig<typeof import('@/shared/ui')>()), toast: (...a: unknown[]) => toast(...a) }));
+vi.mock('@/shared/ui', async (orig) => ({
+  ...(await orig<typeof import('@/shared/ui')>()),
+  toast: (...a: unknown[]) => toast(...a),
+}));
 const takeLetters = vi.fn<(address: string, letters: Letter[]) => Promise<unknown>>();
-vi.mock('@/features/mail/model/incoming', () => ({ takeLetters: (a: string, l: Letter[]) => takeLetters(a, l) }));
+vi.mock('@/features/mail/model/incoming', () => ({
+  takeLetters: (a: string, l: Letter[]) => takeLetters(a, l),
+}));
 
 await import('@/app/i18n');
 const { startBridge } = await import('./bridge');
@@ -15,15 +20,43 @@ const { presenceStore } = await import('./presence');
 const { askExtension } = await import('./rpc');
 const { incomingResume } = await import('@/features/resumes/model/incoming');
 
-const resume = { id: 'r1', main: true, title: 'Аналитик данных', name: 'Анна', role: 'Аналитик', summary: '', skills: ['SQL'], experience: [], education: '' } as unknown as Resume;
-const app = (id: string, p: Partial<Application> = {}): Application => ({ id, company: 'Альфа Лаб', title: 'Аналитик', city: '', source: 'site', status: 'invited', archived: false, history: [], ...p } as Application);
-const vacancy = (id: string, url: string) => ({ id, url, title: 'Аналитик', score: 80, text: 't' } as unknown as Vacancy);
+const resume = {
+  id: 'r1',
+  main: true,
+  title: 'Аналитик данных',
+  name: 'Анна',
+  role: 'Аналитик',
+  summary: '',
+  skills: ['SQL'],
+  experience: [],
+  education: '',
+} as unknown as Resume;
+const app = (id: string, p: Partial<Application> = {}): Application =>
+  ({
+    id,
+    company: 'Альфа Лаб',
+    title: 'Аналитик',
+    city: '',
+    source: 'site',
+    status: 'invited',
+    archived: false,
+    history: [],
+    ...p,
+  }) as Application;
+const vacancy = (id: string, url: string) =>
+  ({ id, url, title: 'Аналитик', score: 80, text: 't' }) as unknown as Vacancy;
 
 type Posted = Record<string, unknown>;
 let posted: Posted[];
 const client = new QueryClient();
-const fromExt = (data: Posted, source: MessageEventSource | null = window, origin = location.origin) =>
-  window.dispatchEvent(new MessageEvent('message', { data: { from: 'callback-ext', ...data }, source, origin }));
+const fromExt = (
+  data: Posted,
+  source: MessageEventSource | null = window,
+  origin = location.origin,
+) =>
+  window.dispatchEvent(
+    new MessageEvent('message', { data: { from: 'callback-ext', ...data }, source, origin }),
+  );
 const states = () => posted.filter((m) => m.type === 'state');
 const last = (type: string) => posted.filter((m) => m.type === type).at(-1);
 
@@ -31,15 +64,25 @@ let started = false;
 let boot: Posted | undefined;
 beforeEach(() => {
   window.localStorage.removeItem('callback:space');
-  db.applications = [app('a1', { next: { kind: 'choose_time' } }), app('a2', { status: 'sent' }), app('a3', { archived: true, next: { kind: 'offer' } })];
+  db.applications = [
+    app('a1', { next: { kind: 'choose_time' } }),
+    app('a2', { status: 'sent' }),
+    app('a3', { archived: true, next: { kind: 'offer' } }),
+  ];
   db.resumes = [resume];
   db.vacancies = [vacancy('v1', 'https://hh.ru/vacancy/1'), vacancy('v2', '')];
   presenceStore.set({ seen: false, features: [] });
   takeLetters.mockReset();
   toast.mockReset();
   posted = [];
-  vi.spyOn(window, 'postMessage').mockImplementation((m: unknown) => { posted.push(m as Posted); });
-  if (!started) { startBridge(client); started = true; boot = states()[0]; }
+  vi.spyOn(window, 'postMessage').mockImplementation((m: unknown) => {
+    posted.push(m as Posted);
+  });
+  if (!started) {
+    startBridge(client);
+    started = true;
+    boot = states()[0];
+  }
 });
 
 describe('sendState', () => {
@@ -49,9 +92,20 @@ describe('sendState', () => {
 
   it('sends the own space state with tasks, resume and saved vacancies on hello', () => {
     fromExt({ type: 'hello', v: 1, version: '2.1.0', features: ['vacancy', 'mail'] });
-    expect(presenceStore.get()).toEqual({ seen: true, version: '2.1.0', features: ['vacancy', 'mail'] });
+    expect(presenceStore.get()).toEqual({
+      seen: true,
+      version: '2.1.0',
+      features: ['vacancy', 'mail'],
+    });
     const s = states().at(-1)!;
-    expect(s).toMatchObject({ from: 'callback-app', type: 'state', v: 1, space: 'own', tasks: 1, reminders: [] });
+    expect(s).toMatchObject({
+      from: 'callback-app',
+      type: 'state',
+      v: 1,
+      space: 'own',
+      tasks: 1,
+      reminders: [],
+    });
     expect(s).not.toHaveProperty('ask');
     expect(s.resume).toMatchObject({ title: 'Аналитик данных' });
     expect((s.resume as { text: string }).text).toContain('Навыки: SQL');
@@ -78,7 +132,13 @@ describe('sendState', () => {
   it('ignores messages from other sources, origins or senders', () => {
     fromExt({ type: 'hello', v: 1 }, null);
     fromExt({ type: 'hello', v: 1 }, window, 'https://evil.example');
-    window.dispatchEvent(new MessageEvent('message', { data: { from: 'callback-app', type: 'hello' }, source: window, origin: location.origin }));
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { from: 'callback-app', type: 'hello' },
+        source: window,
+        origin: location.origin,
+      }),
+    );
     expect(presenceStore.get().seen).toBe(false);
     expect(states()).toHaveLength(0);
   });
@@ -130,21 +190,39 @@ describe('messages', () => {
   });
 
   it('acks a known vacancy without a toast', async () => {
-    fromExt({ type: 'vacancy', qid: 'v3', vacancy: { url: 'https://hh.ru/vacancy/1', text: 'Вакансия аналитика', source: 'hh' } });
-    await vi.waitFor(() => expect(last('ack')).toMatchObject({ qid: 'v3', id: 'v1', existed: true }));
+    fromExt({
+      type: 'vacancy',
+      qid: 'v3',
+      vacancy: { url: 'https://hh.ru/vacancy/1', text: 'Вакансия аналитика', source: 'hh' },
+    });
+    await vi.waitFor(() =>
+      expect(last('ack')).toMatchObject({ qid: 'v3', id: 'v1', existed: true }),
+    );
     expect(toast).not.toHaveBeenCalled();
   });
 
   it('passes a resume to the resumes screen', () => {
-    fromExt({ type: 'resume', qid: 'r1', resume: { source: 'hh', url: 'https://hh.ru/resume/1', text: 'Резюме', title: 'Аналитик' } });
-    expect(incomingResume.get()).toEqual({ source: 'hh', url: 'https://hh.ru/resume/1', text: 'Резюме' });
+    fromExt({
+      type: 'resume',
+      qid: 'r1',
+      resume: { source: 'hh', url: 'https://hh.ru/resume/1', text: 'Резюме', title: 'Аналитик' },
+    });
+    expect(incomingResume.get()).toEqual({
+      source: 'hh',
+      url: 'https://hh.ru/resume/1',
+      text: 'Резюме',
+    });
     expect(last('resumeAck')).toMatchObject({ qid: 'r1' });
     expect(location.hash).toBe('#/resumes?add=true');
   });
 
   it('shows a demo notice once per resume in the sample space', () => {
     window.localStorage.setItem('callback:space', 'sample');
-    const msg = { type: 'resume', qid: 'r2', resume: { source: 'hh', url: 'u', text: 't', title: 'x' } };
+    const msg = {
+      type: 'resume',
+      qid: 'r2',
+      resume: { source: 'hh', url: 'u', text: 't', title: 'x' },
+    };
     fromExt(msg);
     fromExt(msg);
     expect(toast).toHaveBeenCalledTimes(1);

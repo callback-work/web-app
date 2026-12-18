@@ -55,8 +55,13 @@ describe('helper calls', () => {
   it('sends a request through the extension and returns its answer', async () => {
     markPresent('2.0.0', ['vacancy', 'mail']);
     reply = (m) => ({ ok: true, address: (m.req as Req).address, host: 'imap.example.com' });
-    await expect(helper.login('test.person@example.com', 'app-password-test')).resolves.toMatchObject({ address: 'test.person@example.com', host: 'imap.example.com' });
-    expect(sent[0]).toMatchObject({ type: 'mail', req: { type: 'login', address: 'test.person@example.com', password: 'app-password-test' } });
+    await expect(
+      helper.login('test.person@example.com', 'app-password-test'),
+    ).resolves.toMatchObject({ address: 'test.person@example.com', host: 'imap.example.com' });
+    expect(sent[0]).toMatchObject({
+      type: 'mail',
+      req: { type: 'login', address: 'test.person@example.com', password: 'app-password-test' },
+    });
     expect(sent[0].req).not.toHaveProperty('host');
   });
 
@@ -82,16 +87,30 @@ describe('helper calls', () => {
 
   it('fetches pages with and without a cursor', async () => {
     markPresent('2.0.0', ['mail']);
-    reply = () => ({ ok: true, letters: [], cursor: { validity: 1, uid: 1 }, more: false, remaining: 0 });
+    reply = () => ({
+      ok: true,
+      letters: [],
+      cursor: { validity: 1, uid: 1 },
+      more: false,
+      remaining: 0,
+    });
     await helper.fetch('a@b.example', undefined, 90);
     await helper.fetch('a@b.example', { validity: 1, uid: 9 }, 90);
     expect(sent[0].req).toEqual({ type: 'fetch', address: 'a@b.example', sinceDays: 90 });
-    expect(sent[1].req).toEqual({ type: 'fetch', address: 'a@b.example', after: { validity: 1, uid: 9 }, sinceDays: 90 });
+    expect(sent[1].req).toEqual({
+      type: 'fetch',
+      address: 'a@b.example',
+      after: { validity: 1, uid: 9 },
+      sinceDays: 90,
+    });
   });
 
   it('unwraps a letter and the check count', async () => {
     markPresent('2.0.0', ['mail']);
-    reply = (m) => (m.type === 'mailCheck' ? { ok: true, letters: 3 } : { ok: true, letter: { id: 'x1', subject: 'Hi' } });
+    reply = (m) =>
+      m.type === 'mailCheck'
+        ? { ok: true, letters: 3 }
+        : { ok: true, letter: { id: 'x1', subject: 'Hi' } };
     await expect(helper.get('a@b.example', 'x1')).resolves.toEqual({ id: 'x1', subject: 'Hi' });
     await expect(helper.check()).resolves.toBe(3);
     expect(sent[1]).toMatchObject({ type: 'mailCheck' });
@@ -111,13 +130,22 @@ describe('helper calls', () => {
     helper.watch('a@b.example');
     helper.watch(null);
     await vi.waitFor(() => expect(sent).toHaveLength(3));
-    expect(sent.map((m) => m.watch)).toEqual([{ address: 'a@b.example', cursor: { validity: 1, uid: 2 } }, null, null]);
+    expect(sent.map((m) => m.watch)).toEqual([
+      { address: 'a@b.example', cursor: { validity: 1, uid: 2 } },
+      null,
+      null,
+    ]);
     expect(sent[0]).toMatchObject({ type: 'mailWatch' });
   });
 });
 
 describe('useHelper', () => {
-  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }, children);
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(
+      QueryClientProvider,
+      { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+      children,
+    );
 
   it('is noExt without the extension', () => {
     const { result } = renderHook(() => useHelper(), { wrapper });

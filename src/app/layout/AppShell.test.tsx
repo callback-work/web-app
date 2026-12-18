@@ -13,7 +13,10 @@ const settle = () => new Promise((r) => setTimeout(r, 50));
 describe('app shell', () => {
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
   });
 
   it('opens the command palette with Ctrl+K and closes it again', async () => {
@@ -22,7 +25,9 @@ describe('app shell', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(await screen.findByRole('dialog', { name: 'Поиск и команды' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'K', metaKey: true });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Поиск и команды' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Поиск и команды' })).not.toBeInTheDocument(),
+    );
   });
 
   it('opens the palette from the search param', async () => {
@@ -48,18 +53,27 @@ describe('app shell', () => {
     await boot('/help');
     await screen.findByRole('heading', { level: 1, name: 'Помощь' });
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    act(() => { window.dispatchEvent(new Event('offline')); });
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
     expect(await screen.findByText(/Нет сети. Трекер работает/)).toBeInTheDocument();
     online.mockReturnValue(true);
-    act(() => { window.dispatchEvent(new Event('online')); });
-    await waitFor(() => expect(screen.queryByText(/Нет сети. Трекер работает/)).not.toBeInTheDocument());
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(/Нет сети. Трекер работает/)).not.toBeInTheDocument(),
+    );
   });
 });
 
 describe('demo panel', () => {
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
   });
 
   it('switches screen states and flags and keeps them', async () => {
@@ -77,8 +91,14 @@ describe('demo panel', () => {
     view = await boot('/help');
     expect(await screen.findByText(/Нет сети. Трекер работает/)).toBeInTheDocument();
     await view.user.click(screen.getByRole('button', { name: 'Открыть демо-панель' }));
-    await view.user.click(within(await screen.findByRole('dialog', { name: 'Демо' })).getByRole('radio', { name: 'Обычное' }));
-    await waitFor(() => expect(screen.queryByText(/Нет сети. Трекер работает/)).not.toBeInTheDocument());
+    await view.user.click(
+      within(await screen.findByRole('dialog', { name: 'Демо' })).getByRole('radio', {
+        name: 'Обычное',
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(/Нет сети. Трекер работает/)).not.toBeInTheDocument(),
+    );
   });
 
   it('opens the sample data from the own space', async () => {
@@ -97,7 +117,11 @@ describe('demo panel', () => {
     storage.writeStored('targets', { list: [] });
     await settle();
     await view.user.click(await screen.findByRole('button', { name: 'Открыть демо-панель' }));
-    await view.user.click(within(await screen.findByRole('dialog', { name: 'Демо' })).getByRole('button', { name: 'Первый запуск' }));
+    await view.user.click(
+      within(await screen.findByRole('dialog', { name: 'Демо' })).getByRole('button', {
+        name: 'Первый запуск',
+      }),
+    );
     await waitFor(() => expect(window.location.hash).toBe('#/welcome'));
     expect(storage.storedKeys()).toEqual([]);
   });
@@ -116,7 +140,11 @@ describe('demo panel', () => {
   it('is available on bare pages and links to all screens', async () => {
     const { user, router } = await boot('/start');
     await user.click(await screen.findByRole('button', { name: 'Открыть демо-панель' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Демо' })).getByRole('link', { name: 'Все экраны' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Демо' })).getByRole('link', {
+        name: 'Все экраны',
+      }),
+    );
     await waitFor(() => expect(router.state.location.pathname).toBe('/screens'));
   });
 });

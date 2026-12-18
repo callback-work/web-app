@@ -6,7 +6,14 @@ import type { Application } from '@/shared/model/types';
 import { inQuietHours, notifyPrefs, type NotifyPrefs } from './prefs';
 import { permission } from './notify';
 
-export interface Reminder { id: string; at: string; until: string; title: string; body: string; path: string }
+export interface Reminder {
+  id: string;
+  at: string;
+  until: string;
+  title: string;
+  body: string;
+  path: string;
+}
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -29,13 +36,21 @@ function nextFriday(now: Date): Date {
   return d;
 }
 
-const since = (a: Application) => [a.history[a.history.length - 1]?.at, a.remindedAt].filter(Boolean).sort().at(-1);
+const since = (a: Application) =>
+  [a.history[a.history.length - 1]?.at, a.remindedAt].filter(Boolean).sort().at(-1);
 
-export function upcomingReminders(apps: Application[], p: NotifyPrefs, t: TFunction, time: (d: Date) => string, now = new Date()): Reminder[] {
+export function upcomingReminders(
+  apps: Application[],
+  p: NotifyPrefs,
+  t: TFunction,
+  time: (d: Date) => string,
+  now = new Date(),
+): Reminder[] {
   const out: Reminder[] = [];
   const add = (id: string, when: Date, until: Date, title: string, body: string, path: string) => {
     const at = afterQuiet(when, p);
-    if (at > now && at < until && at.getTime() - now.getTime() < AHEAD) out.push({ id, at: at.toISOString(), until: until.toISOString(), title, body, path });
+    if (at > now && at < until && at.getTime() - now.getTime() < AHEAD)
+      out.push({ id, at: at.toISOString(), until: until.toISOString(), title, body, path });
   };
   for (const a of apps) {
     if (a.archived) continue;
@@ -43,25 +58,70 @@ export function upcomingReminders(apps: Application[], p: NotifyPrefs, t: TFunct
     const who = [a.company, a.title].filter(Boolean).join(' · ');
     if (p.deadlines && a.testTask?.due && a.status === 'test_task') {
       const due = new Date(a.testTask.due);
-      add(`${a.id}:test:${a.testTask.due}`, new Date(due.getTime() - DAY), due, t('notifications:remind.test'), who, path);
+      add(
+        `${a.id}:test:${a.testTask.due}`,
+        new Date(due.getTime() - DAY),
+        due,
+        t('notifications:remind.test'),
+        who,
+        path,
+      );
     }
     if (p.deadlines && a.offer?.deadline && a.status === 'offer') {
       const due = new Date(a.offer.deadline);
-      add(`${a.id}:offer:${a.offer.deadline}`, new Date(due.getTime() - DAY), due, t('notifications:remind.offer'), who, path);
+      add(
+        `${a.id}:offer:${a.offer.deadline}`,
+        new Date(due.getTime() - DAY),
+        due,
+        t('notifications:remind.offer'),
+        who,
+        path,
+      );
     }
     if (p.deadlines && a.interview?.at && ['invited', 'interview'].includes(a.status)) {
       const at = new Date(a.interview.at);
-      add(`${a.id}:interview:${a.interview.at}`, new Date(at.getTime() - 2 * HOUR), at, t('notifications:remind.interview', { time: time(at) }), who, path);
+      add(
+        `${a.id}:interview:${a.interview.at}`,
+        new Date(at.getTime() - 2 * HOUR),
+        at,
+        t('notifications:remind.interview', { time: time(at) }),
+        who,
+        path,
+      );
     }
     const from = since(a);
-    if (p.silence && from && !a.quiet && !a.needsReview && ['sent', 'viewed'].includes(a.status) && (!a.next || ['wait', 'remind'].includes(a.next.kind))) {
+    if (
+      p.silence &&
+      from &&
+      !a.quiet &&
+      !a.needsReview &&
+      ['sent', 'viewed'].includes(a.status) &&
+      (!a.next || ['wait', 'remind'].includes(a.next.kind))
+    ) {
       const when = new Date(new Date(from).getTime() + p.silenceDays * DAY);
-      add(`${a.id}:silence:${from}`, when, new Date(when.getTime() + 2 * DAY), t('notifications:remind.silence', { company: a.company, days: t('common:days', { count: p.silenceDays }) }), t('notifications:remind.silenceBody'), path);
+      add(
+        `${a.id}:silence:${from}`,
+        when,
+        new Date(when.getTime() + 2 * DAY),
+        t('notifications:remind.silence', {
+          company: a.company,
+          days: t('common:days', { count: p.silenceDays }),
+        }),
+        t('notifications:remind.silenceBody'),
+        path,
+      );
     }
   }
   if (p.week) {
     const fri = nextFriday(now);
-    add(`week:${fri.toISOString().slice(0, 10)}`, fri, new Date(fri.getTime() + 12 * HOUR), t('notifications:remind.week'), t('notifications:remind.weekBody'), '/week');
+    add(
+      `week:${fri.toISOString().slice(0, 10)}`,
+      fri,
+      new Date(fri.getTime() + 12 * HOUR),
+      t('notifications:remind.week'),
+      t('notifications:remind.weekBody'),
+      '/week',
+    );
   }
   return out.sort((x, y) => x.at.localeCompare(y.at));
 }
@@ -69,5 +129,11 @@ export function upcomingReminders(apps: Application[], p: NotifyPrefs, t: TFunct
 export function currentReminders(now = new Date()): Reminder[] {
   if (currentSpace() !== 'own' || permission() !== 'granted') return [];
   const fmt = new Intl.DateTimeFormat(i18next.language, { hour: '2-digit', minute: '2-digit' });
-  return upcomingReminders(db.applications, notifyPrefs.get(), i18next.t.bind(i18next) as TFunction, (d) => fmt.format(d), now);
+  return upcomingReminders(
+    db.applications,
+    notifyPrefs.get(),
+    i18next.t.bind(i18next) as TFunction,
+    (d) => fmt.format(d),
+    now,
+  );
 }

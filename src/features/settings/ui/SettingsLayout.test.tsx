@@ -14,7 +14,12 @@ const matches = Element.prototype.matches;
 const toggle = (el: HTMLElement, open: boolean) => {
   if (el.hasAttribute('data-popover-open') === open) return;
   el.toggleAttribute('data-popover-open', open);
-  el.dispatchEvent(new Toggle('toggle', { oldState: open ? 'closed' : 'open', newState: open ? 'open' : 'closed' }));
+  el.dispatchEvent(
+    new Toggle('toggle', {
+      oldState: open ? 'closed' : 'open',
+      newState: open ? 'open' : 'closed',
+    }),
+  );
 };
 
 class Toggle extends Event {
@@ -29,10 +34,23 @@ class Toggle extends Event {
 
 function popovers() {
   vi.stubGlobal('ToggleEvent', Toggle);
-  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, sel: string) { return matches.call(this, sel.replaceAll(':popover-open', '[data-popover-open]')); });
-  vi.spyOn(HTMLElement.prototype, 'showPopover').mockImplementation(function (this: HTMLElement) { toggle(this, true); });
-  vi.spyOn(HTMLElement.prototype, 'hidePopover').mockImplementation(function (this: HTMLElement) { toggle(this, false); });
-  vi.spyOn(HTMLElement.prototype, 'togglePopover').mockImplementation(function (this: HTMLElement, force?: unknown) { const open = typeof force === 'boolean' ? force : !this.hasAttribute('data-popover-open'); toggle(this, open); return open; });
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, sel: string) {
+    return matches.call(this, sel.replaceAll(':popover-open', '[data-popover-open]'));
+  });
+  vi.spyOn(HTMLElement.prototype, 'showPopover').mockImplementation(function (this: HTMLElement) {
+    toggle(this, true);
+  });
+  vi.spyOn(HTMLElement.prototype, 'hidePopover').mockImplementation(function (this: HTMLElement) {
+    toggle(this, false);
+  });
+  vi.spyOn(HTMLElement.prototype, 'togglePopover').mockImplementation(function (
+    this: HTMLElement,
+    force?: unknown,
+  ) {
+    const open = typeof force === 'boolean' ? force : !this.hasAttribute('data-popover-open');
+    toggle(this, open);
+    return open;
+  });
 }
 
 describe('settings', () => {
@@ -68,7 +86,9 @@ describe('settings', () => {
   it('follows the system theme', async () => {
     const { user } = await boot('/settings/appearance');
     await user.click(await screen.findByRole('radio', { name: 'Как в системе' }));
-    expect(screen.getByText('Сейчас светлая. Тема поменяется вместе с настройкой устройства.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Сейчас светлая. Тема поменяется вместе с настройкой устройства.'),
+    ).toBeInTheDocument();
     expect(root.dataset.theme).toBe('light');
     expect(window.localStorage.getItem('callback:theme')).toBe('"system"');
   });
@@ -94,11 +114,19 @@ describe('settings', () => {
   it('navigates between sections and marks the current one', async () => {
     const { router, user } = await boot('/settings/appearance');
     const nav = await screen.findByRole('navigation', { name: 'Разделы настроек' });
-    expect(within(nav).getByRole('link', { name: 'Оформление' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Оформление' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await user.click(within(nav).getByRole('link', { name: 'Данные и приватность' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/privacy'));
-    expect(within(nav).getByRole('link', { name: 'Данные и приватность' })).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).getByRole('link', { name: 'Оформление' })).not.toHaveAttribute('aria-current');
+    expect(within(nav).getByRole('link', { name: 'Данные и приватность' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('link', { name: 'Оформление' })).not.toHaveAttribute(
+      'aria-current',
+    );
     expect(await screen.findByText('Статистика для Callback')).toBeInTheDocument();
   });
 });

@@ -20,11 +20,20 @@ describe('canTransition', () => {
 
   it('locks final statuses', () => {
     const all: AppStatus[] = [...STATUS_ORDER, 'rejected', 'closed'];
-    for (const from of ['offer', 'rejected', 'closed'] as const) for (const to of all) expect(canTransition(from, to)).toBe(false);
+    for (const from of ['offer', 'rejected', 'closed'] as const)
+      for (const to of all) expect(canTransition(from, to)).toBe(false);
   });
 
   it('orders the funnel from saved to offer', () => {
-    expect(STATUS_ORDER).toEqual(['saved', 'sent', 'viewed', 'test_task', 'invited', 'interview', 'offer']);
+    expect(STATUS_ORDER).toEqual([
+      'saved',
+      'sent',
+      'viewed',
+      'test_task',
+      'invited',
+      'interview',
+      'offer',
+    ]);
   });
 });
 

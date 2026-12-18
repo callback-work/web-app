@@ -1,13 +1,27 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Reminder } from './reminders';
 
-const mocks = vi.hoisted(() => ({ list: [] as Reminder[], notify: vi.fn(() => true), calls: [] as (Date | undefined)[] }));
-vi.mock('./reminders', () => ({ currentReminders: (now?: Date) => { mocks.calls.push(now); return mocks.list; } }));
+const mocks = vi.hoisted(() => ({
+  list: [] as Reminder[],
+  notify: vi.fn(() => true),
+  calls: [] as (Date | undefined)[],
+}));
+vi.mock('./reminders', () => ({
+  currentReminders: (now?: Date) => {
+    mocks.calls.push(now);
+    return mocks.list;
+  },
+}));
 vi.mock('./notify', () => ({ notify: mocks.notify }));
 
 const START = new Date('2026-12-18T12:00:00.000Z').getTime();
 const r = (id: string, inSec: number, forSec = 3600): Reminder => ({
-  id, at: new Date(START + inSec * 1000).toISOString(), until: new Date(START + (inSec + forSec) * 1000).toISOString(), title: `t-${id}`, body: `b-${id}`, path: `/p/${id}`,
+  id,
+  at: new Date(START + inSec * 1000).toISOString(),
+  until: new Date(START + (inSec + forSec) * 1000).toISOString(),
+  title: `t-${id}`,
+  body: `b-${id}`,
+  path: `/p/${id}`,
 });
 
 beforeEach(() => {

@@ -1,22 +1,49 @@
 import { describe, it, expect } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { readStored } from '@/shared/lib/storage';
-import { asksFor, counterAsk, FIELDS, netOf, parseOffer, setCurrent, useOfferPrefs, yearTax } from './offer';
+import {
+  asksFor,
+  counterAsk,
+  FIELDS,
+  netOf,
+  parseOffer,
+  setCurrent,
+  useOfferPrefs,
+  yearTax,
+} from './offer';
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).toISOString();
 
 describe('parseOffer', () => {
   it('reads a full formal offer', () => {
-    const text = 'Оклад 150 000 рублей до вычета НДФЛ. Годовая премия до 20% от оклада. Испытательный срок 3 месяца. Ежегодный оплачиваемый отпуск 28 календарных дней. ДМС со стоматологией. Гибридный формат работы. Оформление по трудовому договору. Выход на работу 15.01.2027. Просим дать ответ до 25.12.2026.';
+    const text =
+      'Оклад 150 000 рублей до вычета НДФЛ. Годовая премия до 20% от оклада. Испытательный срок 3 месяца. Ежегодный оплачиваемый отпуск 28 календарных дней. ДМС со стоматологией. Гибридный формат работы. Оформление по трудовому договору. Выход на работу 15.01.2027. Просим дать ответ до 25.12.2026.';
     expect(parseOffer(text)).toEqual({
-      text, salary: 150000, gross: true, bonus: 0.2, probation: 3, vacation: 28, dms: true, format: 'hybrid', contract: 'tk',
-      start: at(2027, 1, 15), deadline: at(2026, 12, 25),
+      text,
+      salary: 150000,
+      gross: true,
+      bonus: 0.2,
+      probation: 3,
+      vacation: 28,
+      dms: true,
+      format: 'hybrid',
+      contract: 'tk',
+      start: at(2027, 1, 15),
+      deadline: at(2026, 12, 25),
     });
   });
 
   it('reads thousands, net pay, remote and self-employment', () => {
-    const o = parseOffer('Зарплата 120 тыс. на руки, работа удалённо, оформление как самозанятый. Отпуск 14 дней.');
-    expect(o).toMatchObject({ salary: 120000, gross: false, format: 'remote', contract: 'self', vacation: 14 });
+    const o = parseOffer(
+      'Зарплата 120 тыс. на руки, работа удалённо, оформление как самозанятый. Отпуск 14 дней.',
+    );
+    expect(o).toMatchObject({
+      salary: 120000,
+      gross: false,
+      format: 'remote',
+      contract: 'self',
+      vacation: 14,
+    });
     expect(o.probation).toBeUndefined();
     expect(o.dms).toBeUndefined();
   });
@@ -56,11 +83,23 @@ describe('netOf', () => {
   });
 
   it('keeps net salary as is', () => {
-    expect(netOf({ salary: 100000, gross: false, bonus: 0.1 })).toEqual({ month: 100000, year: 1_320_000, bonusNet: 120_000, taxRate: 0, flat: false });
+    expect(netOf({ salary: 100000, gross: false, bonus: 0.1 })).toEqual({
+      month: 100000,
+      year: 1_320_000,
+      bonusNet: 120_000,
+      taxRate: 0,
+      flat: false,
+    });
   });
 
   it('subtracts the progressive tax from gross salary', () => {
-    expect(netOf({ salary: 100000 })).toEqual({ month: 87000, year: 1_044_000, bonusNet: 0, taxRate: 0.13, flat: false });
+    expect(netOf({ salary: 100000 })).toEqual({
+      month: 87000,
+      year: 1_044_000,
+      bonusNet: 0,
+      taxRate: 0.13,
+      flat: false,
+    });
     const n = netOf({ salary: 200000, bonus: 0.5 })!;
     expect(n.year).toBe(3_108_000);
     expect(n.month).toBe(172_667);
@@ -68,7 +107,11 @@ describe('netOf', () => {
   });
 
   it('uses the flat rate for self-employment and ИП', () => {
-    expect(netOf({ salary: 100000, contract: 'self' })).toMatchObject({ month: 94000, flat: true, taxRate: 0.06 });
+    expect(netOf({ salary: 100000, contract: 'self' })).toMatchObject({
+      month: 94000,
+      flat: true,
+      taxRate: 0.06,
+    });
     expect(netOf({ salary: 100000, contract: 'ip' })).toMatchObject({ month: 94000, flat: true });
     expect(netOf({ salary: 100000, contract: 'gph' })).toMatchObject({ month: 87000, flat: false });
   });
@@ -80,12 +123,41 @@ describe('asksFor', () => {
   });
 
   it('asks nothing for a complete fair offer', () => {
-    expect(asksFor({ salary: 1, gross: true, probation: 3, contract: 'tk', vacation: 28, format: 'office', start: 'x' })).toEqual([]);
+    expect(
+      asksFor({
+        salary: 1,
+        gross: true,
+        probation: 3,
+        contract: 'tk',
+        vacation: 28,
+        format: 'office',
+        start: 'x',
+      }),
+    ).toEqual([]);
   });
 
   it('flags risks', () => {
-    expect(asksFor({ salary: 1, bonus: 0.1, probation: 6, contract: 'gph', format: 'remote', start: 'x' })).toEqual(['gross', 'bonus', 'longProbation', 'notTk']);
-    expect(asksFor({ salary: 1, gross: false, probation: 1, contract: 'tk', vacation: 14, format: 'remote', start: 'x' })).toEqual(['shortVacation']);
+    expect(
+      asksFor({
+        salary: 1,
+        bonus: 0.1,
+        probation: 6,
+        contract: 'gph',
+        format: 'remote',
+        start: 'x',
+      }),
+    ).toEqual(['gross', 'bonus', 'longProbation', 'notTk']);
+    expect(
+      asksFor({
+        salary: 1,
+        gross: false,
+        probation: 1,
+        contract: 'tk',
+        vacation: 14,
+        format: 'remote',
+        start: 'x',
+      }),
+    ).toEqual(['shortVacation']);
   });
 });
 
@@ -95,11 +167,25 @@ describe('counterAsk', () => {
   });
 
   it('prefers floor, then other offers, then range', () => {
-    expect(counterAsk({ salary: 100000 }, { floor: 123001, otherBest: 200000 })).toEqual({ sum: 125000, basis: 'floor' });
-    expect(counterAsk({ salary: 100000 }, { floor: 90000, otherBest: 112000 })).toEqual({ sum: 115000, basis: 'other' });
-    expect(counterAsk({ salary: 100000 }, { rangeTop: 200000 })).toEqual({ sum: 115000, basis: 'range' });
-    expect(counterAsk({ salary: 100000 }, { rangeTop: 104000 })).toEqual({ sum: 105000, basis: 'range' });
-    expect(counterAsk({ salary: 100000 }, { floor: 90000, otherBest: 100000, rangeTop: 100000 })).toBeUndefined();
+    expect(counterAsk({ salary: 100000 }, { floor: 123001, otherBest: 200000 })).toEqual({
+      sum: 125000,
+      basis: 'floor',
+    });
+    expect(counterAsk({ salary: 100000 }, { floor: 90000, otherBest: 112000 })).toEqual({
+      sum: 115000,
+      basis: 'other',
+    });
+    expect(counterAsk({ salary: 100000 }, { rangeTop: 200000 })).toEqual({
+      sum: 115000,
+      basis: 'range',
+    });
+    expect(counterAsk({ salary: 100000 }, { rangeTop: 104000 })).toEqual({
+      sum: 105000,
+      basis: 'range',
+    });
+    expect(
+      counterAsk({ salary: 100000 }, { floor: 90000, otherBest: 100000, rangeTop: 100000 }),
+    ).toBeUndefined();
   });
 });
 

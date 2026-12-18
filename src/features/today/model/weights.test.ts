@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { rankAdvice, recordAdvice, resetAdviceTally, resting, useAdviceTally, weight } from './weights';
+import {
+  rankAdvice,
+  recordAdvice,
+  resetAdviceTally,
+  resting,
+  useAdviceTally,
+  weight,
+} from './weights';
 
 const NOW = new Date('2026-12-18T12:00:00.000Z');
 
@@ -35,8 +42,15 @@ describe('weight and resting', () => {
 describe('recordAdvice', () => {
   it('tallies done and skipped with the skip time', () => {
     const { result } = renderHook(() => useAdviceTally());
-    act(() => { recordAdvice('few', 'done'); recordAdvice('few', 'skip'); recordAdvice('late', 'skip'); });
-    expect(result.current).toEqual({ few: { done: 1, skipped: 1, lastSkip: NOW.toISOString() }, late: { done: 0, skipped: 1, lastSkip: NOW.toISOString() } });
+    act(() => {
+      recordAdvice('few', 'done');
+      recordAdvice('few', 'skip');
+      recordAdvice('late', 'skip');
+    });
+    expect(result.current).toEqual({
+      few: { done: 1, skipped: 1, lastSkip: NOW.toISOString() },
+      late: { done: 0, skipped: 1, lastSkip: NOW.toISOString() },
+    });
     act(() => resetAdviceTally());
     expect(result.current).toEqual({});
   });
@@ -45,7 +59,11 @@ describe('recordAdvice', () => {
 describe('rankAdvice', () => {
   it('drops resting kinds and sorts by weight keeping order on ties', () => {
     const advice = [{ kind: 'a' }, { kind: 'b' }, { kind: 'c' }, { kind: 'd' }];
-    const kinds = { b: { done: 3, skipped: 0 }, c: { done: 0, skipped: 3, lastSkip: NOW.toISOString() }, d: { done: 0, skipped: 1 } };
+    const kinds = {
+      b: { done: 3, skipped: 0 },
+      c: { done: 0, skipped: 3, lastSkip: NOW.toISOString() },
+      d: { done: 0, skipped: 1 },
+    };
     expect(rankAdvice(advice, kinds).map((x) => x.kind)).toEqual(['b', 'a', 'd']);
     expect(rankAdvice(advice, {}).map((x) => x.kind)).toEqual(['a', 'b', 'c', 'd']);
   });

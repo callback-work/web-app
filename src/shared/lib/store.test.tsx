@@ -11,8 +11,12 @@ const load = async () => {
 const tick = () => new Promise((r) => setTimeout(r, 20));
 const others: BroadcastChannel[] = [];
 
-beforeEach(() => { indexedDB = new IDBFactory(); });
-afterEach(() => { others.splice(0).forEach((c) => c.close()); });
+beforeEach(() => {
+  indexedDB = new IDBFactory();
+});
+afterEach(() => {
+  others.splice(0).forEach((c) => c.close());
+});
 
 describe('createStore', () => {
   it('works in memory without a key', async () => {
@@ -66,7 +70,11 @@ describe('useStore', () => {
     const m = await load();
     const s = m.createStore({ n: 1, other: 'x' });
     const renders = vi.fn();
-    function View() { const n = m.useStore(s, (x) => x.n); renders(); return <span>n={n}</span>; }
+    function View() {
+      const n = m.useStore(s, (x) => x.n);
+      renders();
+      return <span>n={n}</span>;
+    }
     render(<View />);
     expect(screen.getByText('n=1')).toBeInTheDocument();
     act(() => s.set((p) => ({ ...p, n: 2 })));
@@ -79,7 +87,10 @@ describe('useStore', () => {
   it('returns the whole state by default', async () => {
     const m = await load();
     const s = m.createStore({ n: 1 });
-    function View() { const v = m.useStore(s); return <span>{JSON.stringify(v)}</span>; }
+    function View() {
+      const v = m.useStore(s);
+      return <span>{JSON.stringify(v)}</span>;
+    }
     render(<View />);
     expect(screen.getByText('{"n":1}')).toBeInTheDocument();
   });

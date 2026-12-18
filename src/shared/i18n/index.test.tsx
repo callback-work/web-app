@@ -45,10 +45,19 @@ describe('setLocale and useT', () => {
   it('saves the locale on the device and rerenders', async () => {
     const m = await load();
     m.initI18n(bundles);
-    function View() { const { t } = m.useT('demo'); return <span>{t('title')} {t('common:hi')}</span>; }
+    function View() {
+      const { t } = m.useT('demo');
+      return (
+        <span>
+          {t('title')} {t('common:hi')}
+        </span>
+      );
+    }
     render(<View />);
     expect(screen.getByText('Демо Привет')).toBeInTheDocument();
-    await act(async () => { m.setLocale('en'); });
+    await act(async () => {
+      m.setLocale('en');
+    });
     expect(screen.getByText('Demo Hello')).toBeInTheDocument();
     expect(localStorage.getItem('callback:locale')).toBe('"en"');
     expect(m.storage.readStored('locale', 'ru')).toBe('en');

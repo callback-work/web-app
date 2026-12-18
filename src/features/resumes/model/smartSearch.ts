@@ -15,13 +15,21 @@ const NOT_SKILL = /^(стаж|опыт|junior|senior|middle|уровень)/i;
 const low = (s: string) => s.toLowerCase();
 
 export type SkillHas = 'skills' | 'fact' | 'none';
-export interface Demand { skill: string; n: number; has: SkillHas; fact?: string }
+export interface Demand {
+  skill: string;
+  n: number;
+  has: SkillHas;
+  fact?: string;
+}
 
 export function skillDemand(targets: Vacancy[], r: Resume, min = 2): Demand[] {
   const count = new Map<string, { skill: string; n: number }>();
   for (const v of targets) {
-    const words = [...v.matched, ...v.gaps.map((g) => g.text), ...v.requirements.flatMap((x) => x.match(LATIN) ?? [])]
-      .filter((w) => w.length <= 24 && !NOT_SKILL.test(w));
+    const words = [
+      ...v.matched,
+      ...v.gaps.map((g) => g.text),
+      ...v.requirements.flatMap((x) => x.match(LATIN) ?? []),
+    ].filter((w) => w.length <= 24 && !NOT_SKILL.test(w));
     for (const w of new Set(words.map(low))) {
       const c = count.get(w) ?? { skill: words.find((x) => low(x) === w)!, n: 0 };
       count.set(w, { ...c, n: c.n + 1 });
@@ -29,11 +37,14 @@ export function skillDemand(targets: Vacancy[], r: Resume, min = 2): Demand[] {
   }
   const skills = new Set(r.skills.map(low));
   const lines = r.experience.flatMap((e) => [e.role, ...e.bullets]);
-  return [...count.values()].filter((c) => c.n >= min).sort((a, b) => b.n - a.n).map((c) => {
-    if (skills.has(low(c.skill))) return { ...c, has: 'skills' as const };
-    const fact = lines.find((l) => low(l).includes(low(c.skill)));
-    return fact ? { ...c, has: 'fact' as const, fact } : { ...c, has: 'none' as const };
-  });
+  return [...count.values()]
+    .filter((c) => c.n >= min)
+    .sort((a, b) => b.n - a.n)
+    .map((c) => {
+      if (skills.has(low(c.skill))) return { ...c, has: 'skills' as const };
+      const fact = lines.find((l) => low(l).includes(low(c.skill)));
+      return fact ? { ...c, has: 'fact' as const, fact } : { ...c, has: 'none' as const };
+    });
 }
 
 export function smartTips(vacancies: Vacancy[], r: Resume, p: Profile): SmartTips {
@@ -47,7 +58,15 @@ export function smartTips(vacancies: Vacancy[], r: Resume, p: Profile): SmartTip
   const title = top && low(top) !== low(r.role) && n >= 2 ? { now: r.role, top, n } : undefined;
 
   const demand = skillDemand(targets, r);
-  const add = demand.filter((d) => d.has === 'fact').map((d) => ({ skill: d.skill, n: d.n, fact: d.fact! }));
+  const add = demand
+    .filter((d) => d.has === 'fact')
+    .map((d) => ({ skill: d.skill, n: d.n, fact: d.fact! }));
   const missing = demand.filter((d) => d.has === 'none').map((d) => ({ skill: d.skill, n: d.n }));
-  return { targets: targets.length, title, add: add.slice(0, 4), missing: missing.slice(0, 4), salary: p.salary || undefined };
+  return {
+    targets: targets.length,
+    title,
+    add: add.slice(0, 4),
+    missing: missing.slice(0, 4),
+    salary: p.salary || undefined,
+  };
 }

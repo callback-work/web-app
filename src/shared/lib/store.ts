@@ -30,6 +30,13 @@ export function createStore<T>(initial: T, persistKey?: string): Store<T> {
   };
 }
 
-export function useStore<T, S = T>(store: Store<T>, select: (s: T) => S = (s) => s as unknown as S): S {
-  return useSyncExternalStore(store.subscribe, () => select(store.get()), () => select(store.get()));
+export function useStore<T, S = T>(
+  store: Store<T>,
+  select: (s: T) => S = (s) => s as unknown as S,
+): S {
+  return useSyncExternalStore(
+    store.subscribe,
+    () => select(store.get()),
+    () => select(store.get()),
+  );
 }

@@ -17,7 +17,10 @@ export const DEMO_DEFAULTS: DemoState = {
   newVersion: false,
 };
 
-export const demoStore = createStore<DemoState>(DEMO_DEFAULTS, import.meta.env.DEV ? 'demo' : undefined);
+export const demoStore = createStore<DemoState>(
+  DEMO_DEFAULTS,
+  import.meta.env.DEV ? 'demo' : undefined,
+);
 
 export const useDemo = <S = DemoState>(select?: (s: DemoState) => S) =>
   useStore(demoStore, select ?? ((s) => s as unknown as S));

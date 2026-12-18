@@ -1,7 +1,20 @@
 import { createStore, useStore } from '@/shared/lib/store';
 
-export type WorkKind = 'sql' | 'sheet' | 'dash' | 'slides' | 'code' | 'design' | 'research' | 'text' | 'other';
-export interface TaskPart { text: string; kind: WorkKind; hours: number }
+export type WorkKind =
+  | 'sql'
+  | 'sheet'
+  | 'dash'
+  | 'slides'
+  | 'code'
+  | 'design'
+  | 'research'
+  | 'text'
+  | 'other';
+export interface TaskPart {
+  text: string;
+  kind: WorkKind;
+  hours: number;
+}
 export type Size = 'evening' | 'day' | 'big';
 
 const KINDS: [WorkKind, RegExp, number][] = [
@@ -17,7 +30,10 @@ const KINDS: [WorkKind, RegExp, number][] = [
 export const OVERHEAD = 1;
 
 export function splitBrief(brief: string): string[] {
-  return brief.split(/\n|;|,|\.\s|\s+и\s+(?=[а-яёa-z])/i).map((x) => x.replace(/^[\s\-–—•\d.)]+/, '').trim()).filter((x) => x.length > 3);
+  return brief
+    .split(/\n|;|,|\.\s|\s+и\s+(?=[а-яёa-z])/i)
+    .map((x) => x.replace(/^[\s\-–—•\d.)]+/, '').trim())
+    .filter((x) => x.length > 3);
 }
 
 export function estimate(brief: string): { parts: TaskPart[]; hours: number; size: Size } {
@@ -38,14 +54,26 @@ export const daysLeft = (due: string | undefined, now = new Date()) =>
 export type AskKey = 'format' | 'criteria' | 'data' | 'scope' | 'time';
 export function questionsFor(brief: string, hours: number, left: number | undefined): AskKey[] {
   const out: AskKey[] = ['format', 'criteria'];
-  if (/данн|база|баз[еуы]|выгрузк|датасет|dataset/i.test(brief) && !/приложен|во вложени|ссылк|прикреп/i.test(brief)) out.push('data');
+  if (
+    /данн|база|баз[еуы]|выгрузк|датасет|dataset/i.test(brief) &&
+    !/приложен|во вложени|ссылк|прикреп/i.test(brief)
+  )
+    out.push('data');
   if (hours > 8) out.push('scope');
   if (left !== undefined && hours > Math.max(1, left - 1) * HOURS_A_DAY) out.push('time');
   return out;
 }
 
-export interface PlanDay { date?: Date; items: string[] }
-export function planDays(parts: TaskPart[], due: string | undefined, labels: { read: string; check: string }, now = new Date()): PlanDay[] {
+export interface PlanDay {
+  date?: Date;
+  items: string[];
+}
+export function planDays(
+  parts: TaskPart[],
+  due: string | undefined,
+  labels: { read: string; check: string },
+  now = new Date(),
+): PlanDay[] {
   const left = daysLeft(due, now);
   const steps = [{ text: labels.read, hours: 0.5 }, ...parts, { text: labels.check, hours: 0.5 }];
   if (left === undefined) return [{ items: steps.map((s) => s.text) }];
@@ -56,10 +84,13 @@ export function planDays(parts: TaskPart[], due: string | undefined, labels: { r
   let used = cap;
   for (const s of steps) {
     if (used + s.hours > cap && out.length < days) {
-      const date = new Date(now); date.setDate(now.getDate() + out.length);
-      out.push({ date, items: [] }); used = 0;
+      const date = new Date(now);
+      date.setDate(now.getDate() + out.length);
+      out.push({ date, items: [] });
+      used = 0;
     }
-    out[out.length - 1].items.push(s.text); used += s.hours;
+    out[out.length - 1].items.push(s.text);
+    used += s.hours;
   }
   return out;
 }
@@ -69,5 +100,6 @@ export const CHECKS: CheckKey[] = ['summary', 'open', 'own', 'name', 'early'];
 
 const store = createStore<Record<string, string[]>>({}, 'testtask');
 export const useTestChecks = (appId: string) => useStore(store, (s) => s[appId] ?? EMPTY);
-export const setTestChecks = (appId: string, v: string[]) => store.set((s) => ({ ...s, [appId]: v }));
+export const setTestChecks = (appId: string, v: string[]) =>
+  store.set((s) => ({ ...s, [appId]: v }));
 const EMPTY: string[] = [];

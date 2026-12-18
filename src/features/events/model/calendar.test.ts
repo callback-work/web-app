@@ -9,11 +9,21 @@ beforeEach(() => {
   clicked = [];
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
   vi.setSystemTime(new Date('2026-12-18T10:00:00.000Z'));
-  vi.stubGlobal('URL', Object.assign(URL, {
-    createObjectURL: vi.fn((b: Blob) => { blobs.push(b); return 'blob:ics'; }),
-    revokeObjectURL: vi.fn(),
-  }));
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { clicked.push(this); });
+  vi.stubGlobal(
+    'URL',
+    Object.assign(URL, {
+      createObjectURL: vi.fn((b: Blob) => {
+        blobs.push(b);
+        return 'blob:ics';
+      }),
+      revokeObjectURL: vi.fn(),
+    }),
+  );
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    clicked.push(this);
+  });
 });
 
 afterEach(() => {
@@ -22,7 +32,15 @@ afterEach(() => {
 
 describe('downloadIcs', () => {
   it('builds a calendar file with event, alarm and escaped text', async () => {
-    expect(downloadIcs({ title: 'Собеседование, Acme; этап', start: '2026-12-20T12:00:00.000Z', minutes: 90, url: 'https://meet.google.com/x', description: 'Строка 1\nСтрока 2' })).toBe(true);
+    expect(
+      downloadIcs({
+        title: 'Собеседование, Acme; этап',
+        start: '2026-12-20T12:00:00.000Z',
+        minutes: 90,
+        url: 'https://meet.google.com/x',
+        description: 'Строка 1\nСтрока 2',
+      }),
+    ).toBe(true);
     const text = await blobs[0].text();
     const lines = text.split('\r\n');
     expect(lines[0]).toBe('BEGIN:VCALENDAR');
@@ -63,7 +81,10 @@ describe('copyText', () => {
   });
 
   it('returns false when the clipboard fails', async () => {
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
     expect(await copyText('hi')).toBe(false);
   });
 });
@@ -74,6 +95,8 @@ describe('openMail', () => {
     vi.stubGlobal('location', loc);
     vi.spyOn(window, 'location', 'get').mockReturnValue(loc as unknown as Location);
     openMail('hr@acme.ru', 'Тема & вопрос', 'Текст\nписьма');
-    expect(loc.href).toBe(`mailto:${encodeURIComponent('hr@acme.ru')}?subject=${encodeURIComponent('Тема & вопрос')}&body=${encodeURIComponent('Текст\nписьма')}`);
+    expect(loc.href).toBe(
+      `mailto:${encodeURIComponent('hr@acme.ru')}?subject=${encodeURIComponent('Тема & вопрос')}&body=${encodeURIComponent('Текст\nписьма')}`,
+    );
   });
 });

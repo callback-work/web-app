@@ -1,6 +1,23 @@
-export type AppStatus = 'saved' | 'sent' | 'viewed' | 'test_task' | 'invited' | 'interview' | 'offer' | 'rejected' | 'closed';
+export type AppStatus =
+  | 'saved'
+  | 'sent'
+  | 'viewed'
+  | 'test_task'
+  | 'invited'
+  | 'interview'
+  | 'offer'
+  | 'rejected'
+  | 'closed';
 
-export const STATUS_ORDER: AppStatus[] = ['saved', 'sent', 'viewed', 'test_task', 'invited', 'interview', 'offer'];
+export const STATUS_ORDER: AppStatus[] = [
+  'saved',
+  'sent',
+  'viewed',
+  'test_task',
+  'invited',
+  'interview',
+  'offer',
+];
 
 export function canTransition(from: AppStatus, to: AppStatus): boolean {
   if (from === 'offer' || from === 'rejected' || from === 'closed') return false;
@@ -22,11 +39,34 @@ export interface StatusEvent {
   letterId?: string;
 }
 
-export type ContactFrom = 'board' | 'mail' | 'referral' | 'linkedin' | 'telegram' | 'event' | 'other';
+export type ContactFrom =
+  | 'board'
+  | 'mail'
+  | 'referral'
+  | 'linkedin'
+  | 'telegram'
+  | 'event'
+  | 'other';
 export type Channel = 'email' | 'phone' | 'telegram' | 'linkedin' | 'chat';
-export interface Person { name: string; role?: string; from?: ContactFrom; email?: string; phone?: string; telegram?: string; linkedin?: string; prefer?: Channel }
+export interface Person {
+  name: string;
+  role?: string;
+  from?: ContactFrom;
+  email?: string;
+  phone?: string;
+  telegram?: string;
+  linkedin?: string;
+  prefer?: Channel;
+}
 
-export type NextKind = 'choose_time' | 'test' | 'confirm_reject' | 'prepare' | 'remind' | 'wait' | 'offer';
+export type NextKind =
+  | 'choose_time'
+  | 'test'
+  | 'confirm_reject'
+  | 'prepare'
+  | 'remind'
+  | 'wait'
+  | 'offer';
 
 export interface Application {
   id: string;
@@ -41,8 +81,17 @@ export interface Application {
   interview?: { at?: string; options?: string[]; link?: string; place?: string; contact?: string };
   testTask?: { due: string; brief: string };
   offer?: {
-    salary: number; start?: string; deadline?: string; gross?: boolean; bonus?: number; probation?: number; vacation?: number; dms?: boolean;
-    format?: 'office' | 'hybrid' | 'remote'; contract?: 'tk' | 'gph' | 'self' | 'ip'; text?: string;
+    salary: number;
+    start?: string;
+    deadline?: string;
+    gross?: boolean;
+    bonus?: number;
+    probation?: number;
+    vacation?: number;
+    dms?: boolean;
+    format?: 'office' | 'hybrid' | 'remote';
+    contract?: 'tk' | 'gph' | 'self' | 'ip';
+    text?: string;
   };
   contact?: string;
   person?: Person;
@@ -98,10 +147,22 @@ export interface ResumeExperience {
   about?: string;
 }
 
-export interface ResumeProject { title: string; role?: string; period?: string; place?: string; text?: string; bullets: string[] }
+export interface ResumeProject {
+  title: string;
+  role?: string;
+  period?: string;
+  place?: string;
+  text?: string;
+  bullets: string[];
+}
 
 export type Degree = 'school' | 'college' | 'bachelor' | 'specialist' | 'master' | 'phd' | 'course';
-export interface Education { place: string; field: string; degree?: Degree; year?: number }
+export interface Education {
+  place: string;
+  field: string;
+  degree?: Degree;
+  year?: number;
+}
 
 export interface Resume {
   id: string;

@@ -11,15 +11,21 @@ export interface TodayState {
 }
 
 export const todayStore = createStore<TodayState>({ hidden: {} }, 'today');
-export const useTodayState = <S,>(select: (s: TodayState) => S) => useStore(todayStore, select);
+export const useTodayState = <S>(select: (s: TodayState) => S) => useStore(todayStore, select);
 
 const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
 
 export function hideTask(id: string) {
-  todayStore.set((s) => ({ ...s, hidden: { ...s.hidden, [dayKey()]: [...(s.hidden[dayKey()] ?? []), id] } }));
+  todayStore.set((s) => ({
+    ...s,
+    hidden: { ...s.hidden, [dayKey()]: [...(s.hidden[dayKey()] ?? []), id] },
+  }));
 }
 export function unhideTask(id: string) {
-  todayStore.set((s) => ({ ...s, hidden: { ...s.hidden, [dayKey()]: (s.hidden[dayKey()] ?? []).filter((x) => x !== id) } }));
+  todayStore.set((s) => ({
+    ...s,
+    hidden: { ...s.hidden, [dayKey()]: (s.hidden[dayKey()] ?? []).filter((x) => x !== id) },
+  }));
 }
 export const setPause = (until?: string) => todayStore.set((s) => ({ ...s, pausedUntil: until }));
 export function setPace(pace: Pace) {
@@ -27,17 +33,40 @@ export function setPace(pace: Pace) {
   todayStore.set((s) => ({ ...s, planFor: undefined }));
 }
 export const usePace = () => useProfile((p) => p.pace);
-export const acceptPlan = (monday: Date) => todayStore.set((s) => ({ ...s, planFor: dayKey(monday) }));
+export const acceptPlan = (monday: Date) =>
+  todayStore.set((s) => ({ ...s, planFor: dayKey(monday) }));
 export const planAccepted = (s: TodayState, monday: Date) => s.planFor === dayKey(monday);
 
 export type AppTask = { id: string; kind: Exclude<NextKind, 'wait'>; app: Application };
-export type ApplyTask = { id: string; kind: 'apply'; vacancy: Vacancy; score: number; ready: boolean };
+export type ApplyTask = {
+  id: string;
+  kind: 'apply';
+  vacancy: Vacancy;
+  score: number;
+  ready: boolean;
+};
 export type AdviceTask = { id: string; kind: 'advice'; advice: Advice };
 export type Task = AppTask | ApplyTask | AdviceTask;
 
-const ORDER: Task['kind'][] = ['choose_time', 'offer', 'test', 'confirm_reject', 'prepare', 'remind', 'advice', 'apply'];
+const ORDER: Task['kind'][] = [
+  'choose_time',
+  'offer',
+  'test',
+  'confirm_reject',
+  'prepare',
+  'remind',
+  'advice',
+  'apply',
+];
 
-export function buildTasks(apps: Application[], hidden: string[], paused: boolean, picks: { vacancy: Vacancy; score: number; ready?: boolean }[] = [], silenceDays?: number, advice: Advice[] = []): Task[] {
+export function buildTasks(
+  apps: Application[],
+  hidden: string[],
+  paused: boolean,
+  picks: { vacancy: Vacancy; score: number; ready?: boolean }[] = [],
+  silenceDays?: number,
+  advice: Advice[] = [],
+): Task[] {
   const g = groupApplications(apps);
   const pool = [...g.attention, ...g.interviews, ...g.waiting];
   const tasks: Task[] = pool
@@ -47,13 +76,26 @@ export function buildTasks(apps: Application[], hidden: string[], paused: boolea
       return { id: app.id, kind, app };
     })
     .filter((x): x is AppTask => !!x)
-    .filter((x) => !paused || x.kind === 'prepare' || x.kind === 'test' || x.kind === 'choose_time');
+    .filter(
+      (x) => !paused || x.kind === 'prepare' || x.kind === 'test' || x.kind === 'choose_time',
+    );
   if (!paused) {
     const first = advice.find((a) => !hidden.includes(`n:${a.kind}`));
     if (first) tasks.push({ id: `n:${first.kind}`, kind: 'advice', advice: first });
-    if (first?.kind !== 'overload') tasks.push(...picks.map((p): ApplyTask => ({ id: `v:${p.vacancy.id}`, kind: 'apply', ...p, ready: !!p.ready })));
+    if (first?.kind !== 'overload')
+      tasks.push(
+        ...picks.map((p): ApplyTask => ({
+          id: `v:${p.vacancy.id}`,
+          kind: 'apply',
+          ...p,
+          ready: !!p.ready,
+        })),
+      );
   }
-  return tasks.filter((t) => !hidden.includes(t.id)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).slice(0, 3);
+  return tasks
+    .filter((t) => !hidden.includes(t.id))
+    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
+    .slice(0, 3);
 }
 
 const EMPTY: string[] = [];
@@ -67,9 +109,14 @@ export function weekStats(apps: Application[], now = new Date()) {
   const events = apps.flatMap((a) => a.history.map((h) => ({ ...h, app: a })));
   return {
     start,
-    sent: apps.filter((a) => { const at = firstSent(a); return at != null && inWeek(at); }).length,
+    sent: apps.filter((a) => {
+      const at = firstSent(a);
+      return at != null && inWeek(at);
+    }).length,
     replies: events.filter((e) => e.source === 'mail' && inWeek(e.at)).length,
-    invites: events.filter((e) => (e.status === 'invited' || e.status === 'interview') && inWeek(e.at)).length,
+    invites: events.filter(
+      (e) => (e.status === 'invited' || e.status === 'interview') && inWeek(e.at),
+    ).length,
     views: events.filter((e) => e.status === 'viewed' && inWeek(e.at)).length,
     rejects: events.filter((e) => e.status === 'rejected' && inWeek(e.at)).length,
   };
@@ -77,14 +124,23 @@ export function weekStats(apps: Application[], now = new Date()) {
 
 export const WEEK_PLAN = PACE_PLAN;
 
-export type PlanDay = { date: Date } & ({ kind: 'apply'; count: number } | { kind: 'interview' | 'prep'; company: string } | { kind: 'review' | 'rest' });
+export type PlanDay = { date: Date } & (
+  | { kind: 'apply'; count: number }
+  | { kind: 'interview' | 'prep'; company: string }
+  | { kind: 'review' | 'rest' }
+);
 
 export function weekPlan(apps: Application[], pace: Pace, weekStart: Date): PlanDay[] {
   const monday = new Date(weekStart);
   monday.setDate(monday.getDate() + 7);
-  const days = Array.from({ length: 5 }, (_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d; });
+  const days = Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
   const sameDay = (x: Date, y: Date) => x.toDateString() === y.toDateString();
-  const interviewOn = (d: Date) => apps.find((a) => !a.archived && a.interview?.at && sameDay(new Date(a.interview.at), d));
+  const interviewOn = (d: Date) =>
+    apps.find((a) => !a.archived && a.interview?.at && sameDay(new Date(a.interview.at), d));
   const plan: PlanDay[] = days.map((date, i) => {
     if (i === 4) return { date, kind: 'review' };
     const iv = interviewOn(date);
@@ -95,7 +151,14 @@ export function weekPlan(apps: Application[], pace: Pace, weekStart: Date): Plan
     if (tomorrow) return { date, kind: 'prep', company: tomorrow.company };
     return { date, kind: 'apply', count: 0 };
   });
-  const free = plan.filter((d): d is PlanDay & { kind: 'apply'; count: number } => d.kind === 'apply');
-  free.forEach((d, i) => { d.count = Math.floor(WEEK_PLAN[pace] / free.length) + (i < WEEK_PLAN[pace] % free.length ? 1 : 0); });
-  return plan.map((d) => (d.kind === 'apply' && d.count === 0 ? { date: d.date, kind: 'rest' } : d));
+  const free = plan.filter(
+    (d): d is PlanDay & { kind: 'apply'; count: number } => d.kind === 'apply',
+  );
+  free.forEach((d, i) => {
+    d.count =
+      Math.floor(WEEK_PLAN[pace] / free.length) + (i < WEEK_PLAN[pace] % free.length ? 1 : 0);
+  });
+  return plan.map((d) =>
+    d.kind === 'apply' && d.count === 0 ? { date: d.date, kind: 'rest' } : d,
+  );
 }

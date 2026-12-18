@@ -3,9 +3,19 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 function fakeMedia(dark: boolean) {
   const listeners = new Set<() => void>();
-  const m = { matches: dark, media: '', addEventListener: (_: string, l: () => void) => listeners.add(l), removeEventListener: (_: string, l: () => void) => listeners.delete(l) };
+  const m = {
+    matches: dark,
+    media: '',
+    addEventListener: (_: string, l: () => void) => listeners.add(l),
+    removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+  };
   vi.stubGlobal('matchMedia', () => m);
-  return { set: (v: boolean) => { m.matches = v; listeners.forEach((l) => l()); } };
+  return {
+    set: (v: boolean) => {
+      m.matches = v;
+      listeners.forEach((l) => l());
+    },
+  };
 }
 
 async function load(dark = false) {
@@ -47,10 +57,14 @@ describe('theme', () => {
     expect(root.classList.contains('dark')).toBe(true);
     expect(root.classList.contains('light')).toBe(false);
     expect(root.style.colorScheme).toBe('dark');
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#0D0F14');
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(
+      '#0D0F14',
+    );
     setTheme('light');
     expect(root.dataset.theme).toBe('light');
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#F3F5F8');
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(
+      '#F3F5F8',
+    );
   });
 
   it('follows the system, other tabs and restores a tampered attribute after init', async () => {

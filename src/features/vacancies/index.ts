@@ -4,6 +4,12 @@ export { VacancyPage } from './ui/VacancyPage';
 export { CompetitionCard } from './ui/CompetitionCard';
 export { AddVacancyDialog } from './ui/AddVacancyDialog';
 export { Score } from './ui/Score';
-export { useVacancies, useVacancy, useLinkVacancy, vacancyKeys, freshPicks } from './model/useVacancies';
+export {
+  useVacancies,
+  useVacancy,
+  useLinkVacancy,
+  vacancyKeys,
+  freshPicks,
+} from './model/useVacancies';
 export { profileFit, rank, type FitReason } from './model/rank';
 export { useSuggest } from './model/suggest';

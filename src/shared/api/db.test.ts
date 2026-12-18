@@ -11,18 +11,33 @@ const load = async () => {
 const tick = () => new Promise((r) => setTimeout(r, 30));
 const empty = () => ({ applications: [], vacancies: [], resumes: [] });
 const others: BroadcastChannel[] = [];
-const peer = () => { const c = new BroadcastChannel('callback'); others.push(c); return c; };
-const app = (id: string, extra: Record<string, unknown> = {}) => ({ id, company: id, ...extra }) as never;
+const peer = () => {
+  const c = new BroadcastChannel('callback');
+  others.push(c);
+  return c;
+};
+const app = (id: string, extra: Record<string, unknown> = {}) =>
+  ({ id, company: id, ...extra }) as never;
 
-beforeEach(() => { indexedDB = new IDBFactory(); });
-afterEach(() => { others.splice(0).forEach((c) => c.close()); });
+beforeEach(() => {
+  indexedDB = new IDBFactory();
+});
+afterEach(() => {
+  others.splice(0).forEach((c) => c.close());
+});
 
 describe('migrateDb', () => {
   it('fills missing lists and bumps the version, keeping a snapshot of the old one', async () => {
     const m = await load();
     const saved = { version: 1, applications: [app('a')], extra: 1 };
     const d = m.migrateDb(saved as never);
-    expect(d).toMatchObject({ version: 3, applications: [{ id: 'a' }], vacancies: [], resumes: [], extra: 1 });
+    expect(d).toMatchObject({
+      version: 3,
+      applications: [{ id: 'a' }],
+      vacancies: [],
+      resumes: [],
+      extra: 1,
+    });
     expect(m.storage.readStored('db.v1', null)).toMatchObject({ version: 1 });
   });
 
@@ -52,14 +67,30 @@ describe('fillDb and persist', () => {
   it('writes only changed rows and deletions', async () => {
     const m = await load();
     await m.idb.loadSpace('own');
-    await m.idb.writeIdb({ rows: { applications: { put: [{ id: 'a', n: 1 }, { id: 'b', n: 1 }], del: [] } } });
+    await m.idb.writeIdb({
+      rows: {
+        applications: {
+          put: [
+            { id: 'a', n: 1 },
+            { id: 'b', n: 1 },
+          ],
+          del: [],
+        },
+      },
+    });
     m.fillDb((await m.idb.readRows())!);
-    m.db.applications = m.db.applications.filter((x) => x.id !== 'b').map((x) => ({ ...x, n: 2 }) as never);
+    m.db.applications = m.db.applications
+      .filter((x) => x.id !== 'b')
+      .map((x) => ({ ...x, n: 2 }) as never);
     m.db.vacancies.push({ id: 'v' } as never);
     m.persist();
     m.persist();
     await tick();
-    expect((await m.idb.readRows())).toEqual({ applications: [{ id: 'a', n: 2 }], vacancies: [{ id: 'v' }], resumes: [] });
+    expect(await m.idb.readRows()).toEqual({
+      applications: [{ id: 'a', n: 2 }],
+      vacancies: [{ id: 'v' }],
+      resumes: [],
+    });
     expect(m.storage.readStored('dbVersion', 0)).toBe(3);
     const write = vi.spyOn(m.idb, 'writeIdb');
     m.persist();
@@ -147,6 +178,8 @@ describe('helpers', () => {
   it('nowIso returns an ISO timestamp', async () => {
     const m = await load();
     expect(m.nowIso()).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-    expect(m.addDays(1, new Date('2026-01-01T00:00:00Z')).toISOString()).toBe('2026-01-02T00:00:00.000Z');
+    expect(m.addDays(1, new Date('2026-01-01T00:00:00Z')).toISOString()).toBe(
+      '2026-01-02T00:00:00.000Z',
+    );
   });
 });

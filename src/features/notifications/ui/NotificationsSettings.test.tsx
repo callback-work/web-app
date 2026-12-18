@@ -34,16 +34,26 @@ describe('NotificationsSettings', () => {
     expect(screen.queryByText('Уведомления браузера выключены.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Прислать пробное' }));
     expect(await screen.findByText('Пробное уведомление отправлено')).toBeInTheDocument();
-    expect(shown[0]).toMatchObject({ title: 'Приглашение на собеседование', body: 'Студия Пиксель, среда в 15:00. Это пробное уведомление Callback.' });
+    expect(shown[0]).toMatchObject({
+      title: 'Приглашение на собеседование',
+      body: 'Студия Пиксель, среда в 15:00. Это пробное уведомление Callback.',
+    });
   });
 
   it('tells when the browser refuses', async () => {
     stubNotification('default', 'denied');
     const { user } = await openSettings();
     await user.click(screen.getByRole('button', { name: 'Включить' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Включить уведомления?' })).getByRole('button', { name: 'Включить уведомления' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Включить уведомления?' })).getByRole(
+        'button',
+        { name: 'Включить уведомления' },
+      ),
+    );
     expect(await screen.findByText('Браузер не разрешил уведомления')).toBeInTheDocument();
-    expect(await screen.findByText('Уведомления запрещены в настройках браузера.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Уведомления запрещены в настройках браузера.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Как разрешить' })).toHaveAttribute('href', '/#/help');
   });
 
@@ -51,16 +61,31 @@ describe('NotificationsSettings', () => {
     const { Notification } = stubNotification('default', 'granted');
     const { user } = await openSettings();
     await user.click(screen.getByRole('button', { name: 'Включить' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Включить уведомления?' })).getByRole('button', { name: 'Не сейчас' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Включить уведомления?' })).not.toBeInTheDocument());
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Включить уведомления?' })).getByRole(
+        'button',
+        { name: 'Не сейчас' },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Включить уведомления?' }),
+      ).not.toBeInTheDocument(),
+    );
     expect(Notification.requestPermission).not.toHaveBeenCalled();
   });
 
   it('explains unsupported browsers and the missing extension', async () => {
     vi.stubGlobal('Notification', undefined);
     await openSettings();
-    expect(screen.getByText('Этот браузер не умеет показывать уведомления. О приглашениях узнаете в Callback.')).toBeInTheDocument();
-    expect(screen.getByText(/^Уведомления приходят, только пока открыта вкладка Callback/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Этот браузер не умеет показывать уведомления. О приглашениях узнаете в Callback.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Уведомления приходят, только пока открыта вкладка Callback/),
+    ).toBeInTheDocument();
   });
 
   it('toggles notification types', async () => {
@@ -69,12 +94,16 @@ describe('NotificationsSettings', () => {
     const card = section('Уведомления');
     const rejects = within(card).getByRole('switch', { name: 'Отказы' });
     expect(rejects).not.toBeChecked();
-    expect(within(card).getByRole('switch', { name: 'Приглашения на собеседование' })).toBeChecked();
+    expect(
+      within(card).getByRole('switch', { name: 'Приглашения на собеседование' }),
+    ).toBeChecked();
     await user.click(rejects);
     await user.click(within(card).getByRole('switch', { name: 'Итоги недели' }));
     expect(notifyPrefs.get()).toMatchObject({ rejects: true, week: false, invite: true });
     expect(rejects).toBeChecked();
-    expect(within(card).getByText('Когда компания молчит 7 дней. Черновик напоминания готов')).toBeInTheDocument();
+    expect(
+      within(card).getByText('Когда компания молчит 7 дней. Черновик напоминания готов'),
+    ).toBeInTheDocument();
   });
 
   it('reflects the silence period from settings', async () => {
@@ -82,10 +111,18 @@ describe('NotificationsSettings', () => {
     await openSettings();
     const card = section('Когда напоминать о себе');
     expect(within(card).getByRole('combobox', { name: 'Без ответа' })).toHaveTextContent('7 дней');
-    expect(within(card).getAllByRole('option', { hidden: true }).map((o) => o.textContent)).toEqual(['5 дней', '7 дней', '10 дней', '14 дней']);
+    expect(
+      within(card)
+        .getAllByRole('option', { hidden: true })
+        .map((o) => o.textContent),
+    ).toEqual(['5 дней', '7 дней', '10 дней', '14 дней']);
     act(() => setNotifyPrefs({ silenceDays: 14 }));
     expect(within(card).getByRole('combobox', { name: 'Без ответа' })).toHaveTextContent('14 дней');
-    expect(within(section('Уведомления')).getByText('Когда компания молчит 14 дней. Черновик напоминания готов')).toBeInTheDocument();
+    expect(
+      within(section('Уведомления')).getByText(
+        'Когда компания молчит 14 дней. Черновик напоминания готов',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows when quiet hours are on', async () => {
@@ -93,7 +130,9 @@ describe('NotificationsSettings', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 18, 23, 30));
     await openSettings();
-    expect(within(section('Тихие часы')).getByText('Сейчас тихие часы, до 09:00 уведомлений не будет')).toBeInTheDocument();
+    expect(
+      within(section('Тихие часы')).getByText('Сейчас тихие часы, до 09:00 уведомлений не будет'),
+    ).toBeInTheDocument();
     expect(within(section('Тихие часы')).getByLabelText('С')).toHaveValue('22:00');
     expect(within(section('Тихие часы')).getByLabelText('До')).toHaveValue('09:00');
   });
@@ -103,6 +142,10 @@ describe('NotificationsSettings', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 18, 12));
     await openSettings();
-    expect(within(section('Тихие часы')).getByText('В эти часы уведомления не приходят. Всё дождётся вас в «Сегодня»')).toBeInTheDocument();
+    expect(
+      within(section('Тихие часы')).getByText(
+        'В эти часы уведомления не приходят. Всё дождётся вас в «Сегодня»',
+      ),
+    ).toBeInTheDocument();
   });
 });

@@ -1,4 +1,11 @@
-import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
+import {
+  createHashHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router';
 import { AppShell } from './layout/AppShell';
 import { BareLayout } from './layout/BareLayout';
 import { NotFound } from './layout/NotFound';
@@ -9,21 +16,51 @@ import { db } from '@/shared/api/db';
 import { onboardingStore } from '@/features/onboarding/model/store';
 
 const anySearch = (s: Record<string, unknown>) => s;
-const firstRun = () => currentSpace() === 'own' && !onboardingStore.get().consent && !db.applications.length && !db.vacancies.length && !db.resumes.length;
+const firstRun = () =>
+  currentSpace() === 'own' &&
+  !onboardingStore.get().consent &&
+  !db.applications.length &&
+  !db.vacancies.length &&
+  !db.resumes.length;
 
-const root = createRootRoute({ component: () => <><Outlet /><RouteAnnouncer /></>, notFoundComponent: NotFound });
+const root = createRootRoute({
+  component: () => (
+    <>
+      <Outlet />
+      <RouteAnnouncer />
+    </>
+  ),
+  notFoundComponent: NotFound,
+});
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: AppShell });
 const bare = createRoute({ getParentRoute: () => root, id: 'bare', component: BareLayout });
 const index = createRoute({
-  getParentRoute: () => root, path: '/',
-  beforeLoad: () => { throw redirect({ to: firstRun() ? '/start' : '/today' }); },
+  getParentRoute: () => root,
+  path: '/',
+  beforeLoad: () => {
+    throw redirect({ to: firstRun() ? '/start' : '/today' });
+  },
 });
 
 const children = ROUTES.map((r) => {
   const parent = r.layout === 'bare' ? bare : shell;
-  const route = createRoute({ getParentRoute: () => parent, path: r.path, component: r.component, validateSearch: anySearch });
+  const route = createRoute({
+    getParentRoute: () => parent,
+    path: r.path,
+    component: r.component,
+    validateSearch: anySearch,
+  });
   if (r.children?.length) {
-    route.addChildren(r.children.map((c) => createRoute({ getParentRoute: () => route, path: c.path, component: c.component, validateSearch: anySearch })));
+    route.addChildren(
+      r.children.map((c) =>
+        createRoute({
+          getParentRoute: () => route,
+          path: c.path,
+          component: c.component,
+          validateSearch: anySearch,
+        }),
+      ),
+    );
   }
   return { parent, route };
 });
@@ -34,4 +71,9 @@ const routeTree = root.addChildren([
   bare.addChildren(children.filter((c) => c.parent === bare).map((c) => c.route)),
 ]);
 
-export const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: 'intent', scrollRestoration: true });
+export const router = createRouter({
+  routeTree,
+  history: createHashHistory(),
+  defaultPreload: 'intent',
+  scrollRestoration: true,
+});

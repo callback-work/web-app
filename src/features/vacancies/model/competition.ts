@@ -1,4 +1,14 @@
-export type Area = 'analytics' | 'product' | 'dev' | 'qa' | 'design' | 'marketing' | 'sales' | 'hr' | 'pm' | 'other';
+export type Area =
+  | 'analytics'
+  | 'product'
+  | 'dev'
+  | 'qa'
+  | 'design'
+  | 'marketing'
+  | 'sales'
+  | 'hr'
+  | 'pm'
+  | 'other';
 export type Region = 'msk' | 'spb' | 'ru';
 export type Level = 'low' | 'normal' | 'high' | 'veryHigh';
 
@@ -15,7 +25,10 @@ const AREAS: [Area, RegExp][] = [
   ['hr', /hr|рекрут|recruit|подбор/i],
   ['pm', /проект|project|scrum|delivery/i],
 ];
-const REGIONS: [Region, RegExp][] = [['msk', /москв|moscow/i], ['spb', /петербург|спб|petersburg/i]];
+const REGIONS: [Region, RegExp][] = [
+  ['msk', /москв|moscow/i],
+  ['spb', /петербург|спб|petersburg/i],
+];
 
 const INDEX: Record<Area, Record<Region, [number, number]>> = {
   analytics: { msk: [11.4, 10.2], spb: [12.8, 12.1], ru: [9.6, 9.1] },
@@ -31,19 +44,30 @@ const INDEX: Record<Area, Record<Region, [number, number]>> = {
 };
 
 export const areaOf = (role: string): Area => AREAS.find(([, re]) => re.test(role))?.[0] ?? 'other';
-export const regionsOf = (cities: string): Region[] => REGIONS.filter(([, re]) => re.test(cities)).map(([r]) => r);
+export const regionsOf = (cities: string): Region[] =>
+  REGIONS.filter(([, re]) => re.test(cities)).map(([r]) => r);
 
-export const levelOf = (n: number): Level => (n < 4 ? 'low' : n < 8 ? 'normal' : n < 12 ? 'high' : 'veryHigh');
+export const levelOf = (n: number): Level =>
+  n < 4 ? 'low' : n < 8 ? 'normal' : n < 12 ? 'high' : 'veryHigh';
 
-export interface CompetitionRow { role: string; area: Area; region: Region; index: number; prev: number; level: Level }
+export interface CompetitionRow {
+  role: string;
+  area: Area;
+  region: Region;
+  index: number;
+  prev: number;
+  level: Level;
+}
 
 export function competition(roles: string[], cities: string): CompetitionRow[] {
   const regions = [...regionsOf(cities), 'ru' as const];
-  return roles.filter((r) => r.trim()).flatMap((role) => {
-    const area = areaOf(role);
-    return regions.map((region) => {
-      const [index, prev] = INDEX[area][region];
-      return { role, area, region, index, prev, level: levelOf(index) };
+  return roles
+    .filter((r) => r.trim())
+    .flatMap((role) => {
+      const area = areaOf(role);
+      return regions.map((region) => {
+        const [index, prev] = INDEX[area][region];
+        return { role, area, region, index, prev, level: levelOf(index) };
+      });
     });
-  });
 }

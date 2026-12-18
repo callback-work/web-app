@@ -6,7 +6,10 @@ export function useTabBadge(count: number) {
     if (!link) return;
     const base = link.dataset.base ?? link.href;
     link.dataset.base = base;
-    if (!count) { link.href = base; return; }
+    if (!count) {
+      link.href = base;
+      return;
+    }
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas');

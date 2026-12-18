@@ -8,10 +8,17 @@ async function openPalette() {
   await screen.findByRole('heading', { name: 'Дела на сегодня' });
   await r.user.keyboard('{Control>}k{/Control}');
   const dialog = await screen.findByRole('dialog', { name: 'Поиск и команды' });
-  return { ...r, dialog, input: within(dialog).getByRole('combobox', { name: 'Компания, вакансия или команда' }) };
+  return {
+    ...r,
+    dialog,
+    input: within(dialog).getByRole('combobox', { name: 'Компания, вакансия или команда' }),
+  };
 }
 
-const options = (dialog: HTMLElement) => within(dialog).queryAllByRole('option').map((o) => o.textContent);
+const options = (dialog: HTMLElement) =>
+  within(dialog)
+    .queryAllByRole('option')
+    .map((o) => o.textContent);
 
 beforeEach(async () => {
   await resetData();
@@ -30,13 +37,22 @@ describe('CommandPalette', () => {
   it('finds an application and opens it with the keyboard', async () => {
     const { user, input, dialog, router } = await openPalette();
     await user.type(input, 'финтех');
-    expect(options(dialog)).toEqual(['Финтех Плюс', 'Финтех Плюс · Junior Product AnalystПригласили', expect.stringMatching(/^Финтех Плюс: /)]);
+    expect(options(dialog)).toEqual([
+      'Финтех Плюс',
+      'Финтех Плюс · Junior Product AnalystПригласили',
+      expect.stringMatching(/^Финтех Плюс: /),
+    ]);
     await user.keyboard('{ArrowDown}');
     expect(within(dialog).getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
-    expect(input).toHaveAttribute('aria-activedescendant', within(dialog).getAllByRole('option')[1].id);
+    expect(input).toHaveAttribute(
+      'aria-activedescendant',
+      within(dialog).getAllByRole('option')[1].id,
+    );
     await user.keyboard('{ArrowUp}{ArrowUp}{ArrowDown}{Enter}');
     await waitFor(() => expect(router.state.location.pathname).toBe('/tracker/fintech'));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Поиск и команды' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Поиск и команды' })).not.toBeInTheDocument(),
+    );
   });
 
   it('runs an action by click', async () => {
@@ -52,8 +68,15 @@ describe('CommandPalette', () => {
     await user.type(input, 'нет такого');
     expect(options(dialog)).toEqual([]);
     expect(within(dialog).getByText('Ничего не нашли')).toBeInTheDocument();
-    expect(within(dialog).getByText('По запросу «нет такого» нет откликов, вакансий и команд. Можно добавить вакансию по ссылке.')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Добавить вакансию' })).toHaveAttribute('href', expect.stringContaining('/vacancies?add=true'));
+    expect(
+      within(dialog).getByText(
+        'По запросу «нет такого» нет откликов, вакансий и команд. Можно добавить вакансию по ссылке.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Добавить вакансию' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/vacancies?add=true'),
+    );
   });
 
   it('opens from the sidebar search button', async () => {

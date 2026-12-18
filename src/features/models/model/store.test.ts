@@ -1,14 +1,48 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ApiError } from '@/shared/api/client';
 import {
-  checkKey, connectLocal, defaultModel, disconnectLocal, findLocalModels, markKey, modelsStore, moveUp, recheckKey, removeKey, routeFor, saveKey, setAutoSwitch, setMode, setTask, statusOf, type ApiKey, type ModelsState,
+  checkKey,
+  connectLocal,
+  defaultModel,
+  disconnectLocal,
+  findLocalModels,
+  markKey,
+  modelsStore,
+  moveUp,
+  recheckKey,
+  removeKey,
+  routeFor,
+  saveKey,
+  setAutoSwitch,
+  setMode,
+  setTask,
+  statusOf,
+  type ApiKey,
+  type ModelsState,
 } from './store';
 import { hasSecret, readSecret, saveSecret } from './secrets';
 
 const EMPTY: ModelsState = { mode: 'keys', keys: [], tasks: {}, fallback: [], autoSwitch: false };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-const key = (p: Partial<ApiKey> = {}): ApiKey => ({ id: 'openai-1', provider: 'openai', masked: 'sk-…0000', status: 'ok', models: [{ id: 'gpt-5-mini', name: 'gpt-5-mini' }, { id: 'gpt-5', name: 'gpt-5' }], ...p });
-const codeOf = async (p: Promise<unknown>) => { try { await p; } catch (e) { return (e as ApiError).code; } return 'none'; };
+const key = (p: Partial<ApiKey> = {}): ApiKey => ({
+  id: 'openai-1',
+  provider: 'openai',
+  masked: 'sk-…0000',
+  status: 'ok',
+  models: [
+    { id: 'gpt-5-mini', name: 'gpt-5-mini' },
+    { id: 'gpt-5', name: 'gpt-5' },
+  ],
+  ...p,
+});
+const codeOf = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (e) {
+    return (e as ApiError).code;
+  }
+  return 'none';
+};
 
 beforeEach(() => modelsStore.set(EMPTY));
 
@@ -21,29 +55,57 @@ describe('checkKey', () => {
   });
 
   it('lists models and masks the key', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ data: [{ id: 'gpt-5' }] })));
-    expect(await checkKey('openai', '  sk-test-0000  ')).toEqual({ masked: 'sk-test-…0000', models: [{ id: 'gpt-5', name: 'gpt-5' }] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ data: [{ id: 'gpt-5' }] })),
+    );
+    expect(await checkKey('openai', '  sk-test-0000  ')).toEqual({
+      masked: 'sk-test-…0000',
+      models: [{ id: 'gpt-5', name: 'gpt-5' }],
+    });
   });
 
   it('masks Anthropic keys up to the second dash', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ data: [] })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ data: [] })),
+    );
     expect((await checkKey('anthropic', 'sk-ant-api03-abcdef1234')).masked).toBe('sk-ant-…1234');
   });
 
-  it.each([[401, 'invalid'], [429, 'limit'], [500, 'server'], [404, 'server']])('turns HTTP %i into ApiError %s', async (status, code) => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status })));
+  it.each([
+    [401, 'invalid'],
+    [429, 'limit'],
+    [500, 'server'],
+    [404, 'server'],
+  ])('turns HTTP %i into ApiError %s', async (status, code) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x', { status })),
+    );
     expect(await codeOf(checkKey('openai', 'sk-test-0000'))).toBe(code);
   });
 
   it('turns a network failure into ApiError network', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('offline');
+      }),
+    );
     expect(await codeOf(checkKey('openai', 'sk-test-0000'))).toBe('network');
   });
 });
 
 describe('defaultModel', () => {
   it('picks a fast model for reading and a strong one for adaptation', () => {
-    const k = key({ models: [{ id: 'claude-opus', name: '' }, { id: 'claude-haiku-4', name: '' }, { id: 'claude-sonnet-4', name: '' }] });
+    const k = key({
+      models: [
+        { id: 'claude-opus', name: '' },
+        { id: 'claude-haiku-4', name: '' },
+        { id: 'claude-sonnet-4', name: '' },
+      ],
+    });
     expect(defaultModel(k, 'analyze')).toBe('claude-haiku-4');
     expect(defaultModel(k, 'adapt')).toBe('claude-sonnet-4');
   });
@@ -54,13 +116,31 @@ describe('defaultModel', () => {
   });
 
   it('does not take flash-lite as fast', () => {
-    expect(defaultModel(key({ models: [{ id: 'gemini-flash-lite', name: '' }, { id: 'gemini-2.5-flash', name: '' }] }), 'analyze')).toBe('gemini-2.5-flash');
+    expect(
+      defaultModel(
+        key({
+          models: [
+            { id: 'gemini-flash-lite', name: '' },
+            { id: 'gemini-2.5-flash', name: '' },
+          ],
+        }),
+        'analyze',
+      ),
+    ).toBe('gemini-2.5-flash');
   });
 });
 
 describe('saveKey and removeKey', () => {
   it('saves the secret and makes the key main', async () => {
-    await saveKey('openai', ' sk-test-0000 ', 'sk-…0000', [{ id: 'gpt-5', name: 'GPT-5' }], 'ok', true, 'gpt-5');
+    await saveKey(
+      'openai',
+      ' sk-test-0000 ',
+      'sk-…0000',
+      [{ id: 'gpt-5', name: 'GPT-5' }],
+      'ok',
+      true,
+      'gpt-5',
+    );
     const s = modelsStore.get();
     const k = s.keys[0];
     expect(k).toMatchObject({ provider: 'openai', masked: 'sk-…0000', status: 'ok' });
@@ -93,7 +173,15 @@ describe('saveKey and removeKey', () => {
   });
 
   it('removes a key, its secret, fallback and tasks', async () => {
-    await saveKey('xai', 'xai-test-0000', 'xai-…0000', [{ id: 'grok-4', name: 'grok-4' }], 'ok', true, 'grok-4');
+    await saveKey(
+      'xai',
+      'xai-test-0000',
+      'xai-…0000',
+      [{ id: 'grok-4', name: 'grok-4' }],
+      'ok',
+      true,
+      'grok-4',
+    );
     const id = modelsStore.get().keys[0].id;
     removeKey(id);
     expect(modelsStore.get()).toMatchObject({ keys: [], fallback: [], tasks: {} });
@@ -105,7 +193,10 @@ describe('recheckKey', () => {
   it('marks the key ok with fresh models', async () => {
     modelsStore.set({ ...EMPTY, keys: [key({ status: 'limit' })] });
     await saveSecret('openai-1', 'sk-test-0000');
-    vi.stubGlobal('fetch', vi.fn(async () => json({ data: [{ id: 'gpt-5.1' }] })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ data: [{ id: 'gpt-5.1' }] })),
+    );
     const k = await recheckKey('openai-1');
     expect(k).toMatchObject({ status: 'ok', models: [{ id: 'gpt-5.1', name: 'gpt-5.1' }] });
   });
@@ -119,7 +210,10 @@ describe('recheckKey', () => {
   it('marks the key limited on 429', async () => {
     modelsStore.set({ ...EMPTY, keys: [key()] });
     await saveSecret('openai-1', 'sk-test-0000');
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('quota', { status: 429 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('quota', { status: 429 })),
+    );
     expect(await codeOf(recheckKey('openai-1'))).toBe('limit');
     expect(modelsStore.get().keys[0].status).toBe('limit');
   });
@@ -127,7 +221,10 @@ describe('recheckKey', () => {
   it('keeps the status on a server error', async () => {
     modelsStore.set({ ...EMPTY, keys: [key()] });
     await saveSecret('openai-1', 'sk-test-0000');
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 502 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('down', { status: 502 })),
+    );
     expect(await codeOf(recheckKey('openai-1'))).toBe('server');
     expect(modelsStore.get().keys[0].status).toBe('ok');
   });
@@ -137,12 +234,23 @@ describe('local model', () => {
   it('lists Ollama models from /api/tags', async () => {
     const fetch = vi.fn(async () => json({ models: [{ name: 'llama3.1:8b', size: 4.9e9 }] }));
     vi.stubGlobal('fetch', fetch);
-    expect(await findLocalModels('http://localhost:11434/')).toEqual([{ name: 'llama3.1:8b', size: 4.9e9 }]);
-    expect(fetch.mock.calls[0]).toEqual(['http://localhost:11434/api/tags', expect.objectContaining({ signal: expect.any(AbortSignal) })]);
+    expect(await findLocalModels('http://localhost:11434/')).toEqual([
+      { name: 'llama3.1:8b', size: 4.9e9 },
+    ]);
+    expect(fetch.mock.calls[0]).toEqual([
+      'http://localhost:11434/api/tags',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    ]);
   });
 
   it('returns an empty list when Ollama has none and fails on a bad status', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json({})).mockResolvedValueOnce(new Response('', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json({}))
+        .mockResolvedValueOnce(new Response('', { status: 500 })),
+    );
     expect(await findLocalModels('http://localhost:11434')).toEqual([]);
     await expect(findLocalModels('http://localhost:11434')).rejects.toThrow('bad status');
   });
@@ -151,9 +259,18 @@ describe('local model', () => {
     connectLocal('http://localhost:11434', 'qwen2.5:7b');
     connectLocal('http://localhost:11434', 'llama3.1:8b');
     setTask('mail', 'local:llama3.1:8b');
-    expect(modelsStore.get()).toMatchObject({ mode: 'local', local: { model: 'llama3.1:8b' }, fallback: ['local'] });
+    expect(modelsStore.get()).toMatchObject({
+      mode: 'local',
+      local: { model: 'llama3.1:8b' },
+      fallback: ['local'],
+    });
     disconnectLocal();
-    expect(modelsStore.get()).toMatchObject({ mode: 'keys', local: undefined, fallback: [], tasks: {} });
+    expect(modelsStore.get()).toMatchObject({
+      mode: 'keys',
+      local: undefined,
+      fallback: [],
+      tasks: {},
+    });
   });
 });
 
@@ -170,13 +287,21 @@ describe('routeFor', () => {
   });
 
   it('skips invalid keys and a missing local model', () => {
-    modelsStore.set({ ...EMPTY, keys: [key({ status: 'invalid' })], tasks: { analyze: 'key:openai-1:gpt-5', mail: 'local:llama' } });
+    modelsStore.set({
+      ...EMPTY,
+      keys: [key({ status: 'invalid' })],
+      tasks: { analyze: 'key:openai-1:gpt-5', mail: 'local:llama' },
+    });
     expect(routeFor('analyze')).toBeNull();
     expect(routeFor('mail')).toBeNull();
   });
 
   it('prefers the local model in local mode and keys in keys mode', () => {
-    modelsStore.set({ ...EMPTY, keys: [key()], local: { url: 'http://localhost:11434', model: 'llama' } });
+    modelsStore.set({
+      ...EMPTY,
+      keys: [key()],
+      local: { url: 'http://localhost:11434', model: 'llama' },
+    });
     expect(routeFor('analyze')).toBe('key:openai-1:gpt-5-mini');
     setMode('local');
     expect(routeFor('analyze')).toBe('local:llama');
@@ -197,7 +322,12 @@ describe('small setters', () => {
     modelsStore.set({ ...EMPTY, keys: [key()] });
     markKey('openai-1', { status: 'limit' });
     expect(modelsStore.get().keys[0].status).toBe('limit');
-    expect([statusOf('invalid'), statusOf('limit'), statusOf('server'), statusOf('timeout')]).toEqual(['invalid', 'limit', null, null]);
+    expect([
+      statusOf('invalid'),
+      statusOf('limit'),
+      statusOf('server'),
+      statusOf('timeout'),
+    ]).toEqual(['invalid', 'limit', null, null]);
   });
 });
 
@@ -205,13 +335,26 @@ describe('migration of old saved state', () => {
   it('fixes string models, lost secrets, unknown mode and old callback refs on load', async () => {
     vi.resetModules();
     const storage = await import('@/shared/lib/storage');
-    storage.fillStored(new Map<string, unknown>([['models', {
-      mode: 'callback', keys: [{ id: 'k1', provider: 'openai', masked: 'x', status: 'ok', models: ['gpt-5'] }],
-      tasks: { analyze: 'callback:fast', adapt: 'key:k1:gpt-5' }, fallback: ['callback', 'key:k1'], autoSwitch: false,
-    }]]));
+    storage.fillStored(
+      new Map<string, unknown>([
+        [
+          'models',
+          {
+            mode: 'callback',
+            keys: [{ id: 'k1', provider: 'openai', masked: 'x', status: 'ok', models: ['gpt-5'] }],
+            tasks: { analyze: 'callback:fast', adapt: 'key:k1:gpt-5' },
+            fallback: ['callback', 'key:k1'],
+            autoSwitch: false,
+          },
+        ],
+      ]),
+    );
     const { modelsStore: fresh } = await import('./store');
     expect(fresh.get()).toMatchObject({
-      mode: 'keys', keys: [{ id: 'k1', models: [{ id: 'gpt-5', name: 'gpt-5' }], status: 'invalid' }], tasks: { adapt: 'key:k1:gpt-5' }, fallback: ['key:k1'],
+      mode: 'keys',
+      keys: [{ id: 'k1', models: [{ id: 'gpt-5', name: 'gpt-5' }], status: 'invalid' }],
+      tasks: { adapt: 'key:k1:gpt-5' },
+      fallback: ['key:k1'],
     });
   });
 });

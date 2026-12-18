@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setDemo, DEMO_DEFAULTS } from '@/shared/lib/demo';
 import { ApiError, mutate, query, wait } from './client';
 
-beforeEach(() => { setDemo(DEMO_DEFAULTS); });
+beforeEach(() => {
+  setDemo(DEMO_DEFAULTS);
+});
 
 describe('ApiError', () => {
   it('carries a code and defaults message to it', () => {
@@ -72,7 +74,11 @@ describe('mutate', () => {
   });
 
   it('passes through errors thrown by the action', async () => {
-    await expect(mutate(() => { throw new Error('boom'); })).rejects.toThrow('boom');
+    await expect(
+      mutate(() => {
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
   });
 });
 

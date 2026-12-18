@@ -10,7 +10,12 @@ import { setDemo } from '@/shared/lib/demo';
 
 function Gated({ run }: { run: () => void }) {
   const { gate, dialog } = useConsentGate();
-  return <><button onClick={() => gate(run)}>Действие</button>{dialog}</>;
+  return (
+    <>
+      <button onClick={() => gate(run)}>Действие</button>
+      {dialog}
+    </>
+  );
 }
 
 describe('useConsentGate', () => {
@@ -21,7 +26,10 @@ describe('useConsentGate', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Действие' }));
     const dialog = await screen.findByRole('dialog', { name: 'Перед началом' });
     expect(run).not.toHaveBeenCalled();
-    expect(within(dialog).getByRole('link', { name: 'Полный текст согласия' })).toHaveAttribute('href', '#/help');
+    expect(within(dialog).getByRole('link', { name: 'Полный текст согласия' })).toHaveAttribute(
+      'href',
+      '#/help',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Принимаю и продолжаю' }));
     expect(run).toHaveBeenCalledTimes(1);
     expect(onboardingStore.get().consent).toBe(true);
@@ -35,7 +43,11 @@ describe('useConsentGate', () => {
     const run = vi.fn();
     render(<Gated run={run} />);
     await userEvent.click(screen.getByRole('button', { name: 'Действие' }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Перед началом' })).getByRole('button', { name: 'Не сейчас' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Перед началом' })).getByRole('button', {
+        name: 'Не сейчас',
+      }),
+    );
     expect(run).not.toHaveBeenCalled();
     expect(onboardingStore.get().consent).toBe(false);
   });

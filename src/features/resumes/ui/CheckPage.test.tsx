@@ -7,11 +7,15 @@ describe('CheckPage', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     const { user } = await renderApp('/check');
-    expect(await screen.findByRole('heading', { name: 'Что спросят по вашему резюме' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Что спросят по вашему резюме' }),
+    ).toBeInTheDocument();
     const run = screen.getByRole('button', { name: 'Проверить' });
     expect(run).toBeDisabled();
     await user.click(screen.getByLabelText('Текст резюме'));
-    await user.paste('Увеличил выручку на 20%\nКоммуникабельный\nПисал запросы\nНавыки: SQL, Tableau');
+    await user.paste(
+      'Увеличил выручку на 20%\nКоммуникабельный\nПисал запросы\nНавыки: SQL, Tableau',
+    );
     await user.click(run);
     expect(await screen.findByRole('heading', { name: '4 места' })).toBeInTheDocument();
     expect(screen.getByText('Цифра')).toBeInTheDocument();
@@ -20,7 +24,10 @@ describe('CheckPage', () => {
     expect(screen.getAllByText('Навык не назван')).toHaveLength(2);
     expect(screen.getByText(/Спросят, как считали «20%»/)).toBeInTheDocument();
     expect(screen.getByText('20%', { selector: 'mark' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Открыть Callback' })).toHaveAttribute('href', expect.stringContaining('/start'));
+    expect(screen.getByRole('link', { name: 'Открыть Callback' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/start'),
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -29,7 +36,11 @@ describe('CheckPage', () => {
     await user.click(await screen.findByLabelText('Текст резюме'));
     await user.paste('Писал запросы к базе\nНавыки: запросы');
     await user.click(screen.getByRole('button', { name: 'Проверить' }));
-    expect(await screen.findByText(/Цифр без объяснения, громких формулировок и навыков без примера не нашли/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /Цифр без объяснения, громких формулировок и навыков без примера не нашли/,
+      ),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText('Текст резюме'), '!');
     expect(screen.queryByText(/не нашли/)).not.toBeInTheDocument();
   });

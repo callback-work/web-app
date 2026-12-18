@@ -14,10 +14,18 @@ export interface Edit {
   tell?: string;
 }
 
-export interface PackageTexts { cover: string; message: string; about: string; qa: { q: string; a: string }[] }
+export interface PackageTexts {
+  cover: string;
+  message: string;
+  about: string;
+  qa: { q: string; a: string }[];
+}
 
 export type IssueKind = 'number' | 'date' | 'skill' | 'role' | 'verb';
-export interface Dropped { after: string; issues: { kind: IssueKind; word: string }[] }
+export interface Dropped {
+  after: string;
+  issues: { kind: IssueKind; word: string }[];
+}
 
 export interface Session {
   vacancyId: string;
@@ -41,11 +49,23 @@ export interface AdaptationState {
 const month = () => new Date().toISOString().slice(0, 7);
 export const FREE_LIMIT = 3;
 
-export const adaptationStore = createStore<AdaptationState>({ sessions: {}, used: 1, month: month() }, 'adaptation');
-export const useAdaptation = <S,>(select: (s: AdaptationState) => S) => useStore(adaptationStore, select);
+export const adaptationStore = createStore<AdaptationState>(
+  { sessions: {}, used: 1, month: month() },
+  'adaptation',
+);
+export const useAdaptation = <S>(select: (s: AdaptationState) => S) =>
+  useStore(adaptationStore, select);
 
 export function getSession(vacancyId: string, resumeId: string): Session {
-  return adaptationStore.get().sessions[vacancyId] ?? { vacancyId, resumeId, lang: 'ru', answers: {}, edits: [] };
+  return (
+    adaptationStore.get().sessions[vacancyId] ?? {
+      vacancyId,
+      resumeId,
+      lang: 'ru',
+      answers: {},
+      edits: [],
+    }
+  );
 }
 
 export function saveSession(s: Session) {
@@ -61,7 +81,9 @@ export function dropSession(vacancyId: string) {
 }
 
 export function countUse() {
-  adaptationStore.set((st) => (st.month === month() ? { ...st, used: st.used + 1 } : { ...st, month: month(), used: 1 }));
+  adaptationStore.set((st) =>
+    st.month === month() ? { ...st, used: st.used + 1 } : { ...st, month: month(), used: 1 },
+  );
 }
 
 export const usedThisMonth = (s: AdaptationState) => (s.month === month() ? s.used : 0);

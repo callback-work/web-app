@@ -21,14 +21,21 @@ export function AppShell() {
   const navigate = useNavigate();
   const [paletteState, setPalette] = useState(false);
   const palette = paletteState || !!search.palette;
-  const closePalette = () => { setPalette(false); if (search.palette) void navigate({ to: '.', search: {} as never, replace: true, resetScroll: false }); };
+  const closePalette = () => {
+    setPalette(false);
+    if (search.palette)
+      void navigate({ to: '.', search: {} as never, replace: true, resetScroll: false });
+  };
   const attention = useAttentionCount();
   useTabBadge(attention);
   const badges = { today: attention || undefined, tracker: attention || undefined };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((v) => !v); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((v) => !v);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -36,7 +43,18 @@ export function AppShell() {
 
   return (
     <div className="cb-app" data-phone={phone || undefined}>
-      <ButtonBase asChild variant="secondary" appearance="fill"><a href="#content" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('content')?.focus(); }}>{t('skip')}</a></ButtonBase>
+      <ButtonBase asChild variant="secondary" appearance="fill">
+        <a
+          href="#content"
+          className="skip-link"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('content')?.focus();
+          }}
+        >
+          {t('skip')}
+        </a>
+      </ButtonBase>
       {!phone && <Sidebar badges={badges} onSearch={() => setPalette(true)} />}
       {phone && <TopBar onSearch={() => setPalette(true)} />}
       <main id="content" tabIndex={-1} className="cb-main">
@@ -62,9 +80,34 @@ function GlobalLines() {
   const offline = !online || demo.screen === 'offline';
   return (
     <>
-      {offline && <StatusLine tone="warning" icon="wifi">{t('shell.offline')}</StatusLine>}
-      {mail === 'expired' && <StatusLine tone="warning" action={{ label: t('shell.confirmAccess'), to: '/mail/connect' }}>{t('shell.mailExpired')}</StatusLine>}
-      {demo.newVersion && <StatusLine tone="info" icon="refresh" action={{ label: t('shell.reload'), onClick: () => { setDemo({ newVersion: false }); window.location.reload(); } }}>{t('shell.newVersion')}</StatusLine>}
+      {offline && (
+        <StatusLine tone="warning" icon="wifi">
+          {t('shell.offline')}
+        </StatusLine>
+      )}
+      {mail === 'expired' && (
+        <StatusLine
+          tone="warning"
+          action={{ label: t('shell.confirmAccess'), to: '/mail/connect' }}
+        >
+          {t('shell.mailExpired')}
+        </StatusLine>
+      )}
+      {demo.newVersion && (
+        <StatusLine
+          tone="info"
+          icon="refresh"
+          action={{
+            label: t('shell.reload'),
+            onClick: () => {
+              setDemo({ newVersion: false });
+              window.location.reload();
+            },
+          }}
+        >
+          {t('shell.newVersion')}
+        </StatusLine>
+      )}
     </>
   );
 }
@@ -73,10 +116,17 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
   const { t } = useTranslation('common');
   return (
     <header className="cb-topbar">
-      <TextLink asChild><Link to="/today" className="row cb-home-link" aria-label={t('appName')}><Logo size={28} /><span data-text-style="label-lg">{t('appName')}</span></Link></TextLink>
+      <TextLink asChild>
+        <Link to="/today" className="row cb-home-link" aria-label={t('appName')}>
+          <Logo size={28} />
+          <span data-text-style="label-lg">{t('appName')}</span>
+        </Link>
+      </TextLink>
       <span className="spacer" />
       {import.meta.env.DEV && <DemoPanel variant="icon" />}
-      <Button kind="transparent" size="md" square onClick={onSearch} aria-label={t('nav.search')}><Icon name="search" /></Button>
+      <Button kind="transparent" size="md" square onClick={onSearch} aria-label={t('nav.search')}>
+        <Icon name="search" />
+      </Button>
     </header>
   );
 }

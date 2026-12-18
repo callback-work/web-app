@@ -1,7 +1,15 @@
 import { vi } from 'vitest';
 
-export function stubNotification(permission: NotificationPermission, ask: NotificationPermission | Error = permission) {
-  const shown: { title: string; body?: string; tag?: string; n: { onclick: null | (() => void); close: () => void } }[] = [];
+export function stubNotification(
+  permission: NotificationPermission,
+  ask: NotificationPermission | Error = permission,
+) {
+  const shown: {
+    title: string;
+    body?: string;
+    tag?: string;
+    n: { onclick: null | (() => void); close: () => void };
+  }[] = [];
   class FakeNotification {
     static permission = permission;
     static requestPermission = vi.fn(async () => {

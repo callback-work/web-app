@@ -14,7 +14,10 @@ async function open(path: string, plan: 'free' | 'pro' = 'free') {
 const demo = async () => (await import('@/shared/lib/demo')).demoStore.get();
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
 });
 
 describe('PlansPage', () => {
@@ -54,7 +57,9 @@ describe('PlansPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Вход по коду' });
     expect(within(dialog).getByLabelText('Почта')).toHaveValue('v.dodonov@gmail.com');
     await user.click(within(dialog).getByRole('button', { name: 'Получить код' }));
-    expect(await within(dialog).findByText(/Отправили код на почту. Повторить через 42 с/)).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/Отправили код на почту. Повторить через 42 с/),
+    ).toBeInTheDocument();
     const submit = within(dialog).getByRole('button', { name: 'Войти' });
     expect(submit).toBeDisabled();
     await user.type(within(dialog).getByLabelText('Код из письма'), '000000');
@@ -79,8 +84,12 @@ describe('PayPage', () => {
     await user.type(card, '4242424242424242');
     expect(card).toHaveValue('4242 4242 4242 4242');
     await user.click(pay);
-    expect(await screen.findByText('Проверяем оплату. Обычно это несколько секунд.')).toBeInTheDocument();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/plan'), { timeout: 3000 });
+    expect(
+      await screen.findByText('Проверяем оплату. Обычно это несколько секунд.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/plan'), {
+      timeout: 3000,
+    });
     expect(router.state.location.search).toMatchObject({ paid: true });
     expect(await screen.findByText(/^Оплата прошла. Pro включён до/)).toBeInTheDocument();
     expect((await demo()).plan).toBe('pro');
@@ -90,10 +99,16 @@ describe('PayPage', () => {
     const { user } = await open('/pay?plan=week');
     await user.type(await screen.findByLabelText('Номер карты'), '4000000000000002');
     await user.click(screen.getByRole('button', { name: /^Оплатить 299/ }));
-    expect(await screen.findByText('Банк отклонил оплату: недостаточно средств.', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText('Банк отклонил оплату: недостаточно средств.', {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect((await demo()).plan).toBe('free');
     await user.click(screen.getByRole('button', { name: 'Попробовать снова' }));
-    await waitFor(() => expect(screen.queryByText('Банк отклонил оплату: недостаточно средств.')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Банк отклонил оплату: недостаточно средств.'),
+      ).not.toBeInTheDocument(),
+    );
   });
 });
 
@@ -117,7 +132,9 @@ describe('PlanSettings', () => {
     const pro = await screen.findByRole('region', { name: 'Callback Pro' });
     await user.click(within(pro).getByRole('button', { name: 'Отменить подписку' }));
     expect(await screen.findByText(/^Подписка отменена. Pro работает до/)).toBeInTheDocument();
-    expect(within(pro).queryByRole('button', { name: 'Отменить подписку' })).not.toBeInTheDocument();
+    expect(
+      within(pro).queryByRole('button', { name: 'Отменить подписку' }),
+    ).not.toBeInTheDocument();
     const where = screen.getByRole('region', { name: 'Где включён Pro' });
     await user.click(within(where).getByRole('button', { name: 'Отключить' }));
     expect(await screen.findByText('Pro отключён на другом устройстве')).toBeInTheDocument();

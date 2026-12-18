@@ -13,9 +13,19 @@ async function fresh() {
 }
 
 async function readIdb(name: string, store: string) {
-  const conn = await new Promise<IDBDatabase>((ok, fail) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
-  const rows = await new Promise<unknown[]>((ok) => { const r = conn.transaction(store).objectStore(store).getAll(); r.onsuccess = () => ok(r.result); });
-  const keys = await new Promise<IDBValidKey[]>((ok) => { const r = conn.transaction(store).objectStore(store).getAllKeys(); r.onsuccess = () => ok(r.result); });
+  const conn = await new Promise<IDBDatabase>((ok, fail) => {
+    const r = indexedDB.open(name);
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+  const rows = await new Promise<unknown[]>((ok) => {
+    const r = conn.transaction(store).objectStore(store).getAll();
+    r.onsuccess = () => ok(r.result);
+  });
+  const keys = await new Promise<IDBValidKey[]>((ok) => {
+    const r = conn.transaction(store).objectStore(store).getAllKeys();
+    r.onsuccess = () => ok(r.result);
+  });
   conn.close();
   return { rows, keys };
 }
@@ -42,7 +52,9 @@ describe('openData', () => {
     expect(db.applications.some((a) => a.id === 'fintech')).toBe(true);
     expect(db.resumes.find((r) => r.main)?.id).toBe('r-main');
     expect(db.vacancies.every((v) => v.scoredWith?.startsWith('r-main@'))).toBe(true);
-    expect(storage.readStored<{ status: string }>('mail', { status: 'none' }).status).toBe('connected');
+    expect(storage.readStored<{ status: string }>('mail', { status: 'none' }).status).toBe(
+      'connected',
+    );
     expect(await dbNames()).toEqual(['callback-sample']);
     const saved = await readIdb('callback-sample', 'applications');
     expect(saved.rows).toHaveLength(db.applications.length);
@@ -81,7 +93,16 @@ describe('openData', () => {
 
   it('keeps own data apart from the sample space', async () => {
     const own = await fresh();
-    own.db.applications.push({ id: 'mine', company: 'Моя компания', title: 'Аналитик', status: 'sent', city: '', source: 'manual', archived: false, history: [] } as never);
+    own.db.applications.push({
+      id: 'mine',
+      company: 'Моя компания',
+      title: 'Аналитик',
+      status: 'sent',
+      city: '',
+      source: 'manual',
+      archived: false,
+      history: [],
+    } as never);
     const { persist } = await import('@/shared/api/db');
     persist();
     await new Promise((r) => setTimeout(r, 20));
@@ -94,16 +115,33 @@ describe('openData', () => {
   });
 
   it('migrates legacy localStorage data into IndexedDB', async () => {
-    const app = { id: 'legacy-1', company: 'Старая', title: 'Стажёр', status: 'sent', city: '', source: 'manual', archived: false, history: [] };
-    window.localStorage.setItem('callback:db', JSON.stringify({ version: 3, applications: [app], vacancies: 'oops', resumes: [] }));
-    window.localStorage.setItem('callback:targets', JSON.stringify({ list: [{ id: 't1', company: 'Яндекс' }] }));
+    const app = {
+      id: 'legacy-1',
+      company: 'Старая',
+      title: 'Стажёр',
+      status: 'sent',
+      city: '',
+      source: 'manual',
+      archived: false,
+      history: [],
+    };
+    window.localStorage.setItem(
+      'callback:db',
+      JSON.stringify({ version: 3, applications: [app], vacancies: 'oops', resumes: [] }),
+    );
+    window.localStorage.setItem(
+      'callback:targets',
+      JSON.stringify({ list: [{ id: 't1', company: 'Яндекс' }] }),
+    );
     window.localStorage.setItem('callback:theme', JSON.stringify('dark'));
     window.localStorage.setItem('callback:db.v1', JSON.stringify({ old: true }));
     window.localStorage.setItem('callback:broken', '{nope');
     const { db, storage } = await fresh();
     expect(db.applications).toEqual([app]);
     expect(db.vacancies).toEqual([]);
-    expect(storage.readStored('targets', null)).toEqual({ list: [{ id: 't1', company: 'Яндекс' }] });
+    expect(storage.readStored('targets', null)).toEqual({
+      list: [{ id: 't1', company: 'Яндекс' }],
+    });
     expect(storage.readStored('dbVersion', 0)).toBe(3);
     expect(storage.storedKeys()).not.toContain('theme');
     expect(storage.storedKeys()).not.toContain('db.v1');
@@ -125,7 +163,9 @@ describe('openData', () => {
   });
 
   it('falls back to an empty space when IndexedDB cannot open', async () => {
-    vi.spyOn(globalThis.indexedDB, 'open').mockImplementation(() => { throw new Error('blocked'); });
+    vi.spyOn(globalThis.indexedDB, 'open').mockImplementation(() => {
+      throw new Error('blocked');
+    });
     vi.resetModules();
     const { openData } = await import('./data');
     await expect(openData()).resolves.toBeUndefined();

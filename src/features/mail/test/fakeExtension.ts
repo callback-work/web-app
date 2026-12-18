@@ -4,9 +4,17 @@ import { settleExtension } from '@/features/extension/model/rpc';
 type Req = Record<string, unknown>;
 export type Handler = (req: Req) => unknown;
 
-export interface FakeExtension { calls: Req[]; handle: (type: string, h: Handler) => void; stop: () => void }
+export interface FakeExtension {
+  calls: Req[];
+  handle: (type: string, h: Handler) => void;
+  stop: () => void;
+}
 
-export function fakeExtension(handlers: Record<string, Handler> = {}, features: ExtFeature[] = ['vacancy', 'mail'], version = '2.0.0'): FakeExtension {
+export function fakeExtension(
+  handlers: Record<string, Handler> = {},
+  features: ExtFeature[] = ['vacancy', 'mail'],
+  version = '2.0.0',
+): FakeExtension {
   const all: Record<string, Handler> = { ...handlers };
   const calls: Req[] = [];
   markPresent(version, features);
@@ -22,7 +30,9 @@ export function fakeExtension(handlers: Record<string, Handler> = {}, features: 
   window.addEventListener('message', on);
   return {
     calls,
-    handle: (type, h) => { all[type] = h; },
+    handle: (type, h) => {
+      all[type] = h;
+    },
     stop: () => {
       window.removeEventListener('message', on);
       presenceStore.set({ seen: false, features: [] });

@@ -4,7 +4,10 @@ import type { ThemeChoice, ThemeName } from '../types/theme';
 
 const KEY = 'theme';
 const META: Record<ThemeName, string> = { light: '#F3F5F8', dark: '#0D0F14' };
-const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const media =
+  typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
 
 let choice: ThemeChoice = readStored<ThemeChoice>(KEY, 'light');
 const listeners = new Set<() => void>();

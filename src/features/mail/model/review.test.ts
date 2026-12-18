@@ -1,7 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { addReview, clearReview, removeReview, reviewStore, type ReviewItem } from './review';
 
-const item = (id: string, p: Partial<ReviewItem> = {}): ReviewItem => ({ id, company: 'Альфа Лаб', role: '', from: 'hr@x.example', subject: 's', quote: 'q', status: 'viewed', ...p });
+const item = (id: string, p: Partial<ReviewItem> = {}): ReviewItem => ({
+  id,
+  company: 'Альфа Лаб',
+  role: '',
+  from: 'hr@x.example',
+  subject: 's',
+  quote: 'q',
+  status: 'viewed',
+  ...p,
+});
 
 beforeEach(() => clearReview());
 
@@ -10,7 +19,10 @@ describe('review queue', () => {
     addReview(item('a'));
     addReview(item('b'));
     addReview(item('a', { status: 'offer' }));
-    expect(reviewStore.get().items.map((x) => [x.id, x.status])).toEqual([['b', 'viewed'], ['a', 'offer']]);
+    expect(reviewStore.get().items.map((x) => [x.id, x.status])).toEqual([
+      ['b', 'viewed'],
+      ['a', 'offer'],
+    ]);
   });
 
   it('keeps the last 200 items', () => {

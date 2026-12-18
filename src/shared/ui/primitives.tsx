@@ -1,18 +1,46 @@
-import type { ButtonHTMLAttributes, ComponentProps, CSSProperties, ReactElement, ReactNode } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  ComponentProps,
+  CSSProperties,
+  ReactElement,
+  ReactNode,
+} from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ICONS, type IconName } from './icons';
-import { Avatar as VAvatar, AvatarFallback, Badge as VBadge, Button as VButton, ButtonBase, Icon as VIcon, Spinner, TextLink, Text, Tooltip, TooltipContent, TooltipTrigger, type IconProps } from './vega';
+import {
+  Avatar as VAvatar,
+  AvatarFallback,
+  Badge as VBadge,
+  Button as VButton,
+  ButtonBase,
+  Icon as VIcon,
+  Spinner,
+  TextLink,
+  Text,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  type IconProps,
+} from './vega';
 import type { AppStatus } from '@/shared/model/types';
 
 export function Icon({ name, ...rest }: Omit<IconProps, 'children'> & { name: IconName }) {
   const Glyph = ICONS[name];
-  return <VIcon {...rest}><Glyph /></VIcon>;
+  return (
+    <VIcon {...rest}>
+      <Glyph />
+    </VIcon>
+  );
 }
 
 export function Logo({ size = 24 }: { size?: number }) {
   return (
-    <span aria-hidden="true" className="cb-logo" style={{ width: size, height: size, borderRadius: size * 0.29 }}>
+    <span
+      aria-hidden="true"
+      className="cb-logo"
+      style={{ width: size, height: size, borderRadius: size * 0.29 }}
+    >
       <Icon name="logo" width={size / 2} height={size / 2} />
     </span>
   );
@@ -36,18 +64,51 @@ export interface CbButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
 }
 
-const samePage = (to: string) => typeof window !== 'undefined' && window.location.hash.slice(1).split('?')[0] === to;
+const samePage = (to: string) =>
+  typeof window !== 'undefined' && window.location.hash.slice(1).split('?')[0] === to;
 
-export function Button({ kind = 'primary', size = 'sm', icon, to, search, href, tone, square, loading, fullWidth, children, disabled, style, className, ...rest }: CbButtonProps) {
-  const appearance = kind === 'ghost' || kind === 'negative' ? 'ghost' : kind === 'transparent' ? 'transparent' : undefined;
+export function Button({
+  kind = 'primary',
+  size = 'sm',
+  icon,
+  to,
+  search,
+  href,
+  tone,
+  square,
+  loading,
+  fullWidth,
+  children,
+  disabled,
+  style,
+  className,
+  ...rest
+}: CbButtonProps) {
+  const appearance =
+    kind === 'ghost' || kind === 'negative'
+      ? 'ghost'
+      : kind === 'transparent'
+        ? 'transparent'
+        : undefined;
   const inner = (
     <>
-      {loading ? <Spinner size={1} aria-hidden="true" style={{ '--spinner-color': 'currentColor' } as CSSProperties} /> : icon ? <Icon name={icon} size={square ? undefined : size === 'sm' ? 'xs' : 'sm'} /> : null}
+      {loading ? (
+        <Spinner
+          size={1}
+          aria-hidden="true"
+          style={{ '--spinner-color': 'currentColor' } as CSSProperties}
+        />
+      ) : icon ? (
+        <Icon name={icon} size={square ? undefined : size === 'sm' ? 'xs' : 'sm'} />
+      ) : null}
       {children}
     </>
   );
   const common = {
-    variant: appearance ? 'neutral' : 'secondary', appearance, size, square,
+    variant: appearance ? 'neutral' : 'secondary',
+    appearance,
+    size,
+    square,
     className: className ? `cb-btn ${className}` : 'cb-btn',
     'data-tone': tone ?? (kind === 'negative' || kind === 'danger' ? 'negative' : undefined),
     style: fullWidth ? { width: '100%', ...style } : style,
@@ -58,30 +119,53 @@ export function Button({ kind = 'primary', size = 'sm', icon, to, search, href, 
   if (to && !disabled) {
     return (
       <VButton {...common} asChild>
-        <Link to={to} search={search as never} resetScroll={!samePage(to)}>{inner}</Link>
+        <Link to={to} search={search as never} resetScroll={!samePage(to)}>
+          {inner}
+        </Link>
       </VButton>
     );
   }
   if (href && !disabled) {
     return (
       <VButton {...common} asChild>
-        <a href={href} target="_blank" rel="noreferrer">{inner}</a>
+        <a href={href} target="_blank" rel="noreferrer">
+          {inner}
+        </a>
       </VButton>
     );
   }
-  return <VButton type="button" {...common}>{inner}</VButton>;
+  return (
+    <VButton type="button" {...common}>
+      {inner}
+    </VButton>
+  );
 }
 
-export function Hint({ label, placement, off, children }: { label: ReactNode; placement?: ComponentProps<typeof Tooltip>['placement']; off?: boolean; children: ReactElement }) {
+export function Hint({
+  label,
+  placement,
+  off,
+  children,
+}: {
+  label: ReactNode;
+  placement?: ComponentProps<typeof Tooltip>['placement'];
+  off?: boolean;
+  children: ReactElement;
+}) {
   return (
     <Tooltip placement={placement} open={off ? false : undefined}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent><Text textStyle="body-sm">{label}</Text></TooltipContent>
+      <TooltipContent>
+        <Text textStyle="body-sm">{label}</Text>
+      </TooltipContent>
     </Tooltip>
   );
 }
 
-export function CloseButton({ label, ...rest }: Omit<CbButtonProps, 'kind' | 'square' | 'children'> & { label?: string }) {
+export function CloseButton({
+  label,
+  ...rest
+}: Omit<CbButtonProps, 'kind' | 'square' | 'children'> & { label?: string }) {
   const { t } = useTranslation('common');
   return (
     <Button {...rest} kind="ghost" square className="cb-close" aria-label={label ?? t('close')}>
@@ -90,25 +174,76 @@ export function CloseButton({ label, ...rest }: Omit<CbButtonProps, 'kind' | 'sq
   );
 }
 
-export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'gray' | 'beryl' | 'amethyst' | 'pink' | 'orange';
+export type BadgeVariant =
+  | 'neutral'
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'gray'
+  | 'beryl'
+  | 'amethyst'
+  | 'pink'
+  | 'orange';
 
-export function Badge({ children, variant = 'neutral', size = 'xs', className }: { children: ReactNode; variant?: BadgeVariant; size?: 'xs' | 'sm' | 'md'; className?: string }) {
-  return <VBadge variant={variant} data-size={size} className={className ? `cb-badge ${className}` : 'cb-badge'}>{children}</VBadge>;
+export function Badge({
+  children,
+  variant = 'neutral',
+  size = 'xs',
+  className,
+}: {
+  children: ReactNode;
+  variant?: BadgeVariant;
+  size?: 'xs' | 'sm' | 'md';
+  className?: string;
+}) {
+  return (
+    <VBadge
+      variant={variant}
+      data-size={size}
+      className={className ? `cb-badge ${className}` : 'cb-badge'}
+    >
+      {children}
+    </VBadge>
+  );
 }
 
 export const STAGE_TONE: Record<AppStatus | 'review', BadgeVariant> = {
-  saved: 'gray', sent: 'info', viewed: 'beryl', test_task: 'orange', invited: 'amethyst', interview: 'pink',
-  offer: 'success', rejected: 'error', closed: 'gray', review: 'warning',
+  saved: 'gray',
+  sent: 'info',
+  viewed: 'beryl',
+  test_task: 'orange',
+  invited: 'amethyst',
+  interview: 'pink',
+  offer: 'success',
+  rejected: 'error',
+  closed: 'gray',
+  review: 'warning',
 };
 
-export function StageBadge({ status, review, size = 'xs' }: { status: AppStatus; review?: boolean; size?: 'xs' | 'sm' }) {
+export function StageBadge({
+  status,
+  review,
+  size = 'xs',
+}: {
+  status: AppStatus;
+  review?: boolean;
+  size?: 'xs' | 'sm';
+}) {
   const { t } = useTranslation('common');
   const key = review ? 'review' : status;
-  return <Badge variant={STAGE_TONE[key]} size={size}>{t(`stage.${key}`)}</Badge>;
+  return (
+    <Badge variant={STAGE_TONE[key]} size={size}>
+      {t(`stage.${key}`)}
+    </Badge>
+  );
 }
 
 export function initials(name: string) {
-  const w = name.replace(/[«»"]/g, '').split(/\s+/).filter(Boolean);
+  const w = name
+    .replace(/[«»"]/g, '')
+    .split(/\s+/)
+    .filter(Boolean);
   if (w.length >= 2) return (w[0][0] + w[1][0]).toUpperCase();
   const caps = [...(w[0] ?? '')].filter((c) => c === c.toUpperCase() && /\p{L}/u.test(c));
   return caps.length >= 2 ? caps.slice(0, 2).join('') : (w[0] ?? '').slice(0, 2).toUpperCase();
@@ -122,9 +257,37 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
   );
 }
 
-export function TileIcon({ name, size = 'md', color, filled }: { name: IconName; size?: 'xs' | 'sm' | 'md' | 'lg'; color?: string; filled?: boolean }) {
-  return <span aria-hidden="true" className="cb-tile" data-size={size} data-filled={filled || undefined} style={color ? { color } : undefined}><Icon name={name} size={size === 'lg' ? 'md' : size === 'xs' ? 'xs' : 'sm'} /></span>;
+export function TileIcon({
+  name,
+  size = 'md',
+  color,
+  filled,
+}: {
+  name: IconName;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  color?: string;
+  filled?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className="cb-tile"
+      data-size={size}
+      data-filled={filled || undefined}
+      style={color ? { color } : undefined}
+    >
+      <Icon name={name} size={size === 'lg' ? 'md' : size === 'xs' ? 'xs' : 'sm'} />
+    </span>
+  );
 }
 
 export { ButtonBase, Spinner, TextLink };
-export { Table, TableHead, TableBody, TableRow, TableHeading, TableData, TableCaption } from './vega';
+export {
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeading,
+  TableData,
+  TableCaption,
+} from './vega';

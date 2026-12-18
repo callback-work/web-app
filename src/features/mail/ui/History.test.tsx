@@ -7,8 +7,25 @@ import { reviewStore } from '../model/review';
 
 const NOTICE = /письма за 3 месяца ещё не разобраны/;
 const PARTIAL = /Сбор откликов из почты прервался/;
-const mail = (p: Partial<MailState>): MailState => ({ status: 'connected', address: 'test.person@example.com', lastCheck: '', history: 'none', ...p });
-const review = (n: number) => reviewStore.set({ items: Array.from({ length: n }, (_, i) => ({ id: `q${i}`, company: 'A', role: '', from: 'a@b.example', subject: 's', quote: 'q', status: 'viewed' as const })) });
+const mail = (p: Partial<MailState>): MailState => ({
+  status: 'connected',
+  address: 'test.person@example.com',
+  lastCheck: '',
+  history: 'none',
+  ...p,
+});
+const review = (n: number) =>
+  reviewStore.set({
+    items: Array.from({ length: n }, (_, i) => ({
+      id: `q${i}`,
+      company: 'A',
+      role: '',
+      from: 'a@b.example',
+      subject: 's',
+      quote: 'q',
+      status: 'viewed' as const,
+    })),
+  });
 const today = async () => {
   await renderApp('/today');
   await screen.findAllByRole('heading', { level: 1 });
@@ -26,14 +43,20 @@ describe('HistoryNotice on Today', () => {
     mailStore.set(mail({ history: 'none' }));
     await today();
     expect(screen.getByText(NOTICE)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Собрать отклики' })).toHaveAttribute('href', '/#/mail/collect');
+    expect(screen.getByRole('link', { name: 'Собрать отклики' })).toHaveAttribute(
+      'href',
+      '/#/mail/collect',
+    );
   });
 
   it('asks to resume a partial history', async () => {
     mailStore.set(mail({ history: 'partial' }));
     await today();
     expect(screen.getByText(PARTIAL)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Продолжить сбор' })).toHaveAttribute('href', '/#/mail/collect');
+    expect(screen.getByRole('link', { name: 'Продолжить сбор' })).toHaveAttribute(
+      'href',
+      '/#/mail/collect',
+    );
   });
 
   it.each([
@@ -56,7 +79,10 @@ describe('ReviewNotice on Today', () => {
     review(3);
     await today();
     expect(screen.getByText('3 письма ждут проверки')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Проверить' })).toHaveAttribute('href', '/#/mail/review');
+    expect(screen.getByRole('link', { name: 'Проверить' })).toHaveAttribute(
+      'href',
+      '/#/mail/review',
+    );
   });
 
   it('stays hidden without mail or without letters', async () => {

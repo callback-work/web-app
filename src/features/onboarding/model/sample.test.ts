@@ -17,8 +17,10 @@ describe('sample data', () => {
   });
 
   it('links applications and vacancies both ways', () => {
-    for (const a of apps.filter((x) => x.vacancyId)) expect(vacancies.map((v) => v.id)).toContain(a.vacancyId);
-    for (const v of vacancies.filter((x) => x.applicationId)) expect(apps.find((a) => a.id === v.applicationId)?.vacancyId).toBe(v.id);
+    for (const a of apps.filter((x) => x.vacancyId))
+      expect(vacancies.map((v) => v.id)).toContain(a.vacancyId);
+    for (const v of vacancies.filter((x) => x.applicationId))
+      expect(apps.find((a) => a.id === v.applicationId)?.vacancyId).toBe(v.id);
   });
 
   it('has exactly one main resume', () => {
@@ -30,7 +32,8 @@ describe('sample data', () => {
       expect(a.history.length).toBeGreaterThan(0);
       for (const h of a.history) expect(Number.isNaN(new Date(h.at).getTime())).toBe(false);
       const order = a.history.map((h) => h.status as AppStatus);
-      for (let i = 1; i < order.length; i++) expect(canTransition(order[i - 1], order[i])).toBe(true);
+      for (let i = 1; i < order.length; i++)
+        expect(canTransition(order[i - 1], order[i])).toBe(true);
     }
   });
 

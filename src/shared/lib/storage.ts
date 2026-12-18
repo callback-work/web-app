@@ -26,7 +26,9 @@ export function readStored<T>(key: string, fallback: T): T {
 
 export function writeStored<T>(key: string, value: T): void {
   if (DEVICE.has(key)) {
-    try { window.localStorage.setItem(PREFIX + key, JSON.stringify(value)); } catch {}
+    try {
+      window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    } catch {}
     return;
   }
   const copy = value === undefined ? undefined : structuredClone(value);
@@ -41,7 +43,9 @@ export function onStoredChange<T>(key: string, cb: (value: T | undefined) => voi
     if (DEVICE.has(key)) {
       window.addEventListener('storage', (e) => {
         if (e.key !== PREFIX + key && e.key !== null) return;
-        try { cb(e.newValue == null ? undefined : (JSON.parse(e.newValue) as T)); } catch {}
+        try {
+          cb(e.newValue == null ? undefined : (JSON.parse(e.newValue) as T));
+        } catch {}
       });
       return;
     }
@@ -51,8 +55,7 @@ export function onStoredChange<T>(key: string, cb: (value: T | undefined) => voi
       else cache.set(key, e.data.value);
       cb(e.data.value as T | undefined);
     });
-  } catch {
-  }
+  } catch {}
 }
 
 export const storedKeys = () => [...cache.keys()];
@@ -64,8 +67,7 @@ export async function clearStored(): Promise<void> {
     Object.keys(window.localStorage)
       .filter((k) => k.startsWith(PREFIX))
       .forEach((k) => window.localStorage.removeItem(k));
-  } catch {
-  }
+  } catch {}
 }
 
 export function legacyStored(): { kv: [string, unknown][]; db: unknown } | null {
@@ -77,7 +79,11 @@ export function legacyStored(): { kv: [string, unknown][]; db: unknown } | null 
       const key = full.slice(PREFIX.length);
       if (DEVICE.has(key) || key === 'space' || /^db\.v\d+$/.test(key)) continue;
       let value: unknown;
-      try { value = JSON.parse(window.localStorage.getItem(full) ?? 'null'); } catch { continue; }
+      try {
+        value = JSON.parse(window.localStorage.getItem(full) ?? 'null');
+      } catch {
+        continue;
+      }
       if (key === 'db') db = value;
       else kv.push([key, value]);
     }

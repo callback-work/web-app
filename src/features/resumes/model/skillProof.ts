@@ -6,7 +6,10 @@ import { readStored, writeStored } from '@/shared/lib/storage';
 import { proofLines, unnamed } from './honesty';
 
 export type ProofStatus = 'shown' | 'vague' | 'none';
-export interface Proof { status: ProofStatus; line?: string }
+export interface Proof {
+  status: ProofStatus;
+  line?: string;
+}
 export type Proofs = Record<string, Proof>;
 
 const SCHEMA = {
@@ -37,7 +40,11 @@ none — такой строки нет.
 Если одна строка подходит нескольким навыкам из списка («настроил тесты» — Jest, Vitest), ставь vague каждому.
 Не додумывай: если только предполагаешь, ставь vague. Ответь про каждый навык из списка.`;
 
-export async function proveSkills(lines: string[], skills: string[], name?: string): Promise<Proofs> {
+export async function proveSkills(
+  lines: string[],
+  skills: string[],
+  name?: string,
+): Promise<Proofs> {
   const { data } = await ask<{ skills: { skill: string; status: string; line: number }[] }>({
     task: 'analyze',
     system: SYSTEM,
@@ -50,17 +57,24 @@ export async function proveSkills(lines: string[], skills: string[], name?: stri
   const byName = new Map(skills.map((s) => [s.toLowerCase(), s]));
   const out: Proofs = {};
   for (const x of Array.isArray(data?.skills) ? data.skills : []) {
-    const skill = byName.get(String(x?.skill ?? '').trim().toLowerCase());
+    const skill = byName.get(
+      String(x?.skill ?? '')
+        .trim()
+        .toLowerCase(),
+    );
     if (!skill || !['shown', 'vague', 'none'].includes(x.status)) continue;
-    const line = Number.isInteger(x.line) && x.line >= 1 ? lines[x.line - 1]?.replace(/[.;]$/, '') : undefined;
-    out[skill] = x.status !== 'none' && line ? { status: x.status as ProofStatus, line } : { status: 'none' };
+    const line =
+      Number.isInteger(x.line) && x.line >= 1 ? lines[x.line - 1]?.replace(/[.;]$/, '') : undefined;
+    out[skill] =
+      x.status !== 'none' && line ? { status: x.status as ProofStatus, line } : { status: 'none' };
   }
   return out;
 }
 
 function keyOf(lines: string[], skills: string[]): string {
   let h = 5381;
-  for (const ch of `${lines.join('\n')}\n--\n${skills.join('\n')}`) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  for (const ch of `${lines.join('\n')}\n--\n${skills.join('\n')}`)
+    h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
   return (h >>> 0).toString(36);
 }
 
@@ -80,9 +94,17 @@ export function useSkillProof(r: Resume, enabled: boolean) {
       const kept = readStored<Kept>('skillProof', {});
       if (kept[r.id]?.key === key) return kept[r.id].proofs;
       const proofs = await proveSkills(lines, skills, r.name);
-      writeStored<Kept>('skillProof', { ...readStored<Kept>('skillProof', {}), [r.id]: { key, proofs } });
+      writeStored<Kept>('skillProof', {
+        ...readStored<Kept>('skillProof', {}),
+        [r.id]: { key, proofs },
+      });
       return proofs;
     },
   });
-  return { proofs: q.data, checking: q.isFetching, failed: q.isError, retry: () => void q.refetch() };
+  return {
+    proofs: q.data,
+    checking: q.isFetching,
+    failed: q.isError,
+    retry: () => void q.refetch(),
+  };
 }

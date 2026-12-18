@@ -10,21 +10,48 @@ export const SURE = 0.85;
 const SHORT = 2000;
 const LONG = 6000;
 
-export interface Reading { company: string; role: string; status: Read; quote: string; confidence: number }
+export interface Reading {
+  company: string;
+  role: string;
+  status: Read;
+  quote: string;
+  confidence: number;
+}
 
-const BOARDS = /(^|\.)(hh\.ru|headhunter\.ru|hh\.kz|rabota\.by|career\.habr\.com|habr\.com|superjob\.ru|rabota\.ru|zarplata\.ru|avito\.ru|trudvsem\.ru|getmatch\.ru|geekjob\.ru|huntflow\.ru|potok\.io|e-staff\.ru|linkedin\.com|indeed\.com|greenhouse\.io|lever\.co|workable\.com|smartrecruiters\.com|myworkday\.com|ashbyhq\.com|teamtailor\.com)$/i;
+const BOARDS =
+  /(^|\.)(hh\.ru|headhunter\.ru|hh\.kz|rabota\.by|career\.habr\.com|habr\.com|superjob\.ru|rabota\.ru|zarplata\.ru|avito\.ru|trudvsem\.ru|getmatch\.ru|geekjob\.ru|huntflow\.ru|potok\.io|e-staff\.ru|linkedin\.com|indeed\.com|greenhouse\.io|lever\.co|workable\.com|smartrecruiters\.com|myworkday\.com|ashbyhq\.com|teamtailor\.com)$/i;
 
-const JOB_WORDS = /ваканси|отклик|резюме|собеседовани|интервью|оффер|тестов\S* задани|кандидат|рекрутер|стажировк|должност|работодател|application|interview|candidate|position|vacancy|recruit|job offer|assessment|take-home|your resume|your cv/i;
+const JOB_WORDS =
+  /ваканси|отклик|резюме|собеседовани|интервью|оффер|тестов\S* задани|кандидат|рекрутер|стажировк|должност|работодател|application|interview|candidate|position|vacancy|recruit|job offer|assessment|take-home|your resume|your cv/i;
 
-const NOISE = /подборк|рассылк|новые ваканси|ваканси[ия] для вас|похожие ваканси|job alert|jobs for you|recommended jobs|newsletter|unsubscribe from (these|job) alerts/i;
+const NOISE =
+  /подборк|рассылк|новые ваканси|ваканси[ия] для вас|похожие ваканси|job alert|jobs for you|recommended jobs|newsletter|unsubscribe from (these|job) alerts/i;
 
 const RULES: [RegExp, AppStatus][] = [
-  [/предлагаем вам (позицию|должность|работу)|готовы сделать (вам )?(предложение|оффер)|job offer|pleased to offer|offer letter/i, 'offer'],
-  [/к сожалению|не готовы (пригласить|продолжить|двигаться)|отказ|выбрали другого кандидата|позиция (уже )?закрыта|unfortunately|not (be )?moving forward|decided to (proceed|move forward) with other|position has been filled/i, 'rejected'],
-  [/тестов\S* задани|домашн\S* задани|test (task|assignment)|take-home|coding challenge|assessment/i, 'test_task'],
-  [/(ждём|ждем) вас .{0,40}(в|на) \d|встреча назначена|собеседование (назначено|состоится)|interview (is )?scheduled|calendar invite/i, 'interview'],
-  [/приглаша\S* (вас )?на (собеседование|интервью|встречу)|выберите (удобное )?время|invite you (to|for) an? interview|schedule (an|a) (call|interview)/i, 'invited'],
-  [/резюме (просмотрен|передан)|рассматрива\S* (ваше|вашу)|получили (ваш|вашу) (отклик|резюме|заявку)|reviewing your application|received your application|application (has been )?received/i, 'viewed'],
+  [
+    /предлагаем вам (позицию|должность|работу)|готовы сделать (вам )?(предложение|оффер)|job offer|pleased to offer|offer letter/i,
+    'offer',
+  ],
+  [
+    /к сожалению|не готовы (пригласить|продолжить|двигаться)|отказ|выбрали другого кандидата|позиция (уже )?закрыта|unfortunately|not (be )?moving forward|decided to (proceed|move forward) with other|position has been filled/i,
+    'rejected',
+  ],
+  [
+    /тестов\S* задани|домашн\S* задани|test (task|assignment)|take-home|coding challenge|assessment/i,
+    'test_task',
+  ],
+  [
+    /(ждём|ждем) вас .{0,40}(в|на) \d|встреча назначена|собеседование (назначено|состоится)|interview (is )?scheduled|calendar invite/i,
+    'interview',
+  ],
+  [
+    /приглаша\S* (вас )?на (собеседование|интервью|встречу)|выберите (удобное )?время|invite you (to|for) an? interview|schedule (an|a) (call|interview)/i,
+    'invited',
+  ],
+  [
+    /резюме (просмотрен|передан)|рассматрива\S* (ваше|вашу)|получили (ваш|вашу) (отклик|резюме|заявку)|reviewing your application|received your application|application (has been )?received/i,
+    'viewed',
+  ],
 ];
 
 const domain = (address: string) => address.split('@')[1]?.toLowerCase() ?? '';
@@ -45,7 +72,11 @@ export function knownCompany(l: Letter, apps: Application[]): string | undefined
 
 export function relevant(l: Letter, apps: Application[]): boolean {
   if (NOISE.test(l.subject)) return false;
-  return isFromBoard(l) || JOB_WORDS.test(`${l.subject}\n${l.text.slice(0, 4000)}`) || !!knownCompany(l, apps);
+  return (
+    isFromBoard(l) ||
+    JOB_WORDS.test(`${l.subject}\n${l.text.slice(0, 4000)}`) ||
+    !!knownCompany(l, apps)
+  );
 }
 
 function sentenceWith(text: string, re: RegExp): string {
@@ -59,18 +90,40 @@ export function readByRules(l: Letter, apps: Application[]): Reading {
   const hit = RULES.find(([re]) => re.test(text));
   const company = knownCompany(l, apps) ?? (isFromBoard(l) ? '' : (l.from.name ?? '').trim());
   if (!hit) return { company, role: '', status: 'none', quote: '', confidence: 0 };
-  return { company, role: '', status: hit[1], quote: sentenceWith(text, hit[0]), confidence: knownCompany(l, apps) ? 0.7 : 0.5 };
+  return {
+    company,
+    role: '',
+    status: hit[1],
+    quote: sentenceWith(text, hit[0]),
+    confidence: knownCompany(l, apps) ? 0.7 : 0.5,
+  };
 }
 
-const STATUSES: Read[] = ['viewed', 'test_task', 'invited', 'interview', 'offer', 'rejected', 'none'];
+const STATUSES: Read[] = [
+  'viewed',
+  'test_task',
+  'invited',
+  'interview',
+  'offer',
+  'rejected',
+  'none',
+];
 
 const SCHEMA = {
   type: 'object',
   properties: {
-    company: { type: 'string', description: 'Работодатель, а не сервис рассылки или сайт вакансий; пустая строка, если не ясно' },
+    company: {
+      type: 'string',
+      description:
+        'Работодатель, а не сервис рассылки или сайт вакансий; пустая строка, если не ясно',
+    },
     role: { type: 'string', description: 'Должность из письма; пустая строка, если не названа' },
     status: { type: 'string', enum: STATUSES },
-    quote: { type: 'string', description: 'Одно предложение из письма дословно, по которому виден статус; пусто, если status=none' },
+    quote: {
+      type: 'string',
+      description:
+        'Одно предложение из письма дословно, по которому виден статус; пусто, если status=none',
+    },
     confidence: { type: 'number', description: 'Уверенность от 0 до 1' },
   },
   required: ['company', 'role', 'status', 'quote', 'confidence'],
@@ -89,8 +142,16 @@ none — письмо не про конкретный отклик: подбо�
 
 export const modelReady = () => routeFor('mail') !== null;
 
-async function askModel(l: Letter, text: string, apps: Application[], name?: string): Promise<Reading> {
-  const companies = [...new Set(apps.filter((a) => !a.archived).map((a) => a.company))].slice(0, 60);
+async function askModel(
+  l: Letter,
+  text: string,
+  apps: Application[],
+  name?: string,
+): Promise<Reading> {
+  const companies = [...new Set(apps.filter((a) => !a.archived).map((a) => a.company))].slice(
+    0,
+    60,
+  );
   const { data } = await ask<Reading>({
     task: 'mail',
     system: SYSTEM,
@@ -107,8 +168,17 @@ async function askModel(l: Letter, text: string, apps: Application[], name?: str
     log: { kind: 'mail', vars: { company: domain(l.from.address) } },
   });
   const status = STATUSES.includes(data.status) ? data.status : 'none';
-  const confidence = typeof data.confidence === 'number' ? Math.min(1, Math.max(0, data.confidence)) : 0.5;
-  return { company: String(data.company ?? '').trim(), role: String(data.role ?? '').trim(), status, quote: String(data.quote ?? '').trim().slice(0, 300), confidence };
+  const confidence =
+    typeof data.confidence === 'number' ? Math.min(1, Math.max(0, data.confidence)) : 0.5;
+  return {
+    company: String(data.company ?? '').trim(),
+    role: String(data.role ?? '').trim(),
+    status,
+    quote: String(data.quote ?? '')
+      .trim()
+      .slice(0, 300),
+    confidence,
+  };
 }
 
 export async function readByModel(l: Letter, apps: Application[], name?: string): Promise<Reading> {

@@ -18,7 +18,9 @@ describe('router', () => {
     const { router } = await boot('/');
     await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
     expect(window.location.hash).toBe('#/start');
-    expect(await screen.findByRole('heading', { level: 1, name: 'С чего начнём?' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'С чего начнём?' }),
+    ).toBeInTheDocument();
   });
 
   it('redirects / to /today once consent is given', async () => {
@@ -45,7 +47,9 @@ describe('router', () => {
 
   it('shows NotFound for an unknown route with a way back', async () => {
     const { router, user } = await boot('/no-such-page');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Страница не найдена' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Страница не найдена' }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Такого адреса в Callback нет/)).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Сегодня' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/today'));
@@ -65,7 +69,12 @@ describe('router', () => {
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
     await user.click(within(nav).getByRole('link', { name: /Цели/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/targets'));
-    await waitFor(() => expect(within(nav).getByRole('link', { name: /Цели/ })).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() =>
+      expect(within(nav).getByRole('link', { name: /Цели/ })).toHaveAttribute(
+        'aria-current',
+        'page',
+      ),
+    );
   });
 
   it('renders bare pages without the sidebar', async () => {
@@ -96,7 +105,13 @@ describe('router', () => {
     await waitFor(() => expect(document.title).toBe('Помощь · Callback'));
     await router.navigate({ to: '/start' });
     await screen.findByRole('heading', { name: 'С чего начнём?' });
-    await vi.waitFor(() => expect(document.querySelector('[aria-live="polite"][aria-atomic="true"]')).toHaveTextContent('Открыт раздел: С чего начнём?'), { timeout: 3000 });
+    await vi.waitFor(
+      () =>
+        expect(
+          document.querySelector('[aria-live="polite"][aria-atomic="true"]'),
+        ).toHaveTextContent('Открыт раздел: С чего начнём?'),
+      { timeout: 3000 },
+    );
     expect(document.title).toBe('С чего начнём? · Callback');
   });
 });

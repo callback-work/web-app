@@ -3,15 +3,30 @@ import type { Letter, Page } from './helper';
 import type { Step } from './process';
 
 const processLetters = vi.fn<(letters: Letter[], onStep?: (s: Step) => void) => Promise<unknown>>();
-vi.mock('./process', () => ({ processLetters: (l: Letter[], s?: (x: Step) => void) => processLetters(l, s) }));
+vi.mock('./process', () => ({
+  processLetters: (l: Letter[], s?: (x: Step) => void) => processLetters(l, s),
+}));
 
-const { collectHistory, collectStore, resumeCollect, stopCollect, HISTORY_DAYS } = await import('./collect');
+const { collectHistory, collectStore, resumeCollect, stopCollect, HISTORY_DAYS } =
+  await import('./collect');
 const { helper, MailError } = await import('./helper');
 const { mailStore } = await import('./store');
 
 const ADDRESS = 'test.person@example.com';
-const letters = (n: number, from = 0): Letter[] => Array.from({ length: n }, (_, i) => ({ id: `m${from + i}`, from: { address: 'hr@x.example' }, subject: 's', text: 't' }));
-const page = (p: Partial<Page>): Page => ({ letters: [], cursor: { validity: 1, uid: 0 }, more: false, remaining: 0, ...p });
+const letters = (n: number, from = 0): Letter[] =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `m${from + i}`,
+    from: { address: 'hr@x.example' },
+    subject: 's',
+    text: 't',
+  }));
+const page = (p: Partial<Page>): Page => ({
+  letters: [],
+  cursor: { validity: 1, uid: 0 },
+  more: false,
+  remaining: 0,
+  ...p,
+});
 const settled = () => vi.waitFor(() => expect(collectStore.get().status).not.toBe('run'));
 
 let fetch: MockInstance<typeof helper.fetch>;
@@ -20,23 +35,53 @@ let watch: MockInstance<typeof helper.watch>;
 beforeEach(() => {
   collectStore.set({ status: 'idle', read: 0, total: 0, apps: [], review: 0 });
   mailStore.set({ status: 'connected', address: ADDRESS, lastCheck: '', history: 'none' });
-  processLetters.mockReset().mockImplementation(async (ls, onStep) => { ls.forEach(() => onStep?.({})); return {}; });
+  processLetters.mockReset().mockImplementation(async (ls, onStep) => {
+    ls.forEach(() => onStep?.({}));
+    return {};
+  });
   fetch = vi.spyOn(helper, 'fetch');
   watch = vi.spyOn(helper, 'watch').mockImplementation(() => {});
 });
 
 describe('collectHistory', () => {
   it('reads all pages, counts progress and finishes the history', async () => {
-    fetch.mockResolvedValueOnce(page({ letters: letters(2), cursor: { validity: 1, uid: 2 }, more: true, remaining: 3 }))
-      .mockResolvedValueOnce(page({ letters: letters(3, 2), cursor: { validity: 1, uid: 5 }, more: false, remaining: 0 }));
-    processLetters.mockImplementationOnce(async (_l, onStep) => { onStep?.({ app: 'a1' }); onStep?.({ review: true }); return {}; })
-      .mockImplementationOnce(async (_l, onStep) => { onStep?.({ app: 'a1' }); onStep?.({ app: 'a2' }); onStep?.({}); return {}; });
+    fetch
+      .mockResolvedValueOnce(
+        page({ letters: letters(2), cursor: { validity: 1, uid: 2 }, more: true, remaining: 3 }),
+      )
+      .mockResolvedValueOnce(
+        page({
+          letters: letters(3, 2),
+          cursor: { validity: 1, uid: 5 },
+          more: false,
+          remaining: 0,
+        }),
+      );
+    processLetters
+      .mockImplementationOnce(async (_l, onStep) => {
+        onStep?.({ app: 'a1' });
+        onStep?.({ review: true });
+        return {};
+      })
+      .mockImplementationOnce(async (_l, onStep) => {
+        onStep?.({ app: 'a1' });
+        onStep?.({ app: 'a2' });
+        onStep?.({});
+        return {};
+      });
     collectHistory();
     expect(collectStore.get().status).toBe('run');
     await settled();
     expect(fetch).toHaveBeenNthCalledWith(1, ADDRESS, undefined, HISTORY_DAYS);
     expect(fetch).toHaveBeenNthCalledWith(2, ADDRESS, { validity: 1, uid: 2 }, HISTORY_DAYS);
-    expect(collectStore.get()).toMatchObject({ status: 'done', read: 5, total: 5, apps: ['a1', 'a2'], review: 1, cursor: { validity: 1, uid: 5 } });
+    expect(collectStore.get()).toMatchObject({
+      status: 'done',
+      read: 5,
+      total: 5,
+      apps: ['a1', 'a2'],
+      review: 1,
+      cursor: { validity: 1, uid: 5 },
+    });
     expect(watch).toHaveBeenCalledWith(ADDRESS, { validity: 1, uid: 5 });
     const m = mailStore.get();
     expect(m).toMatchObject({ history: 'done', historyCursor: undefined });
@@ -46,11 +91,22 @@ describe('collectHistory', () => {
 
   it('saves the cursor after each page as partial history', async () => {
     let release!: () => void;
-    fetch.mockResolvedValueOnce(page({ letters: letters(1), cursor: { validity: 1, uid: 1 }, more: true, remaining: 1 }))
-      .mockImplementationOnce(() => new Promise((r) => { release = () => r(page({ cursor: { validity: 1, uid: 2 } })); }));
+    fetch
+      .mockResolvedValueOnce(
+        page({ letters: letters(1), cursor: { validity: 1, uid: 1 }, more: true, remaining: 1 }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            release = () => r(page({ cursor: { validity: 1, uid: 2 } }));
+          }),
+      );
     collectHistory();
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-    expect(mailStore.get()).toMatchObject({ history: 'partial', historyCursor: { validity: 1, uid: 1 } });
+    expect(mailStore.get()).toMatchObject({
+      history: 'partial',
+      historyCursor: { validity: 1, uid: 1 },
+    });
     release();
     await settled();
   });
@@ -88,7 +144,15 @@ describe('collectHistory', () => {
   });
 
   it('stops after the current page and still marks history done', async () => {
-    fetch.mockImplementation(async () => { stopCollect(); return page({ letters: letters(1), more: true, remaining: 10, cursor: { validity: 1, uid: 1 } }); });
+    fetch.mockImplementation(async () => {
+      stopCollect();
+      return page({
+        letters: letters(1),
+        more: true,
+        remaining: 10,
+        cursor: { validity: 1, uid: 1 },
+      });
+    });
     collectHistory();
     await settled();
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -117,7 +181,10 @@ describe('collectHistory', () => {
 
 describe('resumeCollect', () => {
   it('continues from the last page cursor and clears the error', async () => {
-    fetch.mockResolvedValueOnce(page({ letters: letters(2), cursor: { validity: 1, uid: 2 }, more: true, remaining: 2 }))
+    fetch
+      .mockResolvedValueOnce(
+        page({ letters: letters(2), cursor: { validity: 1, uid: 2 }, more: true, remaining: 2 }),
+      )
       .mockRejectedValueOnce(new MailError('timeout'));
     collectHistory();
     await settled();

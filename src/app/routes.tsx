@@ -63,7 +63,8 @@ export const ROUTES: AppRoute[] = [
   { path: '/status-lines', component: StatusLinesPage },
   ...(import.meta.env.DEV ? [{ path: '/screens', component: ScreensPage }] : []),
   {
-    path: '/settings', component: SettingsLayout,
+    path: '/settings',
+    component: SettingsLayout,
     children: [
       { path: '/', component: () => <Navigate to="/settings/mail" replace /> },
       { path: 'mail', component: MailSettings },

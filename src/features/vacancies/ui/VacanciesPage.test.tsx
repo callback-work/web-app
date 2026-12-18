@@ -14,7 +14,10 @@ const TEXT = `Junior SQL-аналитик
 
 beforeEach(() => {
   window.localStorage.setItem('callback:space', 'sample');
-  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: async () => {} } });
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: { request: async () => {} },
+  });
 });
 
 describe('VacanciesPage', () => {
@@ -35,15 +38,23 @@ describe('VacanciesPage', () => {
     await user.paste(TEXT);
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/vacancies\/v-/));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Junior SQL-аналитик' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Junior SQL-аналитик' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('≈75')).toBeInTheDocument();
     expect(screen.getByText('быстрая оценка')).toBeInTheDocument();
-    expect(screen.getByText('Для этого нужна модель: свой ключ провайдера или модель на этом компьютере.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Для этого нужна модель: свой ключ провайдера или модель на этом компьютере.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Python')).toBeInTheDocument();
     expect(screen.getByText('Tableau')).toBeInTheDocument();
 
     await router.navigate({ to: '/vacancies' });
-    const added = (await screen.findAllByRole('listitem')).find((x) => x.textContent?.includes('Junior SQL-аналитик'))!;
+    const added = (await screen.findAllByRole('listitem')).find((x) =>
+      x.textContent?.includes('Junior SQL-аналитик'),
+    )!;
     expect(within(added).getByLabelText('≈75 из 100')).toBeInTheDocument();
     expect(within(added).getByText('Свежая')).toBeInTheDocument();
   });
@@ -57,7 +68,9 @@ describe('VacanciesPage', () => {
     await user.clear(within(dialog).getByLabelText('Текст вакансии'));
     await user.type(within(dialog).getByLabelText('Текст вакансии'), 'https://hh.ru/vacancy/123');
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    expect(await within(dialog).findByText(/По ссылке Callback пока не читает/)).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/По ссылке Callback пока не читает/),
+    ).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Вставить текст' })).toBeInTheDocument();
   });
 
@@ -68,7 +81,9 @@ describe('VacanciesPage', () => {
     await user.click(within(dialog).getByLabelText('Текст вакансии'));
     await user.paste(TEXT);
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    expect(await within(dialog).findByText('Эта вакансия уже есть в Callback.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('Эта вакансия уже есть в Callback.'),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('link', { name: 'Открыть' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/vacancies/${existing.id}`));
   });
@@ -77,9 +92,17 @@ describe('VacanciesPage', () => {
     const { user } = await renderApp('/vacancies');
     await screen.findAllByRole('listitem');
     await user.click(screen.getByRole('button', { name: 'Ещё: Junior BI-аналитик' }));
-    const menu = screen.getAllByRole('menu', { hidden: true }).find((m) => m.getAttribute('aria-label') === 'Ещё: Junior BI-аналитик')!;
-    await user.click(within(menu).getByRole('menuitem', { name: 'Убрать из списка', hidden: true }));
+    const menu = screen
+      .getAllByRole('menu', { hidden: true })
+      .find((m) => m.getAttribute('aria-label') === 'Ещё: Junior BI-аналитик')!;
+    await user.click(
+      within(menu).getByRole('menuitem', { name: 'Убрать из списка', hidden: true }),
+    );
     expect(await screen.findByText('Junior BI-аналитик: убрали из списка')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole('listitem').some((x) => x.textContent?.includes('Junior BI-аналитик'))).toBe(false));
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('listitem').some((x) => x.textContent?.includes('Junior BI-аналитик')),
+      ).toBe(false),
+    );
   });
 });

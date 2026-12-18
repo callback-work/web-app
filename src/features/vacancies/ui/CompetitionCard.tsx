@@ -1,10 +1,26 @@
-import { Badge, Button, Card, Table, TableBody, TableData, TableHead, TableHeading, TableRow, type BadgeVariant } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Table,
+  TableBody,
+  TableData,
+  TableHead,
+  TableHeading,
+  TableRow,
+  type BadgeVariant,
+} from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useProfile } from '@/features/profile';
 import { competition, REPORT_DATE, type Level } from '../model/competition';
 
-const TONE: Record<Level, BadgeVariant> = { low: 'success', normal: 'neutral', high: 'warning', veryHigh: 'error' };
+const TONE: Record<Level, BadgeVariant> = {
+  low: 'success',
+  normal: 'neutral',
+  high: 'warning',
+  veryHigh: 'error',
+};
 
 export function CompetitionCard() {
   const { t } = useT('vacancies');
@@ -13,16 +29,31 @@ export function CompetitionCard() {
   const cities = useProfile((p) => p.cities);
   const rows = competition(roles, cities);
   if (!rows.length) {
-    return <Card title={t('market.title')} gap={12}><p data-text-style="body" className="muted">{t('market.noRoles')}</p><div className="row"><Button kind="ghost" to="/settings/profile">{t('market.setRoles')}</Button></div></Card>;
+    return (
+      <Card title={t('market.title')} gap={12}>
+        <p data-text-style="body" className="muted">
+          {t('market.noRoles')}
+        </p>
+        <div className="row">
+          <Button kind="ghost" to="/settings/profile">
+            {t('market.setRoles')}
+          </Button>
+        </div>
+      </Card>
+    );
   }
   const top = rows.reduce((a, b) => (b.index > a.index ? b : a));
   const delta = (r: (typeof rows)[number]) => {
     const d = Math.round((r.index - r.prev) * 10) / 10;
-    return d === 0 ? t('market.same') : t(d > 0 ? 'market.up' : 'market.down', { n: f.number(Math.abs(d)) });
+    return d === 0
+      ? t('market.same')
+      : t(d > 0 ? 'market.up' : 'market.down', { n: f.number(Math.abs(d)) });
   };
   return (
     <Card title={t('market.title')} gap={12}>
-      <p data-text-style="body" className="muted">{t('market.text')}</p>
+      <p data-text-style="body" className="muted">
+        {t('market.text')}
+      </p>
       <Table>
         <TableHead>
           <TableRow>
@@ -40,13 +71,19 @@ export function CompetitionCard() {
               <TableData>{t(`market.regions.${r.region}`)}</TableData>
               <TableData>{f.number(r.index)}</TableData>
               <TableData>{delta(r)}</TableData>
-              <TableData><Badge variant={TONE[r.level]}>{t(`market.levels.${r.level}`)}</Badge></TableData>
+              <TableData>
+                <Badge variant={TONE[r.level]}>{t(`market.levels.${r.level}`)}</Badge>
+              </TableData>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <p data-text-style="body">{t(`market.advice.${top.level}`, { role: top.role, n: f.number(Math.floor(top.index)) })}</p>
-      <p data-text-style="body-sm" className="muted">{t('market.source', { date: f.day(REPORT_DATE) })}</p>
+      <p data-text-style="body">
+        {t(`market.advice.${top.level}`, { role: top.role, n: f.number(Math.floor(top.index)) })}
+      </p>
+      <p data-text-style="body-sm" className="muted">
+        {t('market.source', { date: f.day(REPORT_DATE) })}
+      </p>
     </Card>
   );
 }

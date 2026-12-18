@@ -1,7 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { readStored } from '@/shared/lib/storage';
-import { BOARDS, SETUP, boardOf, connect, disconnect, reconnect, useBoards, useBoardsWith, useSetup, useSourceOptions, useTurnedOn } from './sources';
+import {
+  BOARDS,
+  SETUP,
+  boardOf,
+  connect,
+  disconnect,
+  reconnect,
+  useBoards,
+  useBoardsWith,
+  useSetup,
+  useSourceOptions,
+  useTurnedOn,
+} from './sources';
 
 describe('boards', () => {
   it('describes every board once with its setup', () => {
@@ -16,7 +28,11 @@ describe('sources store', () => {
   it('connects, disconnects and reconnects boards', () => {
     vi.useFakeTimers({ now: new Date('2026-12-18T10:00:00Z') });
     const { result } = renderHook(() => ({
-      boards: useBoards(), on: useTurnedOn(), setup: useSetup('hh'), status: useBoardsWith('status').map((b) => b.id), options: useSourceOptions('telegram'),
+      boards: useBoards(),
+      on: useTurnedOn(),
+      setup: useSetup('hh'),
+      status: useBoardsWith('status').map((b) => b.id),
+      options: useSourceOptions('telegram'),
     }));
     expect(result.current.boards).toEqual([]);
     expect(result.current.options).toEqual(['site', 'manual', 'telegram']);
@@ -24,7 +40,10 @@ describe('sources store', () => {
     act(() => connect('superjob', { imports: [] }));
     act(() => connect('hh', { imports: ['applications'] }));
     expect(result.current.on).toEqual(['hh', 'superjob']);
-    expect(result.current.setup).toEqual({ imports: ['applications'], at: '2026-12-18T10:00:00.000Z' });
+    expect(result.current.setup).toEqual({
+      imports: ['applications'],
+      at: '2026-12-18T10:00:00.000Z',
+    });
     expect(result.current.status).toEqual(['hh']);
     expect(result.current.options).toEqual(['hh', 'superjob', 'site', 'manual', 'telegram']);
     act(() => disconnect('hh'));

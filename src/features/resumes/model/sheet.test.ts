@@ -4,24 +4,58 @@ import { sheetOf, sheetText, toDocBlocks, type SheetLabels } from './sheet';
 import { educationLine, educationsOf } from './education';
 
 const L: SheetLabels = {
-  summary: 'О себе', skills: 'Навыки', experience: 'Опыт работы', projects: 'Проекты', education: 'Образование', additional: 'Дополнительно',
-  present: 'сейчас', month: (iso) => iso.slice(0, 7),
+  summary: 'О себе',
+  skills: 'Навыки',
+  experience: 'Опыт работы',
+  projects: 'Проекты',
+  education: 'Образование',
+  additional: 'Дополнительно',
+  present: 'сейчас',
+  month: (iso) => iso.slice(0, 7),
 };
 
 const R: Resume = {
-  id: 'r1', title: 'Аналитик', fileName: 'cv.pdf', updatedAt: '2026-01-01', main: true,
-  name: 'Иван Петров', role: 'Аналитик данных', city: 'Москва', email: 'ivan@mail.ru', phone: '+7 999 123-45-67',
+  id: 'r1',
+  title: 'Аналитик',
+  fileName: 'cv.pdf',
+  updatedAt: '2026-01-01',
+  main: true,
+  name: 'Иван Петров',
+  role: 'Аналитик данных',
+  city: 'Москва',
+  email: 'ivan@mail.ru',
+  phone: '+7 999 123-45-67',
   links: [{ label: 'GitHub', url: 'https://github.com/ivan' }],
   summary: 'Люблю данные',
   experience: [
-    { company: 'Альфа Лаб', role: 'Стажёр', from: '2025-06-01', to: '2025-08-01', place: 'Москва', about: 'Финтех', bullets: ['Собирал отчёты', ' '] },
+    {
+      company: 'Альфа Лаб',
+      role: 'Стажёр',
+      from: '2025-06-01',
+      to: '2025-08-01',
+      place: 'Москва',
+      about: 'Финтех',
+      bullets: ['Собирал отчёты', ' '],
+    },
     { company: 'Бета', role: 'Аналитик', from: '2025-09-01', bullets: [] },
     { company: ' ', role: '', from: '', bullets: ['пусто'] },
   ],
-  projects: [{ title: 'Дашборд', role: 'Автор', period: '2024', place: 'Хакатон', text: 'Учебный проект', bullets: ['Power BI'] }],
+  projects: [
+    {
+      title: 'Дашборд',
+      role: 'Автор',
+      period: '2024',
+      place: 'Хакатон',
+      text: 'Учебный проект',
+      bullets: ['Power BI'],
+    },
+  ],
   skills: ['SQL', 'Python'],
   education: 'НИУ ВШЭ, прикладная математика, 2026',
-  educations: [{ place: 'НИУ ВШЭ', field: 'Прикладная математика', year: 2026 }, { place: ' ', field: 'x' }],
+  educations: [
+    { place: 'НИУ ВШЭ', field: 'Прикладная математика', year: 2026 },
+    { place: ' ', field: 'x' },
+  ],
   extra: [{ label: 'Языки', text: 'Английский B2' }],
   doubts: [],
 };
@@ -55,7 +89,20 @@ describe('sheetOf', () => {
   });
 
   it('leaves out empty sections and falls back to the education line', () => {
-    const bare: Resume = { ...R, role: '', city: '', phone: undefined, email: '', links: undefined, summary: undefined, experience: [], projects: undefined, skills: [], educations: undefined, extra: [] };
+    const bare: Resume = {
+      ...R,
+      role: '',
+      city: '',
+      phone: undefined,
+      email: '',
+      links: undefined,
+      summary: undefined,
+      experience: [],
+      projects: undefined,
+      skills: [],
+      educations: undefined,
+      extra: [],
+    };
     expect(sheetOf(bare, L)).toEqual([
       { kind: 'name', text: 'Иван Петров' },
       { kind: 'section', text: 'Образование' },
@@ -64,8 +111,17 @@ describe('sheetOf', () => {
   });
 
   it('marks blocks by their text, and skills by the comma list', () => {
-    const marked = sheetOf(R, L, (text) => (text === 'Собирал отчёты' ? { mark: 'edit', id: 'e1' } : text === 'SQL, Python' ? { mark: 'todo' } : undefined));
-    expect(marked.find((b) => b.text === 'Собирал отчёты')).toMatchObject({ mark: 'edit', id: 'e1' });
+    const marked = sheetOf(R, L, (text) =>
+      text === 'Собирал отчёты'
+        ? { mark: 'edit', id: 'e1' }
+        : text === 'SQL, Python'
+          ? { mark: 'todo' }
+          : undefined,
+    );
+    expect(marked.find((b) => b.text === 'Собирал отчёты')).toMatchObject({
+      mark: 'edit',
+      id: 'e1',
+    });
     expect(marked.find((b) => b.label === 'Навыки')).toMatchObject({ mark: 'todo' });
     expect(marked.find((b) => b.text === 'Power BI')?.mark).toBeUndefined();
   });
@@ -94,18 +150,31 @@ describe('toDocBlocks and sheetText', () => {
   it('renders plain text for copying', () => {
     const text = sheetText(blocks);
     expect(text.startsWith('Иван Петров\nАналитик данных\n')).toBe(true);
-    expect(text).toContain('НАВЫКИ: SQL | Python\n\nОПЫТ РАБОТЫ\nСтажёр | 2025-06 – 2025-08\nАльфа Лаб | Москва\nФинтех\n• Собирал отчёты');
+    expect(text).toContain(
+      'НАВЫКИ: SQL | Python\n\nОПЫТ РАБОТЫ\nСтажёр | 2025-06 – 2025-08\nАльфа Лаб | Москва\nФинтех\n• Собирал отчёты',
+    );
     expect(text.endsWith('\n\nДОПОЛНИТЕЛЬНО\n• Языки: B2')).toBe(true);
   });
 });
 
 describe('education', () => {
   it('joins education entries into one line', () => {
-    expect(educationLine([{ place: 'ВШЭ', field: 'Экономика', year: 2024 }, { place: ' ', field: 'x' }, { place: 'Курсы', field: '' }])).toBe('ВШЭ, Экономика, 2024; Курсы');
+    expect(
+      educationLine([
+        { place: 'ВШЭ', field: 'Экономика', year: 2024 },
+        { place: ' ', field: 'x' },
+        { place: 'Курсы', field: '' },
+      ]),
+    ).toBe('ВШЭ, Экономика, 2024; Курсы');
   });
 
   it('splits an old education line back into entries', () => {
-    expect(educationsOf({ education: 'НИУ ВШЭ, прикладная математика, 2026; Курсы Яндекса', educations: undefined })).toEqual([
+    expect(
+      educationsOf({
+        education: 'НИУ ВШЭ, прикладная математика, 2026; Курсы Яндекса',
+        educations: undefined,
+      }),
+    ).toEqual([
       { place: 'НИУ ВШЭ', field: 'Прикладная математика', year: 2026 },
       { place: 'Курсы Яндекса', field: '', year: undefined },
     ]);

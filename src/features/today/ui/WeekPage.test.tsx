@@ -3,7 +3,15 @@ import { screen, within, waitFor } from '@testing-library/react';
 import { setDemo } from '@/shared/lib/demo';
 import { profileStore } from '@/features/profile/model/store';
 import type { AppStatus } from '@/shared/model/types';
-import { daysAgo, goTo, inDays, openAt, resetData, section, seedApps } from '@/features/tracker/testkit';
+import {
+  daysAgo,
+  goTo,
+  inDays,
+  openAt,
+  resetData,
+  section,
+  seedApps,
+} from '@/features/tracker/testkit';
 import { todayStore } from '../model/useToday';
 import { endExperiment, startExperiment } from '../model/experiment';
 import { recordAdvice, resetAdviceTally } from '../model/weights';
@@ -19,8 +27,21 @@ async function openWeek(seed: Parameters<typeof seedApps>[0] = []) {
 }
 
 const sent = (company: string, days: number, path: AppStatus[] = [], extra = {}) => ({
-  company, title: 'Аналитик', source: 'hh' as const, status: 'sent' as const, sentAt: daysAgo(days),
-  patch: path.length ? { status: path[path.length - 1], history: [{ status: 'sent' as const, at: daysAgo(days), source: 'manual' as const }, ...path.map((status) => ({ status, at: daysAgo(days - 0.5), source: 'mail' as const }))], ...extra } : extra,
+  company,
+  title: 'Аналитик',
+  source: 'hh' as const,
+  status: 'sent' as const,
+  sentAt: daysAgo(days),
+  patch: path.length
+    ? {
+        status: path[path.length - 1],
+        history: [
+          { status: 'sent' as const, at: daysAgo(days), source: 'manual' as const },
+          ...path.map((status) => ({ status, at: daysAgo(days - 0.5), source: 'mail' as const })),
+        ],
+        ...extra,
+      }
+    : extra,
 });
 
 beforeEach(async () => {
@@ -49,22 +70,45 @@ describe('WeekPage', () => {
   it('shows the empty week', async () => {
     await openWeek([sent('Старый', 10)]);
     expect(screen.getByText('На этой неделе откликов не было')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Поставить паузу' })).toHaveAttribute('href', '/#/today?pause=true');
+    expect(screen.getByRole('link', { name: 'Поставить паузу' })).toHaveAttribute(
+      'href',
+      '/#/today?pause=true',
+    );
     expect(screen.getByText('С 14 декабря по 16 декабря')).toBeInTheDocument();
   });
 
   it('sums up the week and plans the next one', async () => {
     await openWeek([
-      sent('Альфа', 2, ['viewed']), sent('Бета', 1, ['invited'], { interview: { at: new Date(2026, 11, 23, 15).toISOString() } }), sent('Гамма', 0.5, ['rejected'], { archived: true }),
+      sent('Альфа', 2, ['viewed']),
+      sent('Бета', 1, ['invited'], { interview: { at: new Date(2026, 11, 23, 15).toISOString() } }),
+      sent('Гамма', 0.5, ['rejected'], { archived: true }),
     ]);
     expect(within(section('Отклики')).getByText('3')).toBeInTheDocument();
     expect(within(section('Отклики')).getByText('план был 6')).toBeInTheDocument();
-    expect(within(section('Ответы')).getByText('Приглашений: 1, просмотров: 1')).toBeInTheDocument();
+    expect(
+      within(section('Ответы')).getByText('Приглашений: 1, просмотров: 1'),
+    ).toBeInTheDocument();
     expect(within(section('Отказы')).getByText('1')).toBeInTheDocument();
-    expect(within(section('Вывод')).getByText('Откликов меньше плана: 3 из 6. За неделю пришло ответов: 3. Собеседований на следующей неделе: 1, поэтому в эти дни откликов нет.')).toBeInTheDocument();
-    expect(within(section('Вывод')).getByText('Мало данных для точной воронки: нужно хотя бы 20 откликов, сейчас 3.')).toBeInTheDocument();
-    const plan = within(section('План на неделю')).getAllByRole('listitem').map((li) => li.textContent);
-    expect(plan).toEqual(['Пн, 21 дек.3 отклика', 'Вт, 22 дек.Подготовка к собеседованию: Бета', 'Ср, 23 дек.Собеседование: БетаСобеседование', 'Чт, 24 дек.3 отклика', 'Пт, 25 дек.Итоги и план']);
+    expect(
+      within(section('Вывод')).getByText(
+        'Откликов меньше плана: 3 из 6. За неделю пришло ответов: 3. Собеседований на следующей неделе: 1, поэтому в эти дни откликов нет.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(section('Вывод')).getByText(
+        'Мало данных для точной воронки: нужно хотя бы 20 откликов, сейчас 3.',
+      ),
+    ).toBeInTheDocument();
+    const plan = within(section('План на неделю'))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(plan).toEqual([
+      'Пн, 21 дек.3 отклика',
+      'Вт, 22 дек.Подготовка к собеседованию: Бета',
+      'Ср, 23 дек.Собеседование: БетаСобеседование',
+      'Чт, 24 дек.3 отклика',
+      'Пт, 25 дек.Итоги и план',
+    ]);
   });
 
   it('changes the pace and accepts the plan', async () => {
@@ -72,7 +116,11 @@ describe('WeekPage', () => {
     const plan = section('План на неделю');
     await user.click(within(plan).getByRole('radio', { name: 'Спокойно, 3' }));
     await waitFor(() => expect(profileStore.get().pace).toBe('calm'));
-    expect(within(plan).getAllByRole('listitem').map((li) => li.textContent!.replace(/^.*?\.(?=\d|[А-Я])/, ''))).toEqual(['1 отклик', '1 отклик', '1 отклик', 'Без откликов', 'Итоги и план']);
+    expect(
+      within(plan)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent!.replace(/^.*?\.(?=\d|[А-Я])/, '')),
+    ).toEqual(['1 отклик', '1 отклик', '1 отклик', 'Без откликов', 'Итоги и план']);
     await user.click(screen.getByRole('button', { name: 'Принять план' }));
     expect(await screen.findByText('План на неделю принят')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'План принят' })).toBeDisabled();
@@ -101,10 +149,14 @@ describe('WeekPage', () => {
     vi.setSystemTime(new Date(2026, 11, 2, 12));
     startExperiment('unseen');
     vi.setSystemTime(WEDNESDAY);
-    const during = Array.from({ length: 4 }, (_, i) => sent(`Во время ${i}`, 13 - i, i < 3 ? ['viewed'] : []));
+    const during = Array.from({ length: 4 }, (_, i) =>
+      sent(`Во время ${i}`, 13 - i, i < 3 ? ['viewed'] : []),
+    );
     const { user } = await openWeek([...during, sent('Новый', 1)]);
     const exp = section('Эксперимент недели');
-    expect(within(exp).getByText('Похоже, помогло: доля выросла заметно. Оставьте это привычкой.')).toBeInTheDocument();
+    expect(
+      within(exp).getByText('Похоже, помогло: доля выросла заметно. Оставьте это привычкой.'),
+    ).toBeInTheDocument();
     await user.click(within(exp).getByRole('button', { name: 'Оставить привычкой' }));
     expect(await screen.findByText('Итог сохранён')).toBeInTheDocument();
     expect(within(section('Эксперимент недели')).getByText(/помогло$/)).toBeInTheDocument();
@@ -113,8 +165,14 @@ describe('WeekPage', () => {
   it('notes tuned advice and resets it', async () => {
     for (let i = 0; i < 3; i++) recordAdvice('few', 'skip');
     const { user } = await openWeek([sent('Альфа', 1)]);
-    const note = screen.getByText('Вы несколько раз откладывали советы «про темп», Штурман пока показывает их реже.');
-    await user.click(within(note.closest('[role="status"]') as HTMLElement).getByRole('button', { name: 'Сбросить' }));
+    const note = screen.getByText(
+      'Вы несколько раз откладывали советы «про темп», Штурман пока показывает их реже.',
+    );
+    await user.click(
+      within(note.closest('[role="status"]') as HTMLElement).getByRole('button', {
+        name: 'Сбросить',
+      }),
+    );
     expect(await screen.findByText('Штурман снова показывает все советы')).toBeInTheDocument();
     expect(screen.queryByText(/откладывали советы/)).not.toBeInTheDocument();
   });
@@ -122,6 +180,8 @@ describe('WeekPage', () => {
   it('counts down to the goal date', async () => {
     profileStore.set((p) => ({ ...p, until: inDays(20) }));
     await openWeek([sent('Альфа', 1)]);
-    expect(within(section('Вывод')).getByText(/До цели, 5 января, осталось 3 недели\.$/)).toBeInTheDocument();
+    expect(
+      within(section('Вывод')).getByText(/До цели, 5 января, осталось 3 недели\.$/),
+    ).toBeInTheDocument();
   });
 });

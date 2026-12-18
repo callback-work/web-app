@@ -31,7 +31,9 @@ describe('onboarding', () => {
     await user.click(await screen.findByRole('button', { name: 'Добавить резюме' }));
     const dialog = await screen.findByRole('dialog', { name: 'Перед началом' });
     await user.click(within(dialog).getByRole('button', { name: 'Закрыть' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Перед началом' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Перед началом' })).not.toBeInTheDocument(),
+    );
     expect(router.state.location.pathname).toBe('/start');
     const { readStored } = await import('@/shared/lib/storage');
     expect(readStored('onboarding', { consent: false })).toMatchObject({ consent: false });
@@ -70,7 +72,10 @@ describe('onboarding', () => {
     expect(await screen.findByText('Есть резервная копия?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Восстановить из копии' }));
     const dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
-    expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('disables mail when offline', async () => {
@@ -118,6 +123,8 @@ describe('sample space', () => {
     ({ db } = await import('@/shared/api/db'));
     expect(db.applications).toEqual([]);
     expect(screen.queryByText('Это пример. Данные вымышленные')).not.toBeInTheDocument();
-    await waitFor(async () => expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('callback-sample'));
+    await waitFor(async () =>
+      expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('callback-sample'),
+    );
   });
 });

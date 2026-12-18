@@ -6,8 +6,21 @@ export function SourceIcon({ id, size = 'md' }: { id: Source; size?: 'md' | 'lg'
   const b = boardOf(id);
   const glyph = size === 'lg' ? 'md' : 'sm';
   return (
-    <span className="cb-source-icon" data-size={size} aria-hidden="true" style={{ color: b?.color }}>
-      {id === 'telegram' ? <Icon name="send" size={glyph} /> : id === 'site' ? <Icon name="globe" size={glyph} /> : id === 'manual' ? <Icon name="edit" size={glyph} /> : b?.mark}
+    <span
+      className="cb-source-icon"
+      data-size={size}
+      aria-hidden="true"
+      style={{ color: b?.color }}
+    >
+      {id === 'telegram' ? (
+        <Icon name="send" size={glyph} />
+      ) : id === 'site' ? (
+        <Icon name="globe" size={glyph} />
+      ) : id === 'manual' ? (
+        <Icon name="edit" size={glyph} />
+      ) : (
+        b?.mark
+      )}
     </span>
   );
 }

@@ -7,19 +7,44 @@ import { saveSecret } from './secrets';
 
 const EMPTY: ModelsState = { mode: 'keys', keys: [], tasks: {}, fallback: [], autoSwitch: false };
 const LOCAL = { url: 'http://localhost:11434', model: 'llama3.1:8b' };
-const KEY: ApiKey = { id: 'openai-1', provider: 'openai', masked: 'sk-…0000', status: 'ok', models: [{ id: 'gpt-5-mini', name: 'GPT-5 mini' }] };
+const KEY: ApiKey = {
+  id: 'openai-1',
+  provider: 'openai',
+  masked: 'sk-…0000',
+  status: 'ok',
+  models: [{ id: 'gpt-5-mini', name: 'GPT-5 mini' }],
+};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const ollama = (content: string) => json({ message: { content } });
 const openai = (content: string) => json({ choices: [{ message: { content } }] });
-const base = (p: Partial<Ask> = {}): Ask => ({ task: 'analyze', system: 'Будь кратким', prompt: 'Текст', log: { kind: 'analyze' }, ...p });
+const base = (p: Partial<Ask> = {}): Ask => ({
+  task: 'analyze',
+  system: 'Будь кратким',
+  prompt: 'Текст',
+  log: { kind: 'analyze' },
+  ...p,
+});
 const fetchWith = (...answers: (Response | Error | DOMException)[]) => {
   const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
-  answers.forEach((a) => fn.mockImplementationOnce(async () => { if (!(a instanceof Response)) throw a; return a; }));
+  answers.forEach((a) =>
+    fn.mockImplementationOnce(async () => {
+      if (!(a instanceof Response)) throw a;
+      return a;
+    }),
+  );
   vi.stubGlobal('fetch', fn);
   return fn;
 };
-const sent = (fn: ReturnType<typeof fetchWith>, n = 0) => JSON.parse(String(fn.mock.calls[n][1]?.body));
-const fail = async (p: Promise<unknown>) => { try { await p; } catch (e) { return e as ApiError; } throw new Error('no error'); };
+const sent = (fn: ReturnType<typeof fetchWith>, n = 0) =>
+  JSON.parse(String(fn.mock.calls[n][1]?.body));
+const fail = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (e) {
+    return e as ApiError;
+  }
+  throw new Error('no error');
+};
 
 beforeEach(() => {
   modelsStore.set(EMPTY);
@@ -46,7 +71,12 @@ describe('ask the local model', () => {
 
   it('returns raw text without a schema and adds today to the system prompt', async () => {
     const fn = fetchWith(ollama('Привет'));
-    expect(await ask(base())).toEqual({ data: 'Привет', model: 'llama3.1:8b', ref: 'local:llama3.1:8b', local: true });
+    expect(await ask(base())).toEqual({
+      data: 'Привет',
+      model: 'llama3.1:8b',
+      ref: 'local:llama3.1:8b',
+      local: true,
+    });
     expect(fn.mock.calls[0][0]).toBe('http://localhost:11434/api/chat');
     expect(sent(fn).messages[0].content).toMatch(/^Будь кратким\n\nСегодня \d{4}-\d{2}-\d{2}\./);
     expect(sent(fn).options.num_predict).toBe(2048);
@@ -54,7 +84,9 @@ describe('ask the local model', () => {
 
   it('parses a JSON reply', async () => {
     fetchWith(ollama('{"score": 80}'));
-    expect((await ask(base({ schema: { type: 'object' }, maxTokens: 50 }))).data).toEqual({ score: 80 });
+    expect((await ask(base({ schema: { type: 'object' }, maxTokens: 50 }))).data).toEqual({
+      score: 80,
+    });
   });
 
   it('parses JSON inside a code fence', async () => {
@@ -67,7 +99,11 @@ describe('ask the local model', () => {
     expect((await ask(base({ schema: {} }))).data).toEqual({ ok: true });
   });
 
-  it.each([['malformed', '{"a": '], ['empty', ''], ['prose only', 'не знаю']])('throws invalid on a %s reply', async (_, reply) => {
+  it.each([
+    ['malformed', '{"a": '],
+    ['empty', ''],
+    ['prose only', 'не знаю'],
+  ])('throws invalid on a %s reply', async (_, reply) => {
     fetchWith(ollama(reply));
     const e = await fail(ask(base({ schema: {} })));
     expect(e).toBeInstanceOf(ApiError);
@@ -99,13 +135,32 @@ describe('ask through a key', () => {
 
   it('sends the anonymized prompt with the key and logs it', async () => {
     const fn = fetchWith(openai('{"title":"Аналитик"}'));
-    const a = await ask(base({ prompt: 'Иван Петров, ivan@mail.ru, +7 999 123-45-67, github.com/ivan', name: 'Иван Петров', schema: {}, log: { kind: 'resume', vars: { company: 'Альфа' } } }));
-    expect(a).toEqual({ data: { title: 'Аналитик' }, model: 'GPT-5 mini', ref: 'key:openai-1:gpt-5-mini', local: false });
+    const a = await ask(
+      base({
+        prompt: 'Иван Петров, ivan@mail.ru, +7 999 123-45-67, github.com/ivan',
+        name: 'Иван Петров',
+        schema: {},
+        log: { kind: 'resume', vars: { company: 'Альфа' } },
+      }),
+    );
+    expect(a).toEqual({
+      data: { title: 'Аналитик' },
+      model: 'GPT-5 mini',
+      ref: 'key:openai-1:gpt-5-mini',
+      local: false,
+    });
     expect(fn.mock.calls[0][0]).toBe('https://api.openai.com/v1/chat/completions');
-    expect((fn.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe('Bearer sk-test-0000');
+    expect((fn.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe(
+      'Bearer sk-test-0000',
+    );
     const prompt = sent(fn).messages[1].content;
     expect(prompt).toBe('[имя], [почта], [телефон], [ссылка]');
-    expect(outbox.get().list[0]).toMatchObject({ kind: 'resume', to: { name: 'OpenAI', model: 'GPT-5 mini', via: 'key' }, sent: prompt, vars: { company: 'Альфа' } });
+    expect(outbox.get().list[0]).toMatchObject({
+      kind: 'resume',
+      to: { name: 'OpenAI', model: 'GPT-5 mini', via: 'key' },
+      sent: prompt,
+      vars: { company: 'Альфа' },
+    });
     expect(outbox.get().list[0].removed.sort()).toEqual(['email', 'links', 'name', 'phone']);
     expect(modelsStore.get().keys[0].lastUsed).toBeTruthy();
   });
@@ -127,7 +182,10 @@ describe('ask through a key', () => {
   });
 
   it.each([
-    [401, 'denied', 'invalid'], [429, 'limit', 'limit'], [500, 'server', 'ok'], [400, 'invalid', 'ok'],
+    [401, 'denied', 'invalid'],
+    [429, 'limit', 'limit'],
+    [500, 'server', 'ok'],
+    [400, 'invalid', 'ok'],
   ] as const)('maps HTTP %i to ApiError %s and key status %s', async (status, code, keyStatus) => {
     fetchWith(new Response('nope', { status }));
     const e = await fail(ask(base()));
@@ -145,7 +203,13 @@ describe('ask through a key', () => {
 
 describe('fallback chain', () => {
   beforeEach(async () => {
-    modelsStore.set({ ...EMPTY, keys: [{ ...KEY }], local: LOCAL, fallback: ['key:openai-1', 'local'], autoSwitch: true });
+    modelsStore.set({
+      ...EMPTY,
+      keys: [{ ...KEY }],
+      local: LOCAL,
+      fallback: ['key:openai-1', 'local'],
+      autoSwitch: true,
+    });
     await saveSecret('openai-1', 'sk-test-0000');
   });
 

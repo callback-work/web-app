@@ -3,7 +3,12 @@ import { firstSent, wasSent } from '@/features/tracker/model/useTracker';
 import { lines, type Debrief } from '@/features/events/model/debrief';
 
 export type DiagKind = 'unseen' | 'noInvite' | 'afterInterview' | 'gap';
-export interface Diagnosis { kind: DiagKind; n: number; of: number; skill?: string }
+export interface Diagnosis {
+  kind: DiagKind;
+  n: number;
+  of: number;
+  skill?: string;
+}
 
 const DAY = 86_400_000;
 const SEEN: AppStatus[] = ['viewed', 'test_task', 'invited', 'interview', 'offer', 'rejected'];
@@ -16,15 +21,24 @@ export const interviewed = (a: Application) => reached(a, ['interview']);
 export const mature = (apps: Application[], now = Date.now()) =>
   apps.filter((a) => wasSent(a) && now - new Date(firstSent(a)!).getTime() >= 7 * DAY);
 
-export function diagnose(apps: Application[], vacancies: Vacancy[], debriefs: Debrief[], backed: (skill: string) => boolean, now = Date.now()): Diagnosis[] {
+export function diagnose(
+  apps: Application[],
+  vacancies: Vacancy[],
+  debriefs: Debrief[],
+  backed: (skill: string) => boolean,
+  now = Date.now(),
+): Diagnosis[] {
   const out: Diagnosis[] = [];
   const old = mature(apps, now);
   const looked = old.filter(seen);
-  if (old.length >= 6 && looked.length / old.length < 0.3) out.push({ kind: 'unseen', n: looked.length, of: old.length });
-  else if (looked.length >= 5 && looked.filter(called).length / looked.length < 0.2) out.push({ kind: 'noInvite', n: looked.filter(called).length, of: looked.length });
+  if (old.length >= 6 && looked.length / old.length < 0.3)
+    out.push({ kind: 'unseen', n: looked.length, of: old.length });
+  else if (looked.length >= 5 && looked.filter(called).length / looked.length < 0.2)
+    out.push({ kind: 'noInvite', n: looked.filter(called).length, of: looked.length });
   const inter = apps.filter(interviewed);
   const lost = inter.filter((a) => a.status === 'rejected');
-  if (lost.length >= 2 && !apps.some((a) => a.status === 'offer')) out.push({ kind: 'afterInterview', n: lost.length, of: inter.length });
+  if (lost.length >= 2 && !apps.some((a) => a.status === 'offer'))
+    out.push({ kind: 'afterInterview', n: lost.length, of: inter.length });
 
   const count = new Map<string, number>();
   for (const a of apps.filter(wasSent)) {

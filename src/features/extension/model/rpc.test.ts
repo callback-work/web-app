@@ -7,7 +7,10 @@ describe('rpc', () => {
   it('posts to the extension with the app marker on this origin', () => {
     const post = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
     postToExtension({ type: 'mailWatch', watch: null });
-    expect(post).toHaveBeenCalledWith({ from: 'callback-app', type: 'mailWatch', watch: null }, location.origin);
+    expect(post).toHaveBeenCalledWith(
+      { from: 'callback-app', type: 'mailWatch', watch: null },
+      location.origin,
+    );
   });
 
   it('resolves a request when the extension settles its qid', async () => {

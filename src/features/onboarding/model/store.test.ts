@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 
-const load = async () => { vi.resetModules(); return import('./store'); };
+const load = async () => {
+  vi.resetModules();
+  return import('./store');
+};
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});

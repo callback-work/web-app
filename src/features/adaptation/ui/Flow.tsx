@@ -7,9 +7,22 @@ import { mainResume, useResumes } from '@/features/resumes/model/useResumes';
 import type { Resume, Vacancy } from '@/shared/model/types';
 import { getSession, useAdaptation, type Session } from '../model/store';
 
-export interface FlowData { v: Vacancy; r: Resume; s: Session; resumes: Resume[] }
+export interface FlowData {
+  v: Vacancy;
+  r: Resume;
+  s: Session;
+  resumes: Resume[];
+}
 
-export function Flow({ step, actions, children }: { step: number; actions?: (d: FlowData) => ReactNode; children: (d: FlowData) => ReactNode }) {
+export function Flow({
+  step,
+  actions,
+  children,
+}: {
+  step: number;
+  actions?: (d: FlowData) => ReactNode;
+  children: (d: FlowData) => ReactNode;
+}) {
   const { vacancyId } = useParams({ strict: false }) as { vacancyId: string };
   const { t } = useT('adaptation');
   const vq = useVacancy(vacancyId);
@@ -24,12 +37,46 @@ export function Flow({ step, actions, children }: { step: number; actions?: (d: 
 
   return (
     <div className="stack-24">
-      <PageHeader back={`/vacancies/${vacancyId}`} title={v ? t('title', { company: v.company }) : <Skeleton w={320} h={32} />}
-        sub={v ? `${v.company} · ${v.title}` : undefined} actions={data && actions?.(data)} />
+      <PageHeader
+        back={`/vacancies/${vacancyId}`}
+        title={v ? t('title', { company: v.company }) : <Skeleton w={320} h={32} />}
+        sub={v ? `${v.company} · ${v.title}` : undefined}
+        actions={data && actions?.(data)}
+      />
       <Stepper steps={steps} current={step} label={t('stepsLabel')} />
-      {vq.isError ? <Card><Empty icon="search" title={t('vacancies:detail.notFound.title')} text={t('vacancies:detail.notFound.text')} actions={<Button size="md" to="/vacancies">{t('vacancies:detail.notFound.back')}</Button>} /></Card>
-        : rq.isSuccess && resumes.length === 0 ? <Card><Empty icon="doc" title={t('vacancy.noResume.title')} text={t('vacancy.noResume.text')} actions={<Button size="md" to="/resumes" search={{ add: true }}>{t('vacancy.noResume.add')}</Button>} /></Card>
-          : data ? children(data) : <Card><Skeleton h={120} r={16} /></Card>}
+      {vq.isError ? (
+        <Card>
+          <Empty
+            icon="search"
+            title={t('vacancies:detail.notFound.title')}
+            text={t('vacancies:detail.notFound.text')}
+            actions={
+              <Button size="md" to="/vacancies">
+                {t('vacancies:detail.notFound.back')}
+              </Button>
+            }
+          />
+        </Card>
+      ) : rq.isSuccess && resumes.length === 0 ? (
+        <Card>
+          <Empty
+            icon="doc"
+            title={t('vacancy.noResume.title')}
+            text={t('vacancy.noResume.text')}
+            actions={
+              <Button size="md" to="/resumes" search={{ add: true }}>
+                {t('vacancy.noResume.add')}
+              </Button>
+            }
+          />
+        </Card>
+      ) : data ? (
+        children(data)
+      ) : (
+        <Card>
+          <Skeleton h={120} r={16} />
+        </Card>
+      )}
     </div>
   );
 }

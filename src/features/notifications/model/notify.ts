@@ -18,7 +18,12 @@ export function notify(title: string, body: string, path?: string): boolean {
   if (permission() !== 'granted') return false;
   try {
     const n = new Notification(title, { body, tag: path ?? 'callback' });
-    if (path) n.onclick = () => { window.focus(); location.hash = `#${path}`; n.close(); };
+    if (path)
+      n.onclick = () => {
+        window.focus();
+        location.hash = `#${path}`;
+        n.close();
+      };
     return true;
   } catch {
     return false;

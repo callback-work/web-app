@@ -25,7 +25,9 @@ describe('ExtensionPage', () => {
     await open();
     expect(screen.getByRole('region', { name: 'Установка' })).toBeInTheDocument();
     expect(screen.getByText('Нажмите «Загрузить распакованное»')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Что показать' })).toHaveTextContent('Карточка вакансии');
+    expect(screen.getByRole('combobox', { name: 'Что показать' })).toHaveTextContent(
+      'Карточка вакансии',
+    );
     expect(within(browser()).getByText('hh.ru/vacancy/104223871')).toBeInTheDocument();
     expect(within(browser()).getByText('Junior Data Analyst')).toBeInTheDocument();
     expect(within(browser()).getByText(/^Облачные системы · Москва · /)).toBeInTheDocument();
@@ -56,7 +58,9 @@ describe('ExtensionPage', () => {
 
   it('falls back to the vacancy card for an unknown scenario', async () => {
     await open('nope');
-    expect(screen.getByRole('combobox', { name: 'Что показать' })).toHaveTextContent('Карточка вакансии');
+    expect(screen.getByRole('combobox', { name: 'Что показать' })).toHaveTextContent(
+      'Карточка вакансии',
+    );
   });
 
   it.each([
@@ -76,8 +80,13 @@ describe('ExtensionPage', () => {
 
   it('shows a saved vacancy with a link to it', async () => {
     await open('saved');
-    expect(within(browser()).getByText('Эта вакансия уже в Callback, оценка 86.')).toBeInTheDocument();
-    expect(within(browser()).getByRole('link', { name: 'Открыть' })).toHaveAttribute('href', '/#/vacancies/v-alfa');
+    expect(
+      within(browser()).getByText('Эта вакансия уже в Callback, оценка 86.'),
+    ).toBeInTheDocument();
+    expect(within(browser()).getByRole('link', { name: 'Открыть' })).toHaveAttribute(
+      'href',
+      '/#/vacancies/v-alfa',
+    );
   });
 
   it('sends a resume to the resumes screen', async () => {
@@ -92,14 +101,22 @@ describe('ExtensionPage', () => {
   it('explains a hidden resume', async () => {
     await open('hidden');
     expect(within(browser()).getByText('Резюме скрыто на hh')).toBeInTheDocument();
-    expect(within(browser()).getByRole('link', { name: 'Скачать файлом' })).toHaveAttribute('href', 'https://hh.ru/applicant/resumes');
+    expect(within(browser()).getByRole('link', { name: 'Скачать файлом' })).toHaveAttribute(
+      'href',
+      'https://hh.ru/applicant/resumes',
+    );
   });
 
   it('asks to prepare a package before inserting texts', async () => {
     const { user } = await open('insert');
-    expect(within(browser()).getByText('Отклик на вакансию Junior Data Analyst')).toBeInTheDocument();
+    expect(
+      within(browser()).getByText('Отклик на вакансию Junior Data Analyst'),
+    ).toBeInTheDocument();
     expect(within(browser()).getByText(/Пакета для Альфа Лаб пока нет/)).toBeInTheDocument();
-    expect(within(browser()).getByRole('link', { name: 'Подготовить пакет' })).toHaveAttribute('href', '/#/adapt/v-alfa');
+    expect(within(browser()).getByRole('link', { name: 'Подготовить пакет' })).toHaveAttribute(
+      'href',
+      '/#/adapt/v-alfa',
+    );
     expect(within(browser()).queryByRole('button', { name: 'Вставить' })).not.toBeInTheDocument();
     const cover = within(browser()).getByRole('textbox', { name: 'Сопроводительное письмо' });
     await user.type(cover, 'Здравствуйте');
@@ -123,15 +140,27 @@ describe('ExtensionPage', () => {
     demoStore.set({ ...DEMO_DEFAULTS, plan: 'free' });
     await open('sync');
     expect(within(browser()).getByText('Сверка откликов с hh работает в Pro')).toBeInTheDocument();
-    expect(within(browser()).queryByRole('button', { name: 'Отправить в Callback' })).not.toBeInTheDocument();
+    expect(
+      within(browser()).queryByRole('button', { name: 'Отправить в Callback' }),
+    ).not.toBeInTheDocument();
   });
 
   it('lists the extension states', async () => {
     await open('states');
-    for (const title of ['Вкладка Callback не открыта', 'Расширение не связано', 'Расширение устарело', 'Нет доступа к сайту', 'Проверка на hh', 'Другой профиль Chrome']) {
+    for (const title of [
+      'Вкладка Callback не открыта',
+      'Расширение не связано',
+      'Расширение устарело',
+      'Нет доступа к сайту',
+      'Проверка на hh',
+      'Другой профиль Chrome',
+    ]) {
       expect(within(browser()).getByText(title)).toBeInTheDocument();
     }
-    expect(within(browser()).getByRole('link', { name: 'Открыть Callback' })).toHaveAttribute('href', '/#/today');
+    expect(within(browser()).getByRole('link', { name: 'Открыть Callback' })).toHaveAttribute(
+      'href',
+      '/#/today',
+    );
   });
 
   it('shows background mail checks', async () => {
@@ -144,18 +173,40 @@ describe('ExtensionPage', () => {
   });
 
   it('shows the last check time and an expired mailbox', async () => {
-    mailStore.set({ status: 'connected', address: 'test.person@gmail.com', lastCheck: '2026-12-18T09:30:00.000Z', history: 'done' });
+    mailStore.set({
+      status: 'connected',
+      address: 'test.person@gmail.com',
+      lastCheck: '2026-12-18T09:30:00.000Z',
+      history: 'done',
+    });
     const { unmount } = await open('background');
-    expect(within(browser()).getByText(/^Последняя проверка в .+\. Новых писем нет$/)).toBeInTheDocument();
+    expect(
+      within(browser()).getByText(/^Последняя проверка в .+\. Новых писем нет$/),
+    ).toBeInTheDocument();
     unmount();
-    mailStore.set({ status: 'expired', address: 'test.person@gmail.com', lastCheck: '', history: 'done' });
+    mailStore.set({
+      status: 'expired',
+      address: 'test.person@gmail.com',
+      lastCheck: '',
+      history: 'done',
+    });
     await open('background');
-    expect(within(browser()).getByText('Доступ к Gmail истёк. Статусы не обновляются')).toBeInTheDocument();
-    expect(within(browser()).getByRole('link', { name: 'Подтвердить доступ' })).toHaveAttribute('href', '/#/mail/connect');
+    expect(
+      within(browser()).getByText('Доступ к Gmail истёк. Статусы не обновляются'),
+    ).toBeInTheDocument();
+    expect(within(browser()).getByRole('link', { name: 'Подтвердить доступ' })).toHaveAttribute(
+      'href',
+      '/#/mail/connect',
+    );
   });
 
   it('opens Callback and the tracker from the icon menu', async () => {
-    mailStore.set({ status: 'connected', address: 'test.person@gmail.com', lastCheck: '2026-12-18T09:30:00.000Z', history: 'done' });
+    mailStore.set({
+      status: 'connected',
+      address: 'test.person@gmail.com',
+      lastCheck: '2026-12-18T09:30:00.000Z',
+      history: 'done',
+    });
     const { user, router } = await open('icon');
     expect(within(browser()).getByText(/^Последняя проверка почты в /)).toBeInTheDocument();
     await user.click(within(browser()).getByRole('button', { name: 'Отметить звонок' }));
@@ -171,21 +222,46 @@ describe('ExtensionPage', () => {
 
   it('sends a real notification when allowed', async () => {
     const sent: unknown[] = [];
-    const Notice = Object.assign(function Notice(this: unknown, title: string, opts: unknown) { sent.push([title, opts]); }, {
-      permission: 'default', requestPermission: vi.fn(async () => 'granted'),
-    });
+    const Notice = Object.assign(
+      function Notice(this: unknown, title: string, opts: unknown) {
+        sent.push([title, opts]);
+      },
+      {
+        permission: 'default',
+        requestPermission: vi.fn(async () => 'granted'),
+      },
+    );
     vi.stubGlobal('Notification', Notice);
     const { user } = await open('notify');
     expect(within(browser()).getByText('Приглашение на собеседование')).toBeInTheDocument();
     Notice.permission = 'granted';
-    await user.click(within(browser()).getByRole('button', { name: 'Прислать настоящее уведомление' }));
-    await waitFor(() => expect(sent).toEqual([['Приглашение на собеседование', { body: 'Студия Пиксель, среда в 15:00', tag: 'callback' }]]));
+    await user.click(
+      within(browser()).getByRole('button', { name: 'Прислать настоящее уведомление' }),
+    );
+    await waitFor(() =>
+      expect(sent).toEqual([
+        [
+          'Приглашение на собеседование',
+          { body: 'Студия Пиксель, среда в 15:00', tag: 'callback' },
+        ],
+      ]),
+    );
     expect(Notice.requestPermission).toHaveBeenCalled();
   });
 
   it('warns when notifications are blocked', async () => {
-    vi.stubGlobal('Notification', Object.assign(function Notice() {}, { permission: 'denied', requestPermission: async () => 'denied' }));
+    vi.stubGlobal(
+      'Notification',
+      Object.assign(function Notice() {}, {
+        permission: 'denied',
+        requestPermission: async () => 'denied',
+      }),
+    );
     await open('notify');
-    expect(within(browser()).getByText('Уведомления запрещены в браузере. О приглашениях узнаете только в Callback.')).toBeInTheDocument();
+    expect(
+      within(browser()).getByText(
+        'Уведомления запрещены в браузере. О приглашениях узнаете только в Callback.',
+      ),
+    ).toBeInTheDocument();
   });
 });

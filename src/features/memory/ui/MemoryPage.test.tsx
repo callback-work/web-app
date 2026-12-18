@@ -14,9 +14,15 @@ async function open(path: string, sample = true) {
 type Handler = ((e: unknown) => void) | null;
 class FakeRecognition {
   static last: FakeRecognition | null = null;
-  lang = ''; continuous = false; interimResults = false;
-  onresult: Handler = null; onend: (() => void) | null = null; onerror: Handler = null;
-  start = vi.fn(() => { FakeRecognition.last = this; });
+  lang = '';
+  continuous = false;
+  interimResults = false;
+  onresult: Handler = null;
+  onend: (() => void) | null = null;
+  onerror: Handler = null;
+  start = vi.fn(() => {
+    FakeRecognition.last = this;
+  });
   stop = vi.fn(() => this.onend?.());
   say(text: string, isFinal: boolean) {
     const res = Object.assign([{ transcript: text }], { isFinal });
@@ -27,16 +33,25 @@ class FakeRecognition {
 const FACT = 'Настроил ежедневный отчёт по продажам в SQL, отдел перестал собирать его вручную';
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
 });
 
 describe('MemoryPage', () => {
   it('lists facts from the sample resume with skills they back', async () => {
     await open('/memory');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Карьерная память' })).toBeInTheDocument();
-    expect(await screen.findByText('Собирал еженедельные отчёты в Power BI для отдела закупок')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Карьерная память' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('Собирал еженедельные отчёты в Power BI для отдела закупок'),
+    ).toBeInTheDocument();
     expect(screen.getByText('3 факта о вашем опыте')).toBeInTheDocument();
-    expect(screen.getAllByText(/^Резюме: Аналитик-стажёр, Ритейл Медиа · /).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Резюме: Аналитик-стажёр, Ритейл Медиа · /).length).toBeGreaterThan(
+      0,
+    );
     const skills = screen.getByRole('region', { name: 'Чем подтверждены навыки' });
     expect(within(skills).getByText('Power BI')).toBeInTheDocument();
     expect(within(skills).getByText('Tableau')).toBeInTheDocument();
@@ -102,7 +117,11 @@ describe('MemoryPage', () => {
     const { user } = await open('/memory');
     await user.click(await screen.findByRole('button', { name: 'Рассказать голосом' }));
     act(() => FakeRecognition.last!.onerror?.({ error: 'not-allowed' }));
-    expect(await screen.findByText('Нет доступа к микрофону. Разрешите его в настройках сайта в браузере.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Нет доступа к микрофону. Разрешите его в настройках сайта в браузере.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('is gated behind Pro on the free plan', async () => {

@@ -7,12 +7,27 @@ const routeFor = vi.fn<(task: string) => string | null>(() => null);
 vi.mock('@/features/models/model/llm', () => ({ ask: (...a: unknown[]) => ask(...a) }));
 vi.mock('@/features/models/model/store', () => ({ routeFor: (t: string) => routeFor(t) }));
 
-const { SURE, isFromBoard, knownCompany, relevant, readByRules, readByModel, modelReady } = await import('./classify');
+const { SURE, isFromBoard, knownCompany, relevant, readByRules, readByModel, modelReady } =
+  await import('./classify');
 
 const letter = (p: Partial<Letter> & { from?: Letter['from'] } = {}): Letter => ({
-  id: 'l1', from: { name: 'Ирина', address: 'hr@company.example' }, subject: 'Ваш отклик', text: 'Здравствуйте!', ...p,
+  id: 'l1',
+  from: { name: 'Ирина', address: 'hr@company.example' },
+  subject: 'Ваш отклик',
+  text: 'Здравствуйте!',
+  ...p,
 });
-const app = (company: string, archived = false): Application => ({ id: `app-${company}`, company, title: 'Аналитик', city: '', source: 'site', status: 'sent', archived, history: [] } as Application);
+const app = (company: string, archived = false): Application =>
+  ({
+    id: `app-${company}`,
+    company,
+    title: 'Аналитик',
+    city: '',
+    source: 'site',
+    status: 'sent',
+    archived,
+    history: [],
+  }) as Application;
 
 beforeEach(() => {
   ask.mockReset();
@@ -34,7 +49,9 @@ describe('isFromBoard', () => {
 
 describe('knownCompany', () => {
   it('finds a company from the tracker in the letter', () => {
-    expect(knownCompany(letter({ text: 'Команда Альфа Лаб благодарит вас' }), [app('Альфа Лаб')])).toBe('Альфа Лаб');
+    expect(
+      knownCompany(letter({ text: 'Команда Альфа Лаб благодарит вас' }), [app('Альфа Лаб')]),
+    ).toBe('Альфа Лаб');
   });
 
   it('ignores too short names and prefers active and longer ones', () => {
@@ -51,13 +68,34 @@ describe('knownCompany', () => {
 
 describe('relevant', () => {
   it('skips newsletters even from boards', () => {
-    expect(relevant(letter({ subject: 'Новые вакансии для вас', from: { address: 'noreply@hh.ru' } }), [])).toBe(false);
+    expect(
+      relevant(
+        letter({ subject: 'Новые вакансии для вас', from: { address: 'noreply@hh.ru' } }),
+        [],
+      ),
+    ).toBe(false);
   });
 
   it('takes letters from boards, with job words or from known companies', () => {
-    expect(relevant(letter({ subject: 'Привет', text: 'Как дела', from: { address: 'noreply@hh.ru' } }), [])).toBe(true);
-    expect(relevant(letter({ subject: 'Привет', text: 'Приглашаем на собеседование' }), [])).toBe(true);
-    expect(relevant(letter({ subject: 'Привет', text: 'Ждём в офисе', from: { name: 'Альфа Лаб', address: 'a@x.example' } }), [app('Альфа Лаб')])).toBe(true);
+    expect(
+      relevant(
+        letter({ subject: 'Привет', text: 'Как дела', from: { address: 'noreply@hh.ru' } }),
+        [],
+      ),
+    ).toBe(true);
+    expect(relevant(letter({ subject: 'Привет', text: 'Приглашаем на собеседование' }), [])).toBe(
+      true,
+    );
+    expect(
+      relevant(
+        letter({
+          subject: 'Привет',
+          text: 'Ждём в офисе',
+          from: { name: 'Альфа Лаб', address: 'a@x.example' },
+        }),
+        [app('Альфа Лаб')],
+      ),
+    ).toBe(true);
     expect(relevant(letter({ subject: 'Скидки', text: 'Купите пиццу' }), [])).toBe(false);
   });
 });
@@ -75,18 +113,37 @@ describe('readByRules', () => {
   });
 
   it('returns none without a rule match', () => {
-    expect(readByRules(letter({ text: 'Просто привет' }), [])).toEqual({ company: 'Ирина', role: '', status: 'none', quote: '', confidence: 0 });
+    expect(readByRules(letter({ text: 'Просто привет' }), [])).toEqual({
+      company: 'Ирина',
+      role: '',
+      status: 'none',
+      quote: '',
+      confidence: 0,
+    });
   });
 
   it('quotes the sentence that matched', () => {
-    const r = readByRules(letter({ subject: 'Отклик', text: 'Добрый день. К сожалению, мы не готовы продолжить. Удачи!' }), []);
+    const r = readByRules(
+      letter({
+        subject: 'Отклик',
+        text: 'Добрый день. К сожалению, мы не готовы продолжить. Удачи!',
+      }),
+      [],
+    );
     expect(r.quote).toBe('К сожалению, мы не готовы продолжить.');
     expect(r.confidence).toBe(0.5);
   });
 
   it('is more confident for a known company and leaves company empty for boards', () => {
-    expect(readByRules(letter({ text: 'Альфа Лаб: к сожалению, отказ' }), [app('Альфа Лаб')])).toMatchObject({ company: 'Альфа Лаб', confidence: 0.7 });
-    expect(readByRules(letter({ text: 'К сожалению, отказ', from: { name: 'hh.ru', address: 'noreply@hh.ru' } }), [])).toMatchObject({ company: '', status: 'rejected' });
+    expect(
+      readByRules(letter({ text: 'Альфа Лаб: к сожалению, отказ' }), [app('Альфа Лаб')]),
+    ).toMatchObject({ company: 'Альфа Лаб', confidence: 0.7 });
+    expect(
+      readByRules(
+        letter({ text: 'К сожалению, отказ', from: { name: 'hh.ru', address: 'noreply@hh.ru' } }),
+        [],
+      ),
+    ).toMatchObject({ company: '', status: 'rejected' });
   });
 });
 
@@ -104,12 +161,35 @@ describe('readByModel', () => {
   const long = `${'Здравствуйте, это длинное письмо о вашем отклике. '.repeat(150)}Финал.`;
 
   it('asks once for a short letter and normalizes the answer', async () => {
-    ask.mockResolvedValue(answer({ company: ' Альфа Лаб ', role: ' Аналитик ', status: 'invited', quote: ' Зовём ', confidence: 3 }));
-    const r = await readByModel(letter({ text: 'Приглашаем на собеседование' }), [app('Альфа Лаб'), app('Старая', true)], 'Анна');
-    expect(r).toEqual({ company: 'Альфа Лаб', role: 'Аналитик', status: 'invited', quote: 'Зовём', confidence: 1 });
+    ask.mockResolvedValue(
+      answer({
+        company: ' Альфа Лаб ',
+        role: ' Аналитик ',
+        status: 'invited',
+        quote: ' Зовём ',
+        confidence: 3,
+      }),
+    );
+    const r = await readByModel(
+      letter({ text: 'Приглашаем на собеседование' }),
+      [app('Альфа Лаб'), app('Старая', true)],
+      'Анна',
+    );
+    expect(r).toEqual({
+      company: 'Альфа Лаб',
+      role: 'Аналитик',
+      status: 'invited',
+      quote: 'Зовём',
+      confidence: 1,
+    });
     expect(ask).toHaveBeenCalledTimes(1);
     const a = ask.mock.calls[0][0];
-    expect(a).toMatchObject({ task: 'mail', name: 'Анна', maxTokens: 400, log: { kind: 'mail', vars: { company: 'company.example' } } });
+    expect(a).toMatchObject({
+      task: 'mail',
+      name: 'Анна',
+      maxTokens: 400,
+      log: { kind: 'mail', vars: { company: 'company.example' } },
+    });
     expect(a.prompt).toContain('ОТКЛИКИ: Альфа Лаб');
     expect(a.prompt).not.toContain('Старая');
     expect(a.prompt).toContain('ОТ: Ирина <hr@company.example>');
@@ -132,15 +212,22 @@ describe('readByModel', () => {
   });
 
   it('keeps the first answer for a long letter when sure', async () => {
-    ask.mockResolvedValue(answer({ company: 'A', role: '', status: 'offer', quote: 'q', confidence: SURE }));
+    ask.mockResolvedValue(
+      answer({ company: 'A', role: '', status: 'offer', quote: 'q', confidence: SURE }),
+    );
     await readByModel(letter({ text: long }), []);
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0][0].prompt.split('ПИСЬМО:\n')[1].length).toBe(2000);
   });
 
   it('re-reads a long letter with 6000 chars when unsure', async () => {
-    ask.mockResolvedValueOnce(answer({ company: 'A', role: '', status: 'offer', quote: 'q', confidence: SURE - 0.01 }))
-      .mockResolvedValueOnce(answer({ company: 'A', role: '', status: 'offer', quote: 'q', confidence: 0.95 }));
+    ask
+      .mockResolvedValueOnce(
+        answer({ company: 'A', role: '', status: 'offer', quote: 'q', confidence: SURE - 0.01 }),
+      )
+      .mockResolvedValueOnce(
+        answer({ company: 'A', role: '', status: 'offer', quote: 'q', confidence: 0.95 }),
+      );
     const r = await readByModel(letter({ text: long }), []);
     expect(ask).toHaveBeenCalledTimes(2);
     expect(ask.mock.calls[1][0].prompt.split('ПИСЬМО:\n')[1].length).toBe(6000);

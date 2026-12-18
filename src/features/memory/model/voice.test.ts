@@ -5,15 +5,22 @@ import { useDictation, voiceSupported } from './voice';
 type Res = { transcript: string };
 class FakeRecognition {
   static last: FakeRecognition;
-  lang = ''; continuous = false; interimResults = false;
-  onresult: ((e: { resultIndex: number; results: (Res[] & { isFinal: boolean })[] }) => void) | null = null;
+  lang = '';
+  continuous = false;
+  interimResults = false;
+  onresult:
+    | ((e: { resultIndex: number; results: (Res[] & { isFinal: boolean })[] }) => void)
+    | null = null;
   onend: (() => void) | null = null;
   onerror: ((e: { error: string }) => void) | null = null;
   start = vi.fn();
   stop = vi.fn(() => this.onend?.());
-  constructor() { FakeRecognition.last = this; }
+  constructor() {
+    FakeRecognition.last = this;
+  }
 }
-const result = (transcript: string, isFinal: boolean) => Object.assign([{ transcript }], { isFinal });
+const result = (transcript: string, isFinal: boolean) =>
+  Object.assign([{ transcript }], { isFinal });
 
 describe('voiceSupported', () => {
   it('depends on SpeechRecognition', () => {
@@ -39,7 +46,12 @@ describe('useDictation', () => {
     expect(rec).toMatchObject({ lang: 'en-GB', continuous: true, interimResults: true });
     expect(rec.start).toHaveBeenCalled();
     expect(r.current.on).toBe(true);
-    act(() => rec.onresult!({ resultIndex: 0, results: [result(' Hello ', true), result('wor', false), result('ld', false)] }));
+    act(() =>
+      rec.onresult!({
+        resultIndex: 0,
+        results: [result(' Hello ', true), result('wor', false), result('ld', false)],
+      }),
+    );
     expect(got).toEqual(['Hello']);
     expect(r.current.live).toBe('world');
     act(() => r.current.stop());

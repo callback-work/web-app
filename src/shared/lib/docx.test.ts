@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildDocx, downloadBlob } from './docx';
 
-interface Entry { name: string; data: Uint8Array; crc: number }
+interface Entry {
+  name: string;
+  data: Uint8Array;
+  crc: number;
+}
 
 function unzip(buf: Uint8Array): { entries: Entry[]; count: number } {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -24,7 +28,10 @@ function unzip(buf: Uint8Array): { entries: Entry[]; count: number } {
 
 function crc32(b: Uint8Array) {
   let c = 0xffffffff;
-  for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; }
+  for (const x of b) {
+    c ^= x;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  }
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -33,10 +40,16 @@ const read = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
 describe('buildDocx', () => {
   it('builds a stored zip with the three docx parts', async () => {
     const blob = buildDocx([{ kind: 'title', text: 'Резюме' }]);
-    expect(blob.type).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    expect(blob.type).toBe(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
     const { entries, count } = unzip(await read(blob));
     expect(count).toBe(3);
-    expect(entries.map((e) => e.name)).toEqual(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+    expect(entries.map((e) => e.name)).toEqual([
+      '[Content_Types].xml',
+      '_rels/.rels',
+      'word/document.xml',
+    ]);
     entries.forEach((e) => expect(e.crc).toBe(crc32(e.data)));
   });
 
@@ -70,8 +83,16 @@ describe('downloadBlob', () => {
     vi.useFakeTimers();
     const create = vi.fn(() => 'blob:x');
     const revoke = vi.fn();
-    vi.stubGlobal('URL', class extends URL { static createObjectURL = create; static revokeObjectURL = revoke; });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = create;
+        static revokeObjectURL = revoke;
+      },
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
       expect(this.download).toBe('cv.docx');
       expect(this.href).toBe('blob:x');
     });

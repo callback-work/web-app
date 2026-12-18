@@ -9,10 +9,18 @@ const load = async () => {
 };
 const tick = () => new Promise((r) => setTimeout(r, 20));
 const others: BroadcastChannel[] = [];
-const peer = () => { const c = new BroadcastChannel('callback'); others.push(c); return c; };
+const peer = () => {
+  const c = new BroadcastChannel('callback');
+  others.push(c);
+  return c;
+};
 
-beforeEach(() => { indexedDB = new IDBFactory(); });
-afterEach(() => { others.splice(0).forEach((c) => c.close()); });
+beforeEach(() => {
+  indexedDB = new IDBFactory();
+});
+afterEach(() => {
+  others.splice(0).forEach((c) => c.close());
+});
 
 describe('device keys', () => {
   it('live in localStorage under the callback prefix', async () => {
@@ -34,10 +42,16 @@ describe('device keys', () => {
     const s = await load();
     const cb = vi.fn();
     s.onStoredChange('sidebarOpen', cb);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'callback:sidebarOpen', newValue: 'false' }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'callback:theme', newValue: '"dark"' }));
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'callback:sidebarOpen', newValue: 'false' }),
+    );
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'callback:theme', newValue: '"dark"' }),
+    );
     window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'callback:sidebarOpen', newValue: '{bad' }));
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'callback:sidebarOpen', newValue: '{bad' }),
+    );
     expect(cb.mock.calls).toEqual([[false], [undefined]]);
   });
 });
@@ -82,7 +96,12 @@ describe('kv keys', () => {
     p.onmessage = (e) => got(e.data);
     s.writeStored('memory', { own: [] });
     await tick();
-    expect(got).toHaveBeenCalledWith({ type: 'kv', space: 'own', key: 'memory', value: { own: [] } });
+    expect(got).toHaveBeenCalledWith({
+      type: 'kv',
+      space: 'own',
+      key: 'memory',
+      value: { own: [] },
+    });
   });
 
   it('apply changes from other tabs of the same space only', async () => {
@@ -147,7 +166,10 @@ describe('legacyStored', () => {
     localStorage.setItem('callback:locale', '"en"');
     localStorage.setItem('callback:broken', '{x');
     localStorage.setItem('unrelated', '1');
-    expect(s.legacyStored()).toEqual({ kv: [['profile', { roles: ['a'] }]], db: { version: 2, applications: [] } });
+    expect(s.legacyStored()).toEqual({
+      kv: [['profile', { roles: ['a'] }]],
+      db: { version: 2, applications: [] },
+    });
   });
 
   it('returns only db when there are no kv keys', async () => {

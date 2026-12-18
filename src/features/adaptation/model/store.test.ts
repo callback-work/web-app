@@ -1,5 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { adaptationStore, countUse, dropSession, getSession, preparingIds, saveSession, usedThisMonth, FREE_LIMIT } from './store';
+import {
+  adaptationStore,
+  countUse,
+  dropSession,
+  getSession,
+  preparingIds,
+  saveSession,
+  usedThisMonth,
+  FREE_LIMIT,
+} from './store';
 
 const month = () => new Date().toISOString().slice(0, 7);
 
@@ -7,7 +16,13 @@ beforeEach(() => adaptationStore.set({ sessions: {}, used: 1, month: month() }))
 
 describe('adaptation store', () => {
   it('gives an empty session for a new vacancy', () => {
-    expect(getSession('v1', 'r1')).toEqual({ vacancyId: 'v1', resumeId: 'r1', lang: 'ru', answers: {}, edits: [] });
+    expect(getSession('v1', 'r1')).toEqual({
+      vacancyId: 'v1',
+      resumeId: 'r1',
+      lang: 'ru',
+      answers: {},
+      edits: [],
+    });
     expect(preparingIds(adaptationStore.get())).toEqual([]);
   });
 

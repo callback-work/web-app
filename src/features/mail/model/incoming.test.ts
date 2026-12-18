@@ -8,7 +8,9 @@ const { takeLetters } = await import('./incoming');
 const { mailStore } = await import('./store');
 
 const ADDRESS = 'test.person@example.com';
-const letters: Letter[] = [{ id: 'm1', from: { address: 'hr@x.example' }, subject: 's', text: 't' }];
+const letters: Letter[] = [
+  { id: 'm1', from: { address: 'hr@x.example' }, subject: 's', text: 't' },
+];
 const out = { read: 1, apps: ['a1'], review: 0 };
 
 beforeEach(() => {
@@ -41,9 +43,24 @@ describe('takeLetters', () => {
   it('runs batches one after another and survives a failure', async () => {
     const order: string[] = [];
     let release!: () => void;
-    processLetters.mockImplementationOnce(() => new Promise((r) => { release = () => { order.push('first'); r(out); }; }))
-      .mockImplementationOnce(async () => { order.push('second'); throw new Error('db'); })
-      .mockImplementationOnce(async () => { order.push('third'); return out; });
+    processLetters
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            release = () => {
+              order.push('first');
+              r(out);
+            };
+          }),
+      )
+      .mockImplementationOnce(async () => {
+        order.push('second');
+        throw new Error('db');
+      })
+      .mockImplementationOnce(async () => {
+        order.push('third');
+        return out;
+      });
     const a = takeLetters(ADDRESS, letters);
     const b = takeLetters(ADDRESS, letters);
     const c = takeLetters(ADDRESS, letters);

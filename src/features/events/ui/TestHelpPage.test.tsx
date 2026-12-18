@@ -3,12 +3,29 @@ import { screen, within, waitFor } from '@testing-library/react';
 import { db } from '@/shared/api/db';
 import { setDemo } from '@/shared/lib/demo';
 import type { Application } from '@/shared/model/types';
-import { daysAgo, goTo, inDays, openAt, resetData, section, seedApps } from '@/features/tracker/testkit';
+import {
+  daysAgo,
+  goTo,
+  inDays,
+  openAt,
+  resetData,
+  section,
+  seedApps,
+} from '@/features/tracker/testkit';
 import { setTestChecks } from '../model/testTask';
 
 async function openHelp(patch: Partial<Application>) {
   const r = await openAt('/tracker');
-  const [a] = await seedApps([{ company: 'Облако', title: 'Стажёр-аналитик', source: 'habr', status: 'sent', sentAt: daysAgo(5), patch: { status: 'test_task', next: { kind: 'test' }, ...patch } }]);
+  const [a] = await seedApps([
+    {
+      company: 'Облако',
+      title: 'Стажёр-аналитик',
+      source: 'habr',
+      status: 'sent',
+      sentAt: daysAgo(5),
+      patch: { status: 'test_task', next: { kind: 'test' }, ...patch },
+    },
+  ]);
   await r.client.invalidateQueries();
   await goTo(r, `/test/${a.id}`);
   await screen.findByRole('heading', { level: 1, name: 'Тестовое задание' });
@@ -33,7 +50,9 @@ describe('TestHelpPage', () => {
   });
 
   it('estimates the brief, plans days and suggests questions', async () => {
-    await openHelp({ testTask: { due: inDays(3), brief: 'SQL-запросы к базе заказов и короткий вывод в Excel' } });
+    await openHelp({
+      testTask: { due: inDays(3), brief: 'SQL-запросы к базе заказов и короткий вывод в Excel' },
+    });
     const size = section('Объём');
     expect(within(size).getByText('На вечер')).toBeInTheDocument();
     expect(within(size).getByText('Около 4 ч')).toBeInTheDocument();
@@ -42,9 +61,15 @@ describe('TestHelpPage', () => {
     const ask = within(section('Спросить до начала'));
     expect(ask.getByRole('checkbox', { name: /Где взять данные/ })).toBeChecked();
     expect(ask.getByRole('checkbox', { name: /Можно ли сократить объём/ })).not.toBeChecked();
-    expect(ask.getByText('В задании есть данные, но не сказано, где их взять.')).toBeInTheDocument();
+    expect(
+      ask.getByText('В задании есть данные, но не сказано, где их взять.'),
+    ).toBeInTheDocument();
     const plan = section('План по дням');
-    expect(within(plan).getAllByRole('listitem').filter((li) => li.querySelector('ul'))).toHaveLength(2);
+    expect(
+      within(plan)
+        .getAllByRole('listitem')
+        .filter((li) => li.querySelector('ul')),
+    ).toHaveLength(2);
     expect(within(plan).getByText('Прочитать задание и выписать, что сдать')).toBeInTheDocument();
   });
 
@@ -62,13 +87,26 @@ describe('TestHelpPage', () => {
 
   it('saves an edited brief and shows an empty estimate without text', async () => {
     const { user, id } = await openHelp({ testTask: { due: '', brief: '' } });
-    expect(within(section('Объём')).getByText('Вставьте текст задания, и здесь появится оценка по частям.')).toBeInTheDocument();
-    expect(screen.getByText('Срока нет, поэтому план без дат. Спросите срок в письме.')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Текст задания'), 'Дашборд по продажам; презентация для команды');
+    expect(
+      within(section('Объём')).getByText(
+        'Вставьте текст задания, и здесь появится оценка по частям.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Срока нет, поэтому план без дат. Спросите срок в письме.'),
+    ).toBeInTheDocument();
+    await user.type(
+      screen.getByLabelText('Текст задания'),
+      'Дашборд по продажам; презентация для команды',
+    );
     expect(within(section('Объём')).getByText('На рабочий день')).toBeInTheDocument();
     await user.click(within(section('Задание')).getByRole('button', { name: 'Сохранить' }));
     expect(await screen.findByText('Задание сохранено')).toBeInTheDocument();
-    await waitFor(() => expect(db.applications.find((a) => a.id === id)!.testTask!.brief).toBe('Дашборд по продажам; презентация для команды'));
+    await waitFor(() =>
+      expect(db.applications.find((a) => a.id === id)!.testTask!.brief).toBe(
+        'Дашборд по продажам; презентация для команды',
+      ),
+    );
   });
 
   it('tracks the pre-send checklist and opens the submit letter', async () => {
@@ -82,6 +120,8 @@ describe('TestHelpPage', () => {
     setTestChecks(id, []);
     await user.click(within(check).getByRole('button', { name: 'Отправить тестовое' }));
     const dialog = await screen.findByRole('dialog', { name: 'Отправить решение' });
-    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toContain('на позицию Стажёр-аналитик');
+    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toContain(
+      'на позицию Стажёр-аналитик',
+    );
   });
 });

@@ -9,8 +9,16 @@ import { fakeExtension, type FakeExtension } from '../test/fakeExtension';
 import { stubPopover } from '../test/popover';
 
 const item = (id: string, p: Partial<ReviewItem> = {}): ReviewItem => ({
-  id, letterId: id, company: 'Альфа Лаб', role: 'Аналитик данных', from: 'hr@alfa.example', subject: 'Ваш отклик', date: '2026-12-01T10:00:00.000Z',
-  quote: 'Мы получили ваш отклик и скоро ответим.', status: 'viewed', ...p,
+  id,
+  letterId: id,
+  company: 'Альфа Лаб',
+  role: 'Аналитик данных',
+  from: 'hr@alfa.example',
+  subject: 'Ваш отклик',
+  date: '2026-12-01T10:00:00.000Z',
+  quote: 'Мы получили ваш отклик и скоро ответим.',
+  status: 'viewed',
+  ...p,
 });
 
 let ext: FakeExtension | null = null;
@@ -18,7 +26,12 @@ let ext: FakeExtension | null = null;
 beforeEach(() => {
   stubPopover();
   correctionsStore.set({ list: [] });
-  mailStore.set({ status: 'connected', address: 'test.person@example.com', lastCheck: '', history: 'done' });
+  mailStore.set({
+    status: 'connected',
+    address: 'test.person@example.com',
+    lastCheck: '',
+    history: 'done',
+  });
 });
 
 afterEach(() => {
@@ -35,9 +48,20 @@ describe('ReviewPage', () => {
   });
 
   it('confirms a reading and moves to the next letter', async () => {
-    reviewStore.set({ items: [item('r1'), item('r2', { company: 'Север', quote: 'К сожалению, мы не готовы продолжить.', status: 'rejected' })] });
+    reviewStore.set({
+      items: [
+        item('r1'),
+        item('r2', {
+          company: 'Север',
+          quote: 'К сожалению, мы не готовы продолжить.',
+          status: 'rejected',
+        }),
+      ],
+    });
     const { user } = await renderApp('/mail/review');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Проверьте письма' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Проверьте письма' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('1 из 2')).toBeInTheDocument();
     expect(screen.getByText('Альфа Лаб')).toBeInTheDocument();
     expect(screen.getByText('Мы получили ваш отклик и скоро ответим.')).toBeInTheDocument();
@@ -65,29 +89,68 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('combobox', { name: 'Статус' })).toHaveTextContent('Пригласили');
     await user.click(screen.getByRole('button', { name: 'Сохранить статус' }));
     expect(await screen.findByText('Все письма разобраны')).toBeInTheDocument();
-    expect(correctionsStore.get().list).toEqual([expect.objectContaining({ company: 'Город Сервис', was: 'viewed', now: 'invited', quote: 'Мы получили ваш отклик и скоро ответим.', shared: false })]);
-    expect(db.applications.find((a) => a.company === 'Город Сервис')).toMatchObject({ status: 'invited', title: 'Должность в письме не указана' });
+    expect(correctionsStore.get().list).toEqual([
+      expect.objectContaining({
+        company: 'Город Сервис',
+        was: 'viewed',
+        now: 'invited',
+        quote: 'Мы получили ваш отклик и скоро ответим.',
+        shared: false,
+      }),
+    ]);
+    expect(db.applications.find((a) => a.company === 'Город Сервис')).toMatchObject({
+      status: 'invited',
+      title: 'Должность в письме не указана',
+    });
   });
 
   it('drops a letter that is not about a job', async () => {
-    reviewStore.set({ items: [item('n1', { company: 'Пицца', quote: 'Скидка на пиццу для соискателей.' })] });
+    reviewStore.set({
+      items: [item('n1', { company: 'Пицца', quote: 'Скидка на пиццу для соискателей.' })],
+    });
     const { user } = await renderApp('/mail/review');
     await user.click(await screen.findByRole('button', { name: 'Не про отклик' }));
     expect(await screen.findByText('Все письма разобраны')).toBeInTheDocument();
-    expect(correctionsStore.get().list[0]).toMatchObject({ company: 'Пицца', was: 'viewed', now: 'none' });
+    expect(correctionsStore.get().list[0]).toMatchObject({
+      company: 'Пицца',
+      was: 'viewed',
+      now: 'none',
+    });
     expect(db.applications.find((a) => a.company === 'Пицца')).toBeUndefined();
   });
 
   it('applies a saved rule to the reading', async () => {
-    correctionsStore.set({ list: [{ at: '2026-11-01T10:00:00.000Z', company: 'Альфа Лаб', was: 'viewed', now: 'test_task', quote: 'Мы получили ваш отклик и скоро ответим' }] });
+    correctionsStore.set({
+      list: [
+        {
+          at: '2026-11-01T10:00:00.000Z',
+          company: 'Альфа Лаб',
+          was: 'viewed',
+          now: 'test_task',
+          quote: 'Мы получили ваш отклик и скоро ответим',
+        },
+      ],
+    });
     reviewStore.set({ items: [item('u1')] });
     await renderApp('/mail/review');
-    expect(await screen.findByText(/Прочитали по вашему правилу: похожее письмо вы поправили/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Прочитали по вашему правилу: похожее письмо вы поправили/),
+    ).toBeInTheDocument();
     expect(screen.getAllByText('Тестовое').length).toBeGreaterThan(0);
   });
 
   it('opens the letter from the mailbox', async () => {
-    ext = fakeExtension({ get: (req) => ({ ok: true, letter: { id: req.id, subject: 'Ваш отклик', from: { name: 'Ирина', address: 'hr@alfa.example' }, text: 'Полный текст письма' } }) });
+    ext = fakeExtension({
+      get: (req) => ({
+        ok: true,
+        letter: {
+          id: req.id,
+          subject: 'Ваш отклик',
+          from: { name: 'Ирина', address: 'hr@alfa.example' },
+          text: 'Полный текст письма',
+        },
+      }),
+    });
     reviewStore.set({ items: [item('o1')] });
     const { user } = await renderApp('/mail/review');
     await user.click(await screen.findByRole('button', { name: 'Открыть письмо' }));
@@ -95,7 +158,10 @@ describe('ReviewPage', () => {
     expect(await within(dialog).findByText('Полный текст письма')).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Ваш отклик' })).toBeInTheDocument();
     expect(within(dialog).getByText('Ирина <hr@alfa.example>')).toBeInTheDocument();
-    expect(ext.calls.find((c) => c.type === 'get')).toMatchObject({ address: 'test.person@example.com', id: 'o1' });
+    expect(ext.calls.find((c) => c.type === 'get')).toMatchObject({
+      address: 'test.person@example.com',
+      id: 'o1',
+    });
     await user.click(within(dialog).getAllByRole('button', { name: 'Закрыть' }).at(-1)!);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

@@ -5,8 +5,16 @@ import { ButtonBase, Icon, PageHeader, type IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 
 const SECTIONS: { id: string; icon: IconName }[] = [
-  { id: 'mail', icon: 'mail' }, { id: 'profile', icon: 'user' }, { id: 'sources', icon: 'puzzle' }, { id: 'notifications', icon: 'bell' }, { id: 'models', icon: 'cpu' },
-  { id: 'plan', icon: 'card' }, { id: 'privacy', icon: 'shield' }, { id: 'appearance', icon: 'sun' }, { id: 'language', icon: 'globe' }, { id: 'about', icon: 'info' },
+  { id: 'mail', icon: 'mail' },
+  { id: 'profile', icon: 'user' },
+  { id: 'sources', icon: 'puzzle' },
+  { id: 'notifications', icon: 'bell' },
+  { id: 'models', icon: 'cpu' },
+  { id: 'plan', icon: 'card' },
+  { id: 'privacy', icon: 'shield' },
+  { id: 'appearance', icon: 'sun' },
+  { id: 'language', icon: 'globe' },
+  { id: 'about', icon: 'info' },
 ];
 
 export function SettingsLayout() {
@@ -23,12 +31,23 @@ export function SettingsLayout() {
         <nav ref={nav} aria-label={t('nav.label')} className="cb-settings-nav">
           <span ref={hl} aria-hidden="true" className="cb-settings-hl" />
           {SECTIONS.map((s) => (
-            <ButtonBase key={s.id} asChild><Link to={`/settings/${s.id}`} aria-current={current === s.id ? 'page' : undefined} className="cb-settings-link">
-              <Icon name={s.icon} size="sm" /><span data-text-style={current === s.id ? 'label' : 'body-sm'}>{t(`nav.${s.id}`)}</span>
-            </Link></ButtonBase>
+            <ButtonBase key={s.id} asChild>
+              <Link
+                to={`/settings/${s.id}`}
+                aria-current={current === s.id ? 'page' : undefined}
+                className="cb-settings-link"
+              >
+                <Icon name={s.icon} size="sm" />
+                <span data-text-style={current === s.id ? 'label' : 'body-sm'}>
+                  {t(`nav.${s.id}`)}
+                </span>
+              </Link>
+            </ButtonBase>
           ))}
         </nav>
-        <div className="stack-24" style={{ minWidth: 0 }}><Outlet /></div>
+        <div className="stack-24" style={{ minWidth: 0 }}>
+          <Outlet />
+        </div>
       </div>
     </div>
   );

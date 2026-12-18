@@ -10,8 +10,11 @@ export function scoredKey(r: Resume): string {
   return `${r.id}@${(h >>> 0).toString(36)}`;
 }
 
-export const textOf = (v: Vacancy) => v.text ?? (requirementsOf(v).length ? `Требования:\n${requirementsOf(v).join('\n')}` : '');
-const requirementsOf = (v: Vacancy) => [...new Set([...v.requirements, ...v.matched, ...v.gaps.map((g) => g.text)])];
+export const textOf = (v: Vacancy) =>
+  v.text ?? (requirementsOf(v).length ? `Требования:\n${requirementsOf(v).join('\n')}` : '');
+const requirementsOf = (v: Vacancy) => [
+  ...new Set([...v.requirements, ...v.matched, ...v.gaps.map((g) => g.text)]),
+];
 
 function rescore() {
   const r = mainOf();
@@ -20,7 +23,7 @@ function rescore() {
   let changed = false;
   for (const v of db.vacancies) {
     const known = requirementsOf(v);
-    const text = known.length ? `Требования:\n${known.join('\n')}` : v.text ?? '';
+    const text = known.length ? `Требования:\n${known.join('\n')}` : (v.text ?? '');
     if (v.scoredWith === key || !text) continue;
     Object.assign(v, { quick: true, scoredWith: key, ...coverage(quickAnalyze(text, r)) });
     changed = true;
@@ -36,45 +39,109 @@ const find = (id: string) => {
 
 function track(v: Vacancy) {
   const a: Application = {
-    id: uid('app'), company: v.company, title: v.title, city: v.city, source: v.source, status: 'saved', archived: false,
-    history: [{ status: 'saved', at: v.savedAt, source: 'manual' }], vacancyId: v.id,
+    id: uid('app'),
+    company: v.company,
+    title: v.title,
+    city: v.city,
+    source: v.source,
+    status: 'saved',
+    archived: false,
+    history: [{ status: 'saved', at: v.savedAt, source: 'manual' }],
+    vacancyId: v.id,
   };
   db.applications.unshift(a);
 }
 
 export type AddError = 'noText' | 'notVacancy' | 'duplicate';
 
-const looksLikeJob = (text: string) => text.length > 80 && /(требован|обязанност|опыт|ищем|вакансия|задачи|requirement|responsib|experience)/i.test(text);
+const looksLikeJob = (text: string) =>
+  text.length > 80 &&
+  /(требован|обязанност|опыт|ищем|вакансия|задачи|requirement|responsib|experience)/i.test(text);
 
 export interface Captured {
-  source: Source; url: string; title: string; company: string; city?: string; format?: Vacancy['format'];
-  salaryFrom?: number; salaryTo?: number; postedAt?: string; text: string; bySelection?: boolean;
+  source: Source;
+  url: string;
+  title: string;
+  company: string;
+  city?: string;
+  format?: Vacancy['format'];
+  salaryFrom?: number;
+  salaryTo?: number;
+  postedAt?: string;
+  text: string;
+  bySelection?: boolean;
 }
-const SOURCES: Source[] = ['hh', 'linkedin', 'indeed', 'habr', 'superjob', 'telegram', 'site', 'manual'];
-export const sameUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '').toLowerCase();
+const SOURCES: Source[] = [
+  'hh',
+  'linkedin',
+  'indeed',
+  'habr',
+  'superjob',
+  'telegram',
+  'site',
+  'manual',
+];
+export const sameUrl = (u: string) =>
+  u
+    .replace(/^https?:\/\/(www\.)?/i, '')
+    .replace(/\/+$/, '')
+    .toLowerCase();
 
 export const vacanciesApi = {
-  list: () => query(() => { rescore(); return db.vacancies.filter((v) => !v.hidden); }, { empty: () => [] }),
-  get: (id: string) => query(() => { rescore(); return find(id); }),
+  list: () =>
+    query(
+      () => {
+        rescore();
+        return db.vacancies.filter((v) => !v.hidden);
+      },
+      { empty: () => [] },
+    ),
+  get: (id: string) =>
+    query(() => {
+      rescore();
+      return find(id);
+    }),
 
   capture: (input: Captured) =>
     mutate(() => {
-      const str = (x: unknown, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
-      const money = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.round(x) : undefined);
+      const str = (x: unknown, max: number) =>
+        typeof x === 'string' ? x.trim().slice(0, max) : '';
+      const money = (x: unknown) =>
+        typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.round(x) : undefined;
       const url = str(input?.url, 2000);
       const text = str(input?.text, 30_000);
       const source = SOURCES.includes(input?.source) ? input.source : 'site';
       if (!/^https?:\/\//.test(url) || !text) throw new ApiError('invalid', 'noText');
-      if ((input.bySelection || source === 'telegram') && !looksLikeJob(text)) throw new ApiError('invalid', 'notVacancy');
-      const dup = input.bySelection ? db.vacancies.find((v) => v.text?.trim() === text) : db.vacancies.find((v) => v.url && sameUrl(v.url) === sameUrl(url));
+      if ((input.bySelection || source === 'telegram') && !looksLikeJob(text))
+        throw new ApiError('invalid', 'notVacancy');
+      const dup = input.bySelection
+        ? db.vacancies.find((v) => v.text?.trim() === text)
+        : db.vacancies.find((v) => v.url && sameUrl(v.url) === sameUrl(url));
       if (dup) return { v: dup, existed: true };
-      const posted = typeof input.postedAt === 'string' && !Number.isNaN(Date.parse(input.postedAt)) ? new Date(input.postedAt).toISOString() : nowIso();
+      const posted =
+        typeof input.postedAt === 'string' && !Number.isNaN(Date.parse(input.postedAt))
+          ? new Date(input.postedAt).toISOString()
+          : nowIso();
       const main = mainOf();
       const v: Vacancy = {
-        id: uid('v'), source, url, title: str(input.title, 140) || (text.split('\n')[0] ?? '').slice(0, 80), company: str(input.company, 120),
-        city: str(input.city, 80), format: input.format && ['office', 'hybrid', 'remote'].includes(input.format) ? input.format : 'office',
-        salaryFrom: money(input.salaryFrom), salaryTo: money(input.salaryTo),
-        quick: true, duties: [], savedAt: nowIso(), postedAt: posted, saved: true, text,
+        id: uid('v'),
+        source,
+        url,
+        title: str(input.title, 140) || (text.split('\n')[0] ?? '').slice(0, 80),
+        company: str(input.company, 120),
+        city: str(input.city, 80),
+        format:
+          input.format && ['office', 'hybrid', 'remote'].includes(input.format)
+            ? input.format
+            : 'office',
+        salaryFrom: money(input.salaryFrom),
+        salaryTo: money(input.salaryTo),
+        quick: true,
+        duties: [],
+        savedAt: nowIso(),
+        postedAt: posted,
+        saved: true,
+        text,
         ...(main ? { scoredWith: scoredKey(main) } : {}),
         ...coverage(quickAnalyze(text, main)),
       };
@@ -89,19 +156,35 @@ export const vacanciesApi = {
       const raw = input.trim();
       const isUrl = /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(raw);
       if (isUrl) {
-        const dup = db.vacancies.find((v) => v.url && raw.includes(v.url.replace(/^https?:\/\//, '')));
+        const dup = db.vacancies.find(
+          (v) => v.url && raw.includes(v.url.replace(/^https?:\/\//, '')),
+        );
         if (dup) throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
         throw new ApiError('invalid', 'noText');
       }
       if (!looksLikeJob(raw)) throw new ApiError('invalid', 'notVacancy');
       const dup = db.vacancies.find((v) => v.text?.trim() === raw);
       if (dup) throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
-      const firstLine = raw.split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+      const firstLine =
+        raw
+          .split('\n')
+          .map((l) => l.trim())
+          .find(Boolean) ?? '';
       const reqs = quickAnalyze(raw, mainOf());
       const v: Vacancy = {
-        id: uid('v'), company: (raw.match(/компания[:\s]+([^\n,.]+)/i)?.[1] ?? '').trim(), title: firstLine.slice(0, 80),
-        city: '', format: 'office', source: 'manual', quick: true, duties: [],
-        savedAt: nowIso(), postedAt: nowIso(), saved: true, text: raw, ...(mainOf() ? { scoredWith: scoredKey(mainOf()!) } : {}),
+        id: uid('v'),
+        company: (raw.match(/компания[:\s]+([^\n,.]+)/i)?.[1] ?? '').trim(),
+        title: firstLine.slice(0, 80),
+        city: '',
+        format: 'office',
+        source: 'manual',
+        quick: true,
+        duties: [],
+        savedAt: nowIso(),
+        postedAt: nowIso(),
+        saved: true,
+        text: raw,
+        ...(mainOf() ? { scoredWith: scoredKey(mainOf()!) } : {}),
         ...coverage(reqs),
       };
       db.vacancies.unshift(v);
@@ -118,7 +201,11 @@ export const vacanciesApi = {
     const p = await analyzeText(text, resume, before.company || undefined);
     const v = find(id);
     if (!v.text) {
-      Object.assign(v, { quick: false, scoredWith: resume ? scoredKey(resume) : undefined, ...coverage(p.requirements) });
+      Object.assign(v, {
+        quick: false,
+        scoredWith: resume ? scoredKey(resume) : undefined,
+        ...coverage(p.requirements),
+      });
       persist();
       return structuredClone(v);
     }
@@ -135,12 +222,44 @@ export const vacanciesApi = {
       ...coverage(p.requirements),
     });
     const app = db.applications.find((a) => a.vacancyId === v.id);
-    if (app) Object.assign(app, { title: v.title, company: v.company || app.company, city: v.city || app.city });
+    if (app)
+      Object.assign(app, {
+        title: v.title,
+        company: v.company || app.company,
+        city: v.city || app.city,
+      });
     persist();
     return structuredClone(v);
   },
 
-  setSaved: (id: string, saved: boolean) => mutate(() => { const v = find(id); v.saved = saved; persist(); return v; }, { offlineOk: true }),
-  setHidden: (id: string, hidden: boolean) => mutate(() => { const v = find(id); v.hidden = hidden; persist(); return v; }, { offlineOk: true }),
-  link: (id: string, applicationId: string) => mutate(() => { const v = find(id); v.applicationId = applicationId; persist(); return v; }, { offlineOk: true }),
+  setSaved: (id: string, saved: boolean) =>
+    mutate(
+      () => {
+        const v = find(id);
+        v.saved = saved;
+        persist();
+        return v;
+      },
+      { offlineOk: true },
+    ),
+  setHidden: (id: string, hidden: boolean) =>
+    mutate(
+      () => {
+        const v = find(id);
+        v.hidden = hidden;
+        persist();
+        return v;
+      },
+      { offlineOk: true },
+    ),
+  link: (id: string, applicationId: string) =>
+    mutate(
+      () => {
+        const v = find(id);
+        v.applicationId = applicationId;
+        persist();
+        return v;
+      },
+      { offlineOk: true },
+    ),
 };

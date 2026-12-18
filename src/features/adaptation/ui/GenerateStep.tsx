@@ -16,28 +16,73 @@ function Generate({ v, r }: { v: Vacancy; r: Resume }) {
   const model = useModelReady();
   const run = useRun(v.id);
   const [modelOpen, setModelOpen] = useState(false);
-  useEffect(() => { if (model && !run) startGenerate(v, r); }, [model]);
+  useEffect(() => {
+    if (model && !run) startGenerate(v, r);
+  }, [model]);
 
   const error = run?.error;
   const failed = !!error && error !== 'nomodel';
-  const retry = (via?: string) => { stopGenerate(v.id); startGenerate(v, r, via); };
+  const retry = (via?: string) => {
+    stopGenerate(v.id);
+    startGenerate(v, r, via);
+  };
   return (
     <div className="cb-narrow">
       <Card gap={18}>
         <h2 data-text-style="heading-sm">{failed ? t('gen.failTitle') : t('gen.title')}</h2>
-        {!model || error === 'nomodel' ? <NoModelLine />
-          : failed ? <ErrorLine text={t(['timeout', 'network', 'limit', 'denied'].includes(error) ? `gen.why.${error}` : 'gen.fail')} />
-            : <p data-text-style="body" className="muted">{t('gen.text')}</p>}
-        {model && <ProgressSteps steps={steps} current={run?.step ?? 0} failed={failed} spin={!failed} />}
-        {!failed && (run?.edits ?? 0) > 0 && <StatusLine tone="neutral" icon="doc">{t('gen.edits', { count: run!.edits })}</StatusLine>}
+        {!model || error === 'nomodel' ? (
+          <NoModelLine />
+        ) : failed ? (
+          <ErrorLine
+            text={t(
+              ['timeout', 'network', 'limit', 'denied'].includes(error)
+                ? `gen.why.${error}`
+                : 'gen.fail',
+            )}
+          />
+        ) : (
+          <p data-text-style="body" className="muted">
+            {t('gen.text')}
+          </p>
+        )}
+        {model && (
+          <ProgressSteps steps={steps} current={run?.step ?? 0} failed={failed} spin={!failed} />
+        )}
+        {!failed && (run?.edits ?? 0) > 0 && (
+          <StatusLine tone="neutral" icon="doc">
+            {t('gen.edits', { count: run!.edits })}
+          </StatusLine>
+        )}
         <div className="row-wrap">
-          {failed ? <>
-            <Button size="md" icon="refresh" onClick={() => retry()}>{t('gen.retry')}</Button>
-            <Button size="md" kind="ghost" icon="cpu" onClick={() => setModelOpen(true)}>{t('gen.otherModel')}</Button>
-          </> : <Button size="md" kind="transparent" to={`/adapt/${v.id}/questions`} onClick={() => stopGenerate(v.id)}>{t('gen.cancel')}</Button>}
+          {failed ? (
+            <>
+              <Button size="md" icon="refresh" onClick={() => retry()}>
+                {t('gen.retry')}
+              </Button>
+              <Button size="md" kind="ghost" icon="cpu" onClick={() => setModelOpen(true)}>
+                {t('gen.otherModel')}
+              </Button>
+            </>
+          ) : (
+            <Button
+              size="md"
+              kind="transparent"
+              to={`/adapt/${v.id}/questions`}
+              onClick={() => stopGenerate(v.id)}
+            >
+              {t('gen.cancel')}
+            </Button>
+          )}
         </div>
       </Card>
-      <OtherModelDialog open={modelOpen} onClose={() => setModelOpen(false)} onPick={(via) => { setModelOpen(false); retry(via); }} />
+      <OtherModelDialog
+        open={modelOpen}
+        onClose={() => setModelOpen(false)}
+        onPick={(via) => {
+          setModelOpen(false);
+          retry(via);
+        }}
+      />
     </div>
   );
 }

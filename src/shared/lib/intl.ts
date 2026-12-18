@@ -10,17 +10,33 @@ export function useFormat() {
 const DAY = 86_400_000;
 
 export function makeFormat(locale: string) {
-  const dateLong = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateLong = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
   const dateShort = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' });
   const dateTiny = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const weekday = new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
   const rel = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const num = new Intl.NumberFormat(locale);
   const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
-  const rub = new Intl.NumberFormat(locale, { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 });
+  const rub = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'RUB',
+    maximumFractionDigits: 0,
+  });
   const list = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' });
-  const size = new Intl.NumberFormat(locale, { style: 'unit', unit: 'gigabyte', maximumFractionDigits: 1 });
+  const size = new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'gigabyte',
+    maximumFractionDigits: 1,
+  });
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   return {
@@ -33,8 +49,10 @@ export function makeFormat(locale: string) {
     dayTime: (d: Date | string) => `${dateLong.format(new Date(d))}, ${time.format(new Date(d))}`,
     cap,
     relDays: (d: Date | string, now = new Date()) => {
-      const a = new Date(d); a.setHours(0, 0, 0, 0);
-      const b = new Date(now); b.setHours(0, 0, 0, 0);
+      const a = new Date(d);
+      a.setHours(0, 0, 0, 0);
+      const b = new Date(now);
+      b.setHours(0, 0, 0, 0);
       return rel.format(Math.round((a.getTime() - b.getTime()) / DAY), 'day');
     },
     daysBetween: (from: Date | string, to: Date | string = new Date()) =>

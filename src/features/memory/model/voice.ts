@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 
-type Recognition = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
+type Recognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start(): void;
+  stop(): void;
+  onresult:
+    | ((e: {
+        resultIndex: number;
+        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+      }) => void)
+    | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+};
 const Ctor = (): (new () => Recognition) | undefined => {
   const w = window as unknown as Record<string, unknown>;
   return (w.SpeechRecognition ?? w.webkitSpeechRecognition) as (new () => Recognition) | undefined;
@@ -34,7 +46,10 @@ export function useDictation(lang: string, onText: (text: string) => void) {
       setLive(interim);
     };
     r.onerror = (e) => setError(e.error);
-    r.onend = () => { setOn(false); setLive(''); };
+    r.onend = () => {
+      setOn(false);
+      setLive('');
+    };
     rec.current = r;
     setError(undefined);
     r.start();

@@ -2,7 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Resume } from '@/shared/model/types';
 
-const resume = (main: boolean, companies: string[]) => ({ id: companies.join(), main, experience: companies.map((company) => ({ company, role: '', from: '', bullets: [] })) }) as unknown as Resume;
+const resume = (main: boolean, companies: string[]) =>
+  ({
+    id: companies.join(),
+    main,
+    experience: companies.map((company) => ({ company, role: '', from: '', bullets: [] })),
+  }) as unknown as Resume;
 
 async function load(kv: [string, unknown][] = [], resumes: Resume[] = []) {
   vi.resetModules();
@@ -16,7 +21,20 @@ async function load(kv: [string, unknown][] = [], resumes: Resume[] = []) {
 describe('employersOf', () => {
   it('lists real employers once, without projects and courses', async () => {
     const { employersOf } = await load();
-    expect(employersOf(resume(true, [' Ритейл Медиа ', 'Ритейл Медиа', 'Учебный проект', 'Курс Нетологии', 'Freelance', 'Самозанятый', '', 'Альфа']))).toEqual(['Ритейл Медиа', 'Альфа']);
+    expect(
+      employersOf(
+        resume(true, [
+          ' Ритейл Медиа ',
+          'Ритейл Медиа',
+          'Учебный проект',
+          'Курс Нетологии',
+          'Freelance',
+          'Самозанятый',
+          '',
+          'Альфа',
+        ]),
+      ),
+    ).toEqual(['Ритейл Медиа', 'Альфа']);
     expect(employersOf(undefined)).toEqual([]);
   });
 });
@@ -24,7 +42,14 @@ describe('employersOf', () => {
 describe('profile store', () => {
   it('defaults employers to the main resume', async () => {
     const { profileStore } = await load([], [resume(false, ['Бета']), resume(true, ['Альфа'])]);
-    expect(profileStore.get()).toMatchObject({ roles: [], level: 'junior', pace: 'normal', format: 'any', employers: ['Альфа'], hideEmployers: true });
+    expect(profileStore.get()).toMatchObject({
+      roles: [],
+      level: 'junior',
+      pace: 'normal',
+      format: 'any',
+      employers: ['Альфа'],
+      hideEmployers: true,
+    });
   });
 
   it('falls back to the first resume', async () => {
@@ -33,7 +58,10 @@ describe('profile store', () => {
   });
 
   it('moves pace from the legacy today store', async () => {
-    const { profileStore, storage } = await load([['today', { pace: 'hard', other: 1 }], ['profile', { roles: ['Аналитик'] }]]);
+    const { profileStore, storage } = await load([
+      ['today', { pace: 'hard', other: 1 }],
+      ['profile', { roles: ['Аналитик'] }],
+    ]);
     expect(profileStore.get()).toMatchObject({ pace: 'hard', roles: ['Аналитик'] });
     expect(storage.readStored('today', null)).toEqual({ other: 1 });
     expect(storage.readStored<{ pace: string }>('profile', { pace: '' }).pace).toBe('hard');

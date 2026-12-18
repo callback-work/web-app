@@ -4,4 +4,15 @@ export { ApplicationPage } from './ui/ApplicationPage';
 export { StatsPage } from './ui/StatsPage';
 export { AddApplicationDialog } from './ui/AddApplicationDialog';
 export { nextText } from './ui/ApplicationRow';
-export { useApplications, useApplication, useAttentionCount, groupApplications, silenceDays, needsReminder, nextKind, lastEvent, firstSent, trackerKeys } from './model/useTracker';
+export {
+  useApplications,
+  useApplication,
+  useAttentionCount,
+  groupApplications,
+  silenceDays,
+  needsReminder,
+  nextKind,
+  lastEvent,
+  firstSent,
+  trackerKeys,
+} from './model/useTracker';

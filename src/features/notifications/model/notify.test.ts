@@ -50,7 +50,15 @@ describe('notify', () => {
   });
 
   it('returns false when the constructor throws', () => {
-    vi.stubGlobal('Notification', Object.assign(function Broken() { throw new Error('nope'); }, { permission: 'granted' }));
+    vi.stubGlobal(
+      'Notification',
+      Object.assign(
+        function Broken() {
+          throw new Error('nope');
+        },
+        { permission: 'granted' },
+      ),
+    );
     expect(notify('a', 'b')).toBe(false);
   });
 });

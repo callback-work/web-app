@@ -18,15 +18,37 @@ describe('competition', () => {
   });
 
   it('grades the index', () => {
-    expect([levelOf(2), levelOf(4), levelOf(7.9), levelOf(8), levelOf(12)]).toEqual(['low', 'normal', 'normal', 'high', 'veryHigh']);
+    expect([levelOf(2), levelOf(4), levelOf(7.9), levelOf(8), levelOf(12)]).toEqual([
+      'low',
+      'normal',
+      'normal',
+      'high',
+      'veryHigh',
+    ]);
   });
 
   it('builds a row per role and region plus all of Russia', () => {
     expect(competition(['Аналитик данных', ' '], 'Москва')).toEqual([
-      { role: 'Аналитик данных', area: 'analytics', region: 'msk', index: 11.4, prev: 10.2, level: 'high' },
-      { role: 'Аналитик данных', area: 'analytics', region: 'ru', index: 9.6, prev: 9.1, level: 'high' },
+      {
+        role: 'Аналитик данных',
+        area: 'analytics',
+        region: 'msk',
+        index: 11.4,
+        prev: 10.2,
+        level: 'high',
+      },
+      {
+        role: 'Аналитик данных',
+        area: 'analytics',
+        region: 'ru',
+        index: 9.6,
+        prev: 9.1,
+        level: 'high',
+      },
     ]);
     expect(competition([], 'Москва')).toEqual([]);
-    expect(competition(['Менеджер по продажам'], '').map((r) => [r.region, r.level])).toEqual([['ru', 'low']]);
+    expect(competition(['Менеджер по продажам'], '').map((r) => [r.region, r.level])).toEqual([
+      ['ru', 'low'],
+    ]);
   });
 });

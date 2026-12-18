@@ -16,7 +16,17 @@ afterEach(() => {
 
 describe('defaults', () => {
   it('start with sensible values', () => {
-    expect(DEFAULTS).toEqual({ invite: true, deadlines: true, rejects: false, week: true, fresh: true, silence: true, silenceDays: 7, from: '22:00', to: '09:00' });
+    expect(DEFAULTS).toEqual({
+      invite: true,
+      deadlines: true,
+      rejects: false,
+      week: true,
+      fresh: true,
+      silence: true,
+      silenceDays: 7,
+      from: '22:00',
+      to: '09:00',
+    });
   });
 });
 

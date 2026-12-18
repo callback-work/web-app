@@ -7,14 +7,33 @@ export type Provider = 'anthropic' | 'openai' | 'google' | 'xai';
 export type Mode = 'keys' | 'local';
 export type TaskId = 'analyze' | 'adapt' | 'mail';
 
-export const PROVIDER_NAME: Record<Provider, string> = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google', xai: 'xAI' };
-export const KEY_PREFIX: Record<Provider, string> = { anthropic: 'sk-ant-…', openai: 'sk-…', google: 'AIza…', xai: 'xai-…' };
+export const PROVIDER_NAME: Record<Provider, string> = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+  google: 'Google',
+  xai: 'xAI',
+};
+export const KEY_PREFIX: Record<Provider, string> = {
+  anthropic: 'sk-ant-…',
+  openai: 'sk-…',
+  google: 'AIza…',
+  xai: 'xai-…',
+};
 export const KEY_HELP: Record<Provider, string> = {
-  anthropic: 'https://console.anthropic.com/settings/keys', openai: 'https://platform.openai.com/api-keys',
-  google: 'https://aistudio.google.com/apikey', xai: 'https://console.x.ai',
+  anthropic: 'https://console.anthropic.com/settings/keys',
+  openai: 'https://platform.openai.com/api-keys',
+  google: 'https://aistudio.google.com/apikey',
+  xai: 'https://console.x.ai',
 };
 
-export interface ApiKey { id: string; provider: Provider; masked: string; status: 'ok' | 'limit' | 'invalid'; models: ModelInfo[]; lastUsed?: string }
+export interface ApiKey {
+  id: string;
+  provider: Provider;
+  masked: string;
+  status: 'ok' | 'limit' | 'invalid';
+  models: ModelInfo[];
+  lastUsed?: string;
+}
 
 export interface ModelsState {
   mode: Mode;
@@ -25,18 +44,33 @@ export interface ModelsState {
   local?: { url: string; model: string };
 }
 
-export const modelsStore = createStore<ModelsState>({ mode: 'keys', keys: [], tasks: {}, fallback: [], autoSwitch: false }, 'models');
-export const useModels = <S,>(select: (s: ModelsState) => S) => useStore(modelsStore, select);
+export const modelsStore = createStore<ModelsState>(
+  { mode: 'keys', keys: [], tasks: {}, fallback: [], autoSwitch: false },
+  'models',
+);
+export const useModels = <S>(select: (s: ModelsState) => S) => useStore(modelsStore, select);
 const set = (patch: Partial<ModelsState> | ((s: ModelsState) => Partial<ModelsState>)) =>
   modelsStore.set((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
 
 {
-  const s = modelsStore.get() as ModelsState & { mode: string; keys: (Omit<ApiKey, 'models'> & { models: (ModelInfo | string)[] })[] };
+  const s = modelsStore.get() as ModelsState & {
+    mode: string;
+    keys: (Omit<ApiKey, 'models'> & { models: (ModelInfo | string)[] })[];
+  };
   const old = (v: string) => v.startsWith('callback');
-  if (s.mode !== 'keys' && s.mode !== 'local' || s.keys.some((k) => k.models.some((m) => typeof m === 'string') || !hasSecret(k.id)) || Object.values(s.tasks).some((v) => v && old(v)) || s.fallback.some(old)) {
+  if (
+    (s.mode !== 'keys' && s.mode !== 'local') ||
+    s.keys.some((k) => k.models.some((m) => typeof m === 'string') || !hasSecret(k.id)) ||
+    Object.values(s.tasks).some((v) => v && old(v)) ||
+    s.fallback.some(old)
+  ) {
     set({
       mode: s.mode === 'local' ? 'local' : 'keys',
-      keys: s.keys.map((k) => ({ ...k, models: k.models.map((m) => (typeof m === 'string' ? { id: m, name: m } : m)), status: hasSecret(k.id) ? k.status : 'invalid' })),
+      keys: s.keys.map((k) => ({
+        ...k,
+        models: k.models.map((m) => (typeof m === 'string' ? { id: m, name: m } : m)),
+        status: hasSecret(k.id) ? k.status : 'invalid',
+      })),
       tasks: Object.fromEntries(Object.entries(s.tasks).filter(([, v]) => v && !old(v))),
       fallback: s.fallback.filter((f) => !old(f)),
     });
@@ -44,21 +78,36 @@ const set = (patch: Partial<ModelsState> | ((s: ModelsState) => Partial<ModelsSt
 }
 
 export const setMode = (mode: Mode) => set({ mode });
-export const setTask = (task: TaskId, value: string) => set((s) => ({ tasks: { ...s.tasks, [task]: value } }));
+export const setTask = (task: TaskId, value: string) =>
+  set((s) => ({ tasks: { ...s.tasks, [task]: value } }));
 export const setAutoSwitch = (autoSwitch: boolean) => set({ autoSwitch });
-export const moveUp = (id: string) => set((s) => {
-  const f = [...s.fallback];
-  const i = f.indexOf(id);
-  if (i > 0) [f[i - 1], f[i]] = [f[i], f[i - 1]];
-  return { fallback: f };
-});
+export const moveUp = (id: string) =>
+  set((s) => {
+    const f = [...s.fallback];
+    const i = f.indexOf(id);
+    if (i > 0) [f[i - 1], f[i]] = [f[i], f[i - 1]];
+    return { fallback: f };
+  });
 
-const mask = (k: string) => `${k.slice(0, k.indexOf('-', 3) > 0 ? k.indexOf('-', 3) + 1 : 3)}…${k.slice(-4)}`;
+const mask = (k: string) =>
+  `${k.slice(0, k.indexOf('-', 3) > 0 ? k.indexOf('-', 3) + 1 : 3)}…${k.slice(-4)}`;
 
-export const statusOf = (code: FailCode): ApiKey['status'] | null => (code === 'invalid' ? 'invalid' : code === 'limit' ? 'limit' : null);
+export const statusOf = (code: FailCode): ApiKey['status'] | null =>
+  code === 'invalid' ? 'invalid' : code === 'limit' ? 'limit' : null;
 const toApi = (e: unknown) => {
   if (!(e instanceof ProviderError)) return new ApiError('server');
-  return new ApiError(({ invalid: 'invalid', limit: 'limit', network: 'network', timeout: 'timeout', server: 'server', bad: 'server' } as const)[e.code]);
+  return new ApiError(
+    (
+      {
+        invalid: 'invalid',
+        limit: 'limit',
+        network: 'network',
+        timeout: 'timeout',
+        server: 'server',
+        bad: 'server',
+      } as const
+    )[e.code],
+  );
 };
 
 export async function checkKey(provider: Provider, key: string) {
@@ -77,10 +126,18 @@ export function defaultModel(k: ApiKey, task: TaskId): string {
   const first = (re: RegExp) => ids.find((id) => re.test(id));
   const fast = first(/haiku|flash(?!.*lite)|(?<!ge)mini|fast/i);
   const strong = first(/sonnet|pro|gpt-5(?!.*mini)|grok-4(?!.*fast)/i);
-  return (task === 'adapt' ? strong ?? fast : fast ?? strong) ?? ids[0] ?? '';
+  return (task === 'adapt' ? (strong ?? fast) : (fast ?? strong)) ?? ids[0] ?? '';
 }
 
-export async function saveKey(provider: Provider, key: string, masked: string, models: ModelInfo[], status: ApiKey['status'], main: boolean, model?: string) {
+export async function saveKey(
+  provider: Provider,
+  key: string,
+  masked: string,
+  models: ModelInfo[],
+  status: ApiKey['status'],
+  main: boolean,
+  model?: string,
+) {
   const id = `${provider}-${crypto.randomUUID().slice(0, 6)}`;
   await saveSecret(id, key.trim());
   const replaced = modelsStore.get().keys.filter((k) => k.provider === provider);
@@ -89,9 +146,16 @@ export async function saveKey(provider: Provider, key: string, masked: string, m
     const ref = `key:${id}`;
     const rest = s.fallback.filter((f) => !replaced.some((k) => f === `key:${k.id}`));
     const fallback = main ? [ref, ...rest] : [...rest, ref];
-    const tasks = Object.fromEntries(Object.entries(s.tasks).filter(([, v]) => !replaced.some((k) => v?.startsWith(`key:${k.id}:`))));
+    const tasks = Object.fromEntries(
+      Object.entries(s.tasks).filter(
+        ([, v]) => !replaced.some((k) => v?.startsWith(`key:${k.id}:`)),
+      ),
+    );
     return {
-      keys: [...s.keys.filter((k) => k.provider !== provider), { id, provider, masked, status, models, lastUsed: new Date().toISOString() }],
+      keys: [
+        ...s.keys.filter((k) => k.provider !== provider),
+        { id, provider, masked, status, models, lastUsed: new Date().toISOString() },
+      ],
       fallback,
       mode: main ? 'keys' : s.mode,
       tasks: main && model ? { ...tasks, adapt: `${ref}:${model}` } : tasks,
@@ -103,12 +167,21 @@ export function removeKey(id: string) {
   dropSecret(id);
   set((s) => {
     const ref = `key:${id}`;
-    const tasks = Object.fromEntries(Object.entries(s.tasks).filter(([, v]) => !v?.startsWith(`${ref}:`)));
-    return { keys: s.keys.filter((k) => k.id !== id), fallback: s.fallback.filter((f) => f !== ref), tasks };
+    const tasks = Object.fromEntries(
+      Object.entries(s.tasks).filter(([, v]) => !v?.startsWith(`${ref}:`)),
+    );
+    return {
+      keys: s.keys.filter((k) => k.id !== id),
+      fallback: s.fallback.filter((f) => f !== ref),
+      tasks,
+    };
   });
 }
 
-export function markKey(id: string, patch: Partial<Pick<ApiKey, 'status' | 'lastUsed' | 'models'>>) {
+export function markKey(
+  id: string,
+  patch: Partial<Pick<ApiKey, 'status' | 'lastUsed' | 'models'>>,
+) {
   set((s) => ({ keys: s.keys.map((k) => (k.id === id ? { ...k, ...patch } : k)) }));
 }
 
@@ -131,18 +204,29 @@ export async function recheckKey(id: string) {
 }
 
 export async function findLocalModels(url: string): Promise<{ name: string; size: number }[]> {
-  const res = await fetch(`${url.replace(/\/$/, '')}/api/tags`, { signal: AbortSignal.timeout(3000) });
+  const res = await fetch(`${url.replace(/\/$/, '')}/api/tags`, {
+    signal: AbortSignal.timeout(3000),
+  });
   if (!res.ok) throw new Error('bad status');
   const data = (await res.json()) as { models?: { name: string; size: number }[] };
   return data.models ?? [];
 }
 
 export function connectLocal(url: string, model: string) {
-  set((s) => ({ local: { url, model }, mode: 'local', fallback: [...s.fallback.filter((f) => f !== 'local'), 'local'] }));
+  set((s) => ({
+    local: { url, model },
+    mode: 'local',
+    fallback: [...s.fallback.filter((f) => f !== 'local'), 'local'],
+  }));
 }
 
 export function disconnectLocal() {
-  set((s) => ({ local: undefined, mode: 'keys', fallback: s.fallback.filter((f) => f !== 'local'), tasks: Object.fromEntries(Object.entries(s.tasks).filter(([, v]) => !v?.startsWith('local:'))) }));
+  set((s) => ({
+    local: undefined,
+    mode: 'keys',
+    fallback: s.fallback.filter((f) => f !== 'local'),
+    tasks: Object.fromEntries(Object.entries(s.tasks).filter(([, v]) => !v?.startsWith('local:'))),
+  }));
 }
 
 export function routeFor(task: TaskId, s = modelsStore.get()): string | null {
@@ -156,7 +240,7 @@ export function routeFor(task: TaskId, s = modelsStore.get()): string | null {
   const key = s.keys.find((k) => k.status !== 'invalid');
   const keyRef = key ? `key:${key.id}:${defaultModel(key, task)}` : null;
   const localRef = s.local ? `local:${s.local.model}` : null;
-  return s.mode === 'local' ? localRef ?? keyRef : keyRef ?? localRef;
+  return s.mode === 'local' ? (localRef ?? keyRef) : (keyRef ?? localRef);
 }
 
 export const useModelReady = () => useModels((s) => routeFor('analyze', s) !== null);

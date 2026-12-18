@@ -4,7 +4,16 @@ import { DotGrid, Donut, Laurels, MetricTile, RangeBar, Ring, SparkBars } from '
 
 describe('MetricTile', () => {
   it('is a labelled region with value, unit and note', () => {
-    render(<MetricTile label="Отклики" color="red" value={12} unit="шт" note="за неделю" chart={<span>график</span>} />);
+    render(
+      <MetricTile
+        label="Отклики"
+        color="red"
+        value={12}
+        unit="шт"
+        note="за неделю"
+        chart={<span>график</span>}
+      />,
+    );
     const r = screen.getByRole('region', { name: 'Отклики' });
     expect(r).toHaveTextContent('12шт');
     expect(r).toHaveTextContent('за неделю');
@@ -21,20 +30,38 @@ describe('SparkBars', () => {
 
   it('handles all zeros', () => {
     const { container } = render(<SparkBars values={[0, 0]} />);
-    expect([...container.querySelectorAll('.cb-spark > span')].map((b) => (b as HTMLElement).style.height)).toEqual(['6%', '6%']);
+    expect(
+      [...container.querySelectorAll('.cb-spark > span')].map(
+        (b) => (b as HTMLElement).style.height,
+      ),
+    ).toEqual(['6%', '6%']);
   });
 });
 
 describe('Ring and Donut', () => {
   it('clamps the ring value', () => {
-    const { container } = render(<><Ring value={2} /><Ring value={-1} /></>);
+    const { container } = render(
+      <>
+        <Ring value={2} />
+        <Ring value={-1} />
+      </>,
+    );
     const rings = container.querySelectorAll('svg');
     expect(rings[0].querySelectorAll('circle')).toHaveLength(2);
     expect(rings[1].querySelectorAll('circle')).toHaveLength(1);
   });
 
   it('draws one arc per non-empty part and a center', () => {
-    const { container } = render(<Donut items={[{ key: 'a', value: 1, color: 'red' }, { key: 'b', value: 0, color: 'blue' }, { key: 'c', value: 3, color: 'green' }]} center={<b>4</b>} />);
+    const { container } = render(
+      <Donut
+        items={[
+          { key: 'a', value: 1, color: 'red' },
+          { key: 'b', value: 0, color: 'blue' },
+          { key: 'c', value: 3, color: 'green' },
+        ]}
+        center={<b>4</b>}
+      />,
+    );
     const arcs = container.querySelectorAll('circle[stroke]');
     expect([...arcs].map((c) => c.getAttribute('stroke'))).toEqual(['red', 'green']);
     expect(screen.getByText('4')).toBeInTheDocument();

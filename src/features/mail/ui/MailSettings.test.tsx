@@ -8,7 +8,15 @@ import { reviewStore } from '../model/review';
 import { fakeExtension, type FakeExtension } from '../test/fakeExtension';
 
 const ADDRESS = 'test.person@gmail.com';
-const connected = (p: Partial<MailState> = {}): MailState => ({ status: 'connected', address: ADDRESS, connectedAt: '2026-11-01T09:00:00.000Z', lastCheck: '2026-12-18T09:30:00.000Z', history: 'done', historyAt: '2026-11-02T09:00:00.000Z', ...p });
+const connected = (p: Partial<MailState> = {}): MailState => ({
+  status: 'connected',
+  address: ADDRESS,
+  connectedAt: '2026-11-01T09:00:00.000Z',
+  lastCheck: '2026-12-18T09:30:00.000Z',
+  history: 'done',
+  historyAt: '2026-11-02T09:00:00.000Z',
+  ...p,
+});
 let ext: FakeExtension | null = null;
 
 const mailCard = () => screen.findByRole('region', { name: 'Почта' });
@@ -31,7 +39,10 @@ describe('MailSettings', () => {
     mailStore.set({ status: 'none', address: '', lastCheck: '', history: 'none' });
     await renderApp('/settings/mail');
     expect(await screen.findByText('Почта не подключена')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Подключить почту' })).toHaveAttribute('href', '/#/mail/connect');
+    expect(screen.getByRole('link', { name: 'Подключить почту' })).toHaveAttribute(
+      'href',
+      '/#/mail/connect',
+    );
   });
 
   it('shows the connected mailbox rows', async () => {
@@ -42,13 +53,18 @@ describe('MailSettings', () => {
     expect(within(card).getByText(/^Gmail, только чтение\. Подключена /)).toBeInTheDocument();
     expect(within(card).getByText('Письма за 3 месяца')).toBeInTheDocument();
     expect(within(card).getByText(/^Разобраны /)).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: 'Открыть' })).toHaveAttribute('href', '/#/mail/collect');
+    expect(within(card).getByRole('link', { name: 'Открыть' })).toHaveAttribute(
+      'href',
+      '/#/mail/collect',
+    );
     expect(within(card).getByText('Письма на проверку')).toBeInTheDocument();
     expect(within(card).getByText('Все письма проверены')).toBeInTheDocument();
     expect(within(card).getByText(/^Последняя проверка в /)).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Проверить сейчас' })).toBeInTheDocument();
     expect(screen.getByText(/Расширение проверяет почту каждые 15 минут/)).toBeInTheDocument();
-    expect(screen.getByText('Своих правил пока нет. Они появятся, когда вы поправите статус из письма.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Своих правил пока нет. Они появятся, когда вы поправите статус из письма.'),
+    ).toBeInTheDocument();
   });
 
   it('explains that background checks need the extension', async () => {
@@ -56,20 +72,32 @@ describe('MailSettings', () => {
     await renderApp('/settings/mail');
     const card = await mailCard();
     expect(within(card).getByText('Проверок ещё не было')).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: 'Проверить сейчас' })).not.toBeInTheDocument();
+    expect(
+      within(card).queryByRole('button', { name: 'Проверить сейчас' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/Без расширения новые письма не проверяются/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Добавить расширение' })).toHaveAttribute('href', '/#/extension');
+    expect(screen.getByRole('link', { name: 'Добавить расширение' })).toHaveAttribute(
+      'href',
+      '/#/extension',
+    );
   });
 
   it.each([
-    [{ history: 'none' as const }, 'Ещё не разобраны: Callback не знает об откликах, которые уже были', 'Собрать отклики'],
+    [
+      { history: 'none' as const },
+      'Ещё не разобраны: Callback не знает об откликах, которые уже были',
+      'Собрать отклики',
+    ],
     [{ history: 'partial' as const }, 'Сбор прервался, найденное сохранено', 'Продолжить сбор'],
   ])('shows the history state %o', async (patch, text, action) => {
     mailStore.set(connected(patch));
     await renderApp('/settings/mail');
     const card = await mailCard();
     expect(within(card).getByText(text)).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: action })).toHaveAttribute('href', '/#/mail/collect');
+    expect(within(card).getByRole('link', { name: action })).toHaveAttribute(
+      'href',
+      '/#/mail/collect',
+    );
   });
 
   it('shows a running collection', async () => {
@@ -79,11 +107,24 @@ describe('MailSettings', () => {
   });
 
   it('links to letters waiting for review', async () => {
-    reviewStore.set({ items: [1, 2].map((n) => ({ id: `q${n}`, company: 'Альфа Лаб', role: '', from: 'hr@alfa.example', subject: 's', quote: 'q', status: 'viewed' as const })) });
+    reviewStore.set({
+      items: [1, 2].map((n) => ({
+        id: `q${n}`,
+        company: 'Альфа Лаб',
+        role: '',
+        from: 'hr@alfa.example',
+        subject: 's',
+        quote: 'q',
+        status: 'viewed' as const,
+      })),
+    });
     await renderApp('/settings/mail');
     const card = await mailCard();
     expect(within(card).getByText('2 письма ждут проверки')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: 'Проверить' })).toHaveAttribute('href', '/#/mail/review');
+    expect(within(card).getByRole('link', { name: 'Проверить' })).toHaveAttribute(
+      'href',
+      '/#/mail/review',
+    );
   });
 
   it('checks mail now', async () => {
@@ -101,8 +142,15 @@ describe('MailSettings', () => {
     const { user } = await renderApp('/settings/mail');
     await user.click(within(await mailCard()).getByRole('button', { name: 'Проверить сейчас' }));
     expect(await screen.findByText(/Почта не приняла адрес или пароль/)).toBeInTheDocument();
-    expect(await screen.findByText('Gmail не пускает Callback: пароль приложения больше не подходит. Статусы не обновляются.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Войти снова' })).toHaveAttribute('href', '/#/mail/connect');
+    expect(
+      await screen.findByText(
+        'Gmail не пускает Callback: пароль приложения больше не подходит. Статусы не обновляются.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Войти снова' })).toHaveAttribute(
+      'href',
+      '/#/mail/connect',
+    );
     expect(mailStore.get().status).toBe('expired');
     ext.handle('mailCheck', () => ({ ok: true, letters: 1 }));
     await user.click(screen.getByRole('button', { name: 'Проверить сейчас' }));
@@ -112,25 +160,56 @@ describe('MailSettings', () => {
 
   it('disconnects and forgets the review queue', async () => {
     ext = fakeExtension({ logout: () => ({ ok: true }) });
-    reviewStore.set({ items: [{ id: 'q1', company: 'A', role: '', from: 'a@b.example', subject: 's', quote: 'q', status: 'viewed' }] });
+    reviewStore.set({
+      items: [
+        {
+          id: 'q1',
+          company: 'A',
+          role: '',
+          from: 'a@b.example',
+          subject: 's',
+          quote: 'q',
+          status: 'viewed',
+        },
+      ],
+    });
     const { user } = await renderApp('/settings/mail');
     await user.click(within(await mailCard()).getByRole('button', { name: 'Отключить' }));
     expect(await screen.findByText('Почта не подключена')).toBeInTheDocument();
-    expect(await screen.findByText('Почта отключена, пароль удалён с компьютера')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Почта отключена, пароль удалён с компьютера'),
+    ).toBeInTheDocument();
     expect(mailStore.get()).toMatchObject({ status: 'none', history: 'none' });
     expect(reviewStore.get().items).toEqual([]);
     expect(ext.calls.find((c) => c.type === 'logout')).toMatchObject({ address: ADDRESS });
   });
 
   it('lists and removes own rules', async () => {
-    correctionsStore.set({ list: [
-      { at: '2026-12-01T10:00:00.000Z', company: 'Альфа Лаб', was: 'viewed', now: 'test_task', quote: 'Посмотрите наш кейс до пятницы. Спасибо', shared: true },
-      { at: '2026-12-02T10:00:00.000Z', company: 'Пицца', was: 'viewed', now: 'none', quote: 'Скидка' },
-    ] });
+    correctionsStore.set({
+      list: [
+        {
+          at: '2026-12-01T10:00:00.000Z',
+          company: 'Альфа Лаб',
+          was: 'viewed',
+          now: 'test_task',
+          quote: 'Посмотрите наш кейс до пятницы. Спасибо',
+          shared: true,
+        },
+        {
+          at: '2026-12-02T10:00:00.000Z',
+          company: 'Пицца',
+          was: 'viewed',
+          now: 'none',
+          quote: 'Скидка',
+        },
+      ],
+    });
     const { user } = await renderApp('/settings/mail');
     const rules = await screen.findByRole('region', { name: 'Правила разбора писем' });
     expect(within(rules).getByText('«Посмотрите наш кейс до пятницы»')).toBeInTheDocument();
-    expect(within(rules).getByText(/Из письма Альфа Лаб, .* · шаблон отправлен/)).toBeInTheDocument();
+    expect(
+      within(rules).getByText(/Из письма Альфа Лаб, .* · шаблон отправлен/),
+    ).toBeInTheDocument();
     expect(within(rules).queryByText(/Скидка/)).not.toBeInTheDocument();
     await user.click(within(rules).getByRole('button', { name: 'Удалить' }));
     expect(await screen.findByText('Правило удалено')).toBeInTheDocument();

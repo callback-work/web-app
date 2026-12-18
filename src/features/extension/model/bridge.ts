@@ -30,7 +30,8 @@ type FromExt =
   | { from: typeof FROM_EXT; type: 'mailReply'; qid: string; res: unknown }
   | { from: typeof FROM_EXT; type: 'letters'; qid: string; address: string; letters: Letter[] };
 
-const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
+const post = (m: Record<string, unknown>) =>
+  window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
 function letterOf(v: Vacancy): string | undefined {
   const s = adaptationStore.get().sessions[v.id];
@@ -44,39 +45,83 @@ function sendState(ask = false) {
   const space = currentSpace();
   const main = db.resumes.find((r) => r.main) ?? db.resumes[0];
   post({
-    type: 'state', v: PROTOCOL, space, ...(ask ? { ask: true } : {}),
+    type: 'state',
+    v: PROTOCOL,
+    space,
+    ...(ask ? { ask: true } : {}),
     resume: space === 'own' && main ? { title: main.title, text: resumeText(main) } : null,
     reminders: currentReminders(),
     tasks: space === 'own' ? groupApplications(db.applications).attention.length : 0,
-    saved: space === 'own' ? db.vacancies.filter((v) => v.url).map((v) => {
-      const letter = letterOf(v);
-      const status = db.applications.find((a) => a.vacancyId === v.id)?.status;
-      return { url: v.url, id: v.id, score: v.score, ...(v.quick ? { quick: true } : {}), ...(letter ? { letter } : {}), ...(status ? { status } : {}) };
-    }) : [],
+    saved:
+      space === 'own'
+        ? db.vacancies
+            .filter((v) => v.url)
+            .map((v) => {
+              const letter = letterOf(v);
+              const status = db.applications.find((a) => a.vacancyId === v.id)?.status;
+              return {
+                url: v.url,
+                id: v.id,
+                score: v.score,
+                ...(v.quick ? { quick: true } : {}),
+                ...(letter ? { letter } : {}),
+                ...(status ? { status } : {}),
+              };
+            })
+        : [],
   });
 }
 
 function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: boolean) {
   if (currentSpace() === 'sample' || !Array.isArray(items)) return;
-  trackerApi.fromBoard({ items, add }).then(({ changed, added }) => {
-    post({ type: 'statusAck', qid, changed, added });
-    void qc.invalidateQueries();
-    if (changed + added > 0) toast(i18next.t('extension:statuses', { changed, added }), { action: { label: i18next.t('extension:openTracker'), onClick: () => { location.hash = '#/tracker'; } } });
-  }).catch(() => {
-  });
+  trackerApi
+    .fromBoard({ items, add })
+    .then(({ changed, added }) => {
+      post({ type: 'statusAck', qid, changed, added });
+      void qc.invalidateQueries();
+      if (changed + added > 0)
+        toast(i18next.t('extension:statuses', { changed, added }), {
+          action: {
+            label: i18next.t('extension:openTracker'),
+            onClick: () => {
+              location.hash = '#/tracker';
+            },
+          },
+        });
+    })
+    .catch(() => {});
 }
 
 function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter[]) {
   if (currentSpace() === 'sample') return;
-  takeLetters(address, letters).then((out) => {
-    post({ type: 'lettersAck', qid });
-    if (!out) return;
-    void qc.invalidateQueries();
-    const t = i18next.getFixedT(null, 'mail');
-    if (out.apps.length) toast(t('incoming.updated', { count: out.apps.length }), { icon: 'mail', action: { label: t('incoming.open'), onClick: () => { location.hash = out.apps.length === 1 ? `#/tracker/${out.apps[0]}` : '#/tracker'; } } });
-    if (out.review) toast(t('incoming.review', { count: out.review }), { icon: 'mail', action: { label: t('incoming.check'), onClick: () => { location.hash = '#/mail/review'; } } });
-  }).catch(() => {
-  });
+  takeLetters(address, letters)
+    .then((out) => {
+      post({ type: 'lettersAck', qid });
+      if (!out) return;
+      void qc.invalidateQueries();
+      const t = i18next.getFixedT(null, 'mail');
+      if (out.apps.length)
+        toast(t('incoming.updated', { count: out.apps.length }), {
+          icon: 'mail',
+          action: {
+            label: t('incoming.open'),
+            onClick: () => {
+              location.hash = out.apps.length === 1 ? `#/tracker/${out.apps[0]}` : '#/tracker';
+            },
+          },
+        });
+      if (out.review)
+        toast(t('incoming.review', { count: out.review }), {
+          icon: 'mail',
+          action: {
+            label: t('incoming.check'),
+            onClick: () => {
+              location.hash = '#/mail/review';
+            },
+          },
+        });
+    })
+    .catch(() => {});
 }
 
 let resumeShown: string | null = null;
@@ -106,18 +151,34 @@ export function startBridge(qc: QueryClient) {
     if (m.type === 'resume') return takeResume(m.qid, m.resume);
     if (m.type !== 'vacancy') return;
     if (currentSpace() === 'sample') return post({ type: 'refuse', qid: m.qid, reason: 'demo' });
-    vacanciesApi.capture(m.vacancy).then(({ v, existed }) => {
-      post({ type: 'ack', qid: m.qid, id: v.id, score: v.score, existed });
-      void qc.invalidateQueries();
-      if (!existed) toast(i18next.t('extension:got', { title: v.title }), { action: { label: i18next.t('extension:open'), onClick: () => { location.hash = `#/vacancies/${v.id}`; } } });
-    }).catch((err: unknown) => {
-      if (err instanceof ApiError && err.code === 'invalid') post({ type: 'refuse', qid: m.qid, reason: 'invalid' });
-    });
+    vacanciesApi
+      .capture(m.vacancy)
+      .then(({ v, existed }) => {
+        post({ type: 'ack', qid: m.qid, id: v.id, score: v.score, existed });
+        void qc.invalidateQueries();
+        if (!existed)
+          toast(i18next.t('extension:got', { title: v.title }), {
+            action: {
+              label: i18next.t('extension:open'),
+              onClick: () => {
+                location.hash = `#/vacancies/${v.id}`;
+              },
+            },
+          });
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && err.code === 'invalid')
+          post({ type: 'refuse', qid: m.qid, reason: 'invalid' });
+      });
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   qc.getQueryCache().subscribe((ev) => {
     const key = ev.query.queryKey[0];
-    if (ev.type !== 'updated' || (key !== 'resumes' && key !== 'vacancies' && key !== 'applications')) return;
+    if (
+      ev.type !== 'updated' ||
+      (key !== 'resumes' && key !== 'vacancies' && key !== 'applications')
+    )
+      return;
     clearTimeout(timer);
     timer = setTimeout(() => sendState(), 300);
   });

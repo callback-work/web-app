@@ -8,12 +8,34 @@ const NOW = new Date('2026-12-18T12:00:00.000Z').getTime();
 const ago = (d: number) => new Date(NOW - d * DAY).toISOString();
 
 const app = (id: string, path: AppStatus[], p: Partial<Application> = {}): Application => ({
-  id, company: id, title: 't', city: '', source: 'hh', status: path[path.length - 1], archived: false,
-  history: path.map((status, i) => ({ status, at: ago(10 - i), source: 'manual' as const })), ...p,
+  id,
+  company: id,
+  title: 't',
+  city: '',
+  source: 'hh',
+  status: path[path.length - 1],
+  archived: false,
+  history: path.map((status, i) => ({ status, at: ago(10 - i), source: 'manual' as const })),
+  ...p,
 });
-const vac = (id: string, gaps: string[]): Vacancy => ({ id, company: id, title: 't', city: '', format: 'remote', source: 'hh', score: 70, matched: [], gaps: gaps.map((text) => ({ text })), requirements: [], duties: [], savedAt: '', postedAt: '' });
+const vac = (id: string, gaps: string[]): Vacancy => ({
+  id,
+  company: id,
+  title: 't',
+  city: '',
+  format: 'remote',
+  source: 'hh',
+  score: 70,
+  matched: [],
+  gaps: gaps.map((text) => ({ text })),
+  requirements: [],
+  duties: [],
+  savedAt: '',
+  postedAt: '',
+});
 const none = () => false;
-const many = (n: number, path: AppStatus[], prefix: string) => Array.from({ length: n }, (_, i) => app(`${prefix}${i}`, path));
+const many = (n: number, path: AppStatus[], prefix: string) =>
+  Array.from({ length: n }, (_, i) => app(`${prefix}${i}`, path));
 
 describe('reach helpers', () => {
   it('detect seen, called and interviewed applications', () => {
@@ -25,7 +47,9 @@ describe('reach helpers', () => {
   });
 
   it('mature keeps applications sent at least a week ago', () => {
-    const fresh = app('f', ['sent'], { history: [{ status: 'sent', at: ago(6), source: 'manual' }] });
+    const fresh = app('f', ['sent'], {
+      history: [{ status: 'sent', at: ago(6), source: 'manual' }],
+    });
     const saved = app('s', ['saved']);
     expect(mature([app('a', ['sent']), fresh, saved], NOW).map((a) => a.id)).toEqual(['a']);
   });
@@ -44,20 +68,46 @@ describe('diagnose', () => {
   it('finds views without invitations', () => {
     const apps = [...many(5, ['sent', 'viewed'], 'v'), app('x', ['sent'])];
     expect(diagnose(apps, [], [], none, NOW)).toEqual([{ kind: 'noInvite', n: 0, of: 5 }]);
-    expect(diagnose([...many(4, ['sent', 'viewed'], 'v'), app('i', ['sent', 'invited'])], [], [], none, NOW)).toEqual([]);
+    expect(
+      diagnose(
+        [...many(4, ['sent', 'viewed'], 'v'), app('i', ['sent', 'invited'])],
+        [],
+        [],
+        none,
+        NOW,
+      ),
+    ).toEqual([]);
   });
 
   it('finds rejections after interviews unless there is an offer', () => {
     const lost = many(2, ['sent', 'interview', 'rejected'], 'l');
-    expect(diagnose([...lost, app('i', ['sent', 'interview'])], [], [], none, NOW)).toEqual([{ kind: 'afterInterview', n: 2, of: 3 }]);
+    expect(diagnose([...lost, app('i', ['sent', 'interview'])], [], [], none, NOW)).toEqual([
+      { kind: 'afterInterview', n: 2, of: 3 },
+    ]);
     expect(diagnose([...lost, app('o', ['sent', 'offer'])], [], [], none, NOW)).toEqual([]);
   });
 
   it('finds a repeated gap across vacancies and debriefs unless backed', () => {
     const vs = [vac('v1', ['SQL', 'Python']), vac('v2', ['SQL'])];
-    const apps = [app('a', ['sent'], { vacancyId: 'v1' }), app('b', ['sent'], { vacancyId: 'v2' }), app('s', ['saved'], { vacancyId: 'v1' })];
-    const debriefs = [{ appId: 'a', company: 'a', at: '', how: 'bad', asked: '', stuck: 'SQL\nКейсы', next: '' } as Debrief];
-    expect(diagnose(apps, vs, debriefs, none, NOW)).toEqual([{ kind: 'gap', n: 3, of: 2, skill: 'SQL' }]);
+    const apps = [
+      app('a', ['sent'], { vacancyId: 'v1' }),
+      app('b', ['sent'], { vacancyId: 'v2' }),
+      app('s', ['saved'], { vacancyId: 'v1' }),
+    ];
+    const debriefs = [
+      {
+        appId: 'a',
+        company: 'a',
+        at: '',
+        how: 'bad',
+        asked: '',
+        stuck: 'SQL\nКейсы',
+        next: '',
+      } as Debrief,
+    ];
+    expect(diagnose(apps, vs, debriefs, none, NOW)).toEqual([
+      { kind: 'gap', n: 3, of: 2, skill: 'SQL' },
+    ]);
     expect(diagnose(apps, vs, debriefs, (s) => s === 'SQL', NOW)).toEqual([]);
     expect(diagnose(apps, vs, [], none, NOW)).toEqual([]);
   });

@@ -4,22 +4,68 @@ import type { Profile } from '@/features/profile/model/store';
 import { skillDemand, smartTips } from './smartSearch';
 
 const vac = (id: string, p: Partial<Vacancy> = {}): Vacancy => ({
-  id, company: 'Альфа', title: 'Junior Data Analyst', city: 'Москва', format: 'office', source: 'hh', score: 70,
-  matched: [], gaps: [], requirements: [], duties: [], savedAt: '2026-12-01', postedAt: '2026-12-01', ...p,
+  id,
+  company: 'Альфа',
+  title: 'Junior Data Analyst',
+  city: 'Москва',
+  format: 'office',
+  source: 'hh',
+  score: 70,
+  matched: [],
+  gaps: [],
+  requirements: [],
+  duties: [],
+  savedAt: '2026-12-01',
+  postedAt: '2026-12-01',
+  ...p,
 });
 const R: Resume = {
-  id: 'r1', title: 'CV', fileName: 'cv', updatedAt: '2026-01-01', main: true, name: 'Иван', role: 'Аналитик', city: 'Москва', email: '',
-  experience: [{ company: 'Бета', role: 'Стажёр', from: '2025-01-01', bullets: ['Делал дашборды в Power BI', 'Писал на Python'] }],
-  skills: ['SQL'], education: '', doubts: [],
+  id: 'r1',
+  title: 'CV',
+  fileName: 'cv',
+  updatedAt: '2026-01-01',
+  main: true,
+  name: 'Иван',
+  role: 'Аналитик',
+  city: 'Москва',
+  email: '',
+  experience: [
+    {
+      company: 'Бета',
+      role: 'Стажёр',
+      from: '2025-01-01',
+      bullets: ['Делал дашборды в Power BI', 'Писал на Python'],
+    },
+  ],
+  skills: ['SQL'],
+  education: '',
+  doubts: [],
 };
-const P: Profile = { roles: ['Аналитик данных'], level: 'junior', cities: 'Москва', salary: 90000, format: 'any', pace: 'normal', stop: '', employers: [], hideEmployers: true };
+const P: Profile = {
+  roles: ['Аналитик данных'],
+  level: 'junior',
+  cities: 'Москва',
+  salary: 90000,
+  format: 'any',
+  pace: 'normal',
+  stop: '',
+  employers: [],
+  hideEmployers: true,
+};
 
 describe('skillDemand', () => {
   it('counts skills across vacancies and checks the resume', () => {
     const list = [
-      vac('1', { matched: ['SQL'], gaps: [{ text: 'Power BI' }], requirements: ['Опыт с Tableau или Power BI'] }),
+      vac('1', {
+        matched: ['SQL'],
+        gaps: [{ text: 'Power BI' }],
+        requirements: ['Опыт с Tableau или Power BI'],
+      }),
       vac('2', { matched: ['sql'], requirements: ['Знание Tableau', 'Python, Power BI'] }),
-      vac('3', { gaps: [{ text: 'Python' }, { text: 'Опыт от 3 лет' }], requirements: ['Senior level'] }),
+      vac('3', {
+        gaps: [{ text: 'Python' }, { text: 'Опыт от 3 лет' }],
+        requirements: ['Senior level'],
+      }),
     ];
     expect(skillDemand(list, R)).toEqual([
       { skill: 'SQL', n: 2, has: 'skills' },
@@ -30,7 +76,9 @@ describe('skillDemand', () => {
   });
 
   it('respects the minimum count', () => {
-    expect(skillDemand([vac('1', { matched: ['Git'] })], R, 1)).toEqual([{ skill: 'Git', n: 1, has: 'none' }]);
+    expect(skillDemand([vac('1', { matched: ['Git'] })], R, 1)).toEqual([
+      { skill: 'Git', n: 1, has: 'none' },
+    ]);
     expect(skillDemand([vac('1', { matched: ['Git'] })], R)).toEqual([]);
   });
 });
@@ -53,7 +101,11 @@ describe('smartTips', () => {
   });
 
   it('keeps the title when it already matches and skips a zero salary', () => {
-    const list = [vac('1', { title: 'аналитик' }), vac('2', { title: 'Аналитик' }), vac('3', { title: 'аналитик', closed: true })];
+    const list = [
+      vac('1', { title: 'аналитик' }),
+      vac('2', { title: 'Аналитик' }),
+      vac('3', { title: 'аналитик', closed: true }),
+    ];
     const tips = smartTips(list, R, { ...P, salary: 0 });
     expect(tips.title).toBeUndefined();
     expect(tips.salary).toBeUndefined();
@@ -61,6 +113,12 @@ describe('smartTips', () => {
   });
 
   it('works with no vacancies', () => {
-    expect(smartTips([], R, P)).toEqual({ targets: 0, title: undefined, add: [], missing: [], salary: 90000 });
+    expect(smartTips([], R, P)).toEqual({
+      targets: 0,
+      title: undefined,
+      add: [],
+      missing: [],
+      salary: 90000,
+    });
   });
 });

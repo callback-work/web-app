@@ -14,11 +14,24 @@ export interface Loaded {
 
 let conn: IDBDatabase | null = null;
 
-const done = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
-const committed = (tx: IDBTransaction) => new Promise<void>((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error); });
+const done = <T>(r: IDBRequest<T>) =>
+  new Promise<T>((ok, fail) => {
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+const committed = (tx: IDBTransaction) =>
+  new Promise<void>((ok, fail) => {
+    tx.oncomplete = () => ok();
+    tx.onerror = () => fail(tx.error);
+    tx.onabort = () => fail(tx.error);
+  });
 
 export function currentSpace(): Space {
-  try { return window.localStorage.getItem(SPACE_KEY) === 'sample' ? 'sample' : 'own'; } catch { return 'own'; }
+  try {
+    return window.localStorage.getItem(SPACE_KEY) === 'sample' ? 'sample' : 'own';
+  } catch {
+    return 'own';
+  }
 }
 
 export function setSpace(space: Space) {
@@ -33,20 +46,28 @@ function open(name: string): Promise<IDBDatabase> {
   r.onupgradeneeded = () => {
     const d = r.result;
     if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
-    for (const s of ROW_STORES) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' });
+    for (const s of ROW_STORES)
+      if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' });
   };
   return done(r);
 }
 
 export async function loadSpace(space: Space): Promise<Loaded> {
-  const empty: Loaded = { kv: new Map(), rows: { applications: [], vacancies: [], resumes: [] }, fresh: true };
+  const empty: Loaded = {
+    kv: new Map(),
+    rows: { applications: [], vacancies: [], resumes: [] },
+    fresh: true,
+  };
   try {
     conn = await open(DB_NAME[space]);
   } catch {
     conn = null;
     return empty;
   }
-  conn.onversionchange = () => { conn?.close(); window.location.reload(); };
+  conn.onversionchange = () => {
+    conn?.close();
+    window.location.reload();
+  };
   const tx = conn.transaction(['kv', ...ROW_STORES], 'readonly');
   const kv = tx.objectStore('kv');
   const [keys, values, ...rows] = await Promise.all([
@@ -62,7 +83,10 @@ export async function loadSpace(space: Space): Promise<Loaded> {
   };
 }
 
-export function writeIdb(ops: { kv?: [string, unknown | undefined][]; rows?: Partial<Record<RowStore, { put: unknown[]; del: string[] }>> }) {
+export function writeIdb(ops: {
+  kv?: [string, unknown | undefined][];
+  rows?: Partial<Record<RowStore, { put: unknown[]; del: string[] }>>;
+}) {
   if (!conn) return Promise.resolve();
   const names = [...(ops.kv?.length ? ['kv'] : []), ...Object.keys(ops.rows ?? {})];
   if (!names.length) return Promise.resolve();
@@ -100,4 +124,5 @@ export function dropSample() {
   });
 }
 
-export const channel: BroadcastChannel | null = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('callback');
+export const channel: BroadcastChannel | null =
+  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('callback');

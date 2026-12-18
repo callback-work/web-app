@@ -28,7 +28,12 @@ describe('startGenerate', () => {
     saveSession({ ...getSession('v1', 'r1'), answers: { SQL: { kind: 'no' } } });
     let progress!: (p: { step: number; edits: number }) => void;
     let finish!: (x: typeof MADE) => void;
-    gen.mockImplementation((_, __, ___, opts) => { progress = opts!.onProgress!; return new Promise((ok) => { finish = ok; }); });
+    gen.mockImplementation((_, __, ___, opts) => {
+      progress = opts!.onProgress!;
+      return new Promise((ok) => {
+        finish = ok;
+      });
+    });
     const { result } = renderHook(() => useRun('v1'));
     act(() => startGenerate(V, R, 'local'));
     expect(result.current).toEqual({ step: 0, edits: 0 });
@@ -38,7 +43,12 @@ describe('startGenerate', () => {
     await waitFor(() => expect(result.current).toEqual({ step: 2, edits: 3 }));
     finish(MADE);
     await waitFor(() => expect(result.current).toBeUndefined());
-    expect(adaptationStore.get().sessions.v1).toMatchObject({ answers: { SQL: { kind: 'no' } }, texts: { cover: 'Письмо' }, ahead: false, generatedAt: expect.any(String) });
+    expect(adaptationStore.get().sessions.v1).toMatchObject({
+      answers: { SQL: { kind: 'no' } },
+      texts: { cover: 'Письмо' },
+      ahead: false,
+      generatedAt: expect.any(String),
+    });
     expect(window.location.hash).toBe('#/adapt/v1/package');
   });
 
@@ -46,7 +56,9 @@ describe('startGenerate', () => {
     window.location.hash = '#/today';
     gen.mockResolvedValueOnce(MADE);
     act(() => startGenerate(V, R));
-    await waitFor(() => expect(toastQueue.toasts[0]?.content.text).toBe('Пакет отклика в компанию Альфа Лаб готов'));
+    await waitFor(() =>
+      expect(toastQueue.toasts[0]?.content.text).toBe('Пакет отклика в компанию Альфа Лаб готов'),
+    );
     expect(window.location.hash).toBe('#/today');
     toastQueue.toasts[0].content.action!.onClick();
     expect(window.location.hash).toBe('#/adapt/v1/package');
@@ -61,7 +73,10 @@ describe('startGenerate', () => {
   });
 
   it('keeps the error code and the step on failure', async () => {
-    gen.mockImplementationOnce(async (_, __, ___, opts) => { opts!.onProgress!({ step: 1, edits: 0 }); throw new ApiError('timeout'); });
+    gen.mockImplementationOnce(async (_, __, ___, opts) => {
+      opts!.onProgress!({ step: 1, edits: 0 });
+      throw new ApiError('timeout');
+    });
     const { result } = renderHook(() => useRun('v1'));
     act(() => startGenerate(V, R));
     await waitFor(() => expect(result.current).toEqual({ step: 1, edits: 0, error: 'timeout' }));
@@ -72,7 +87,12 @@ describe('startGenerate', () => {
   });
 
   it('stops quietly', async () => {
-    gen.mockImplementationOnce((_, __, ___, opts) => new Promise((_, fail) => opts!.signal!.addEventListener('abort', () => fail(new ApiError('timeout')))));
+    gen.mockImplementationOnce(
+      (_, __, ___, opts) =>
+        new Promise((_, fail) =>
+          opts!.signal!.addEventListener('abort', () => fail(new ApiError('timeout'))),
+        ),
+    );
     const { result } = renderHook(() => useRun('v1'));
     act(() => startGenerate(V, R));
     const signal = gen.mock.calls[0][3]!.signal!;

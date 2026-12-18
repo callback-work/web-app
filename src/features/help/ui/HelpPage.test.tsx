@@ -11,7 +11,10 @@ async function open(path: string) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
 });
 
 describe('HelpPage', () => {
@@ -30,7 +33,9 @@ describe('HelpPage', () => {
     const search = await screen.findByRole('searchbox', { name: 'Поиск по ответам' });
     await user.type(search, 'резервную');
     const faq = screen.getByRole('region', { name: 'Частые вопросы' });
-    await waitFor(() => expect(within(faq).queryByText('Почему статус не обновился?')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(faq).queryByText('Почему статус не обновился?')).not.toBeInTheDocument(),
+    );
     expect(within(faq).getByText('Как перенести данные в другой браузер')).toBeInTheDocument();
     await user.clear(search);
     expect(await within(faq).findByText('Почему статус не обновился?')).toBeInTheDocument();
@@ -38,10 +43,15 @@ describe('HelpPage', () => {
 
   it('offers support with the question prefilled when nothing is found', async () => {
     const { user, router } = await open('/help');
-    await user.type(await screen.findByRole('searchbox', { name: 'Поиск по ответам' }), 'квантовый компьютер');
+    await user.type(
+      await screen.findByRole('searchbox', { name: 'Поиск по ответам' }),
+      'квантовый компьютер',
+    );
     expect(await screen.findByText('Ничего не нашлось')).toBeInTheDocument();
     const empty = screen.getByText('Ничего не нашлось').closest('section')!;
-    await user.click(within(empty as HTMLElement).getByRole('button', { name: 'Написать в поддержку' }));
+    await user.click(
+      within(empty as HTMLElement).getByRole('button', { name: 'Написать в поддержку' }),
+    );
     await waitFor(() => expect(router.state.location.search).toMatchObject({ support: true }));
     const dialog = await screen.findByRole('dialog', { name: 'Написать в поддержку' });
     expect(within(dialog).getByLabelText('Что случилось')).toHaveValue('квантовый компьютер');
@@ -63,7 +73,11 @@ describe('HelpPage', () => {
     const { readStored } = await import('@/shared/lib/storage');
     await waitFor(() => expect(readStored('supportDraft', '')).toBe('Не приходят статусы'));
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Написать в поддержку' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Написать в поддержку' }),
+      ).not.toBeInTheDocument(),
+    );
     await user.click(screen.getAllByRole('button', { name: 'Написать в поддержку' })[0]);
     const again = await screen.findByRole('dialog', { name: 'Написать в поддержку' });
     expect(within(again).getByLabelText('Что случилось')).toHaveValue('Не приходят статусы');
@@ -77,7 +91,9 @@ describe('HelpPage', () => {
     expect(await within(dialog).findByText(/Нет сети/)).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText('Что случилось'), 'Вопрос');
     await user.click(within(dialog).getByRole('button', { name: 'Отправить, когда будет сеть' }));
-    expect(await screen.findByText('Сообщение в очереди, уйдёт, когда появится сеть')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Сообщение в очереди, уйдёт, когда появится сеть'),
+    ).toBeInTheDocument();
   });
 });
 
@@ -90,7 +106,9 @@ describe('AboutSettings', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Лицензии' });
     expect(within(dialog).getByText(/Callback собран на открытых библиотеках/)).toBeInTheDocument();
     await user.click(within(dialog).getAllByRole('button', { name: 'Закрыть' }).at(-1)!);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Лицензии' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Лицензии' })).not.toBeInTheDocument(),
+    );
   });
 
   it('announces a new version when the demo flag is on', async () => {
@@ -99,6 +117,8 @@ describe('AboutSettings', () => {
     setDemo({ newVersion: true, extension: true });
     await router.navigate({ to: '/settings/about' });
     expect(await screen.findByText('Вышла версия 0.8.0')).toBeInTheDocument();
-    expect(screen.queryByText(/Новая версия не работает со старым расширением/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Новая версия не работает со старым расширением/),
+    ).not.toBeInTheDocument();
   });
 });

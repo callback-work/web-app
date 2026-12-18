@@ -10,7 +10,12 @@ const find = (id: string) => {
   return r;
 };
 
-export type ParseInput = ({ kind: 'file'; file: File } | { kind: 'text'; text: string } | { kind: 'story'; text: string } | { kind: 'link'; url: string }) & { onProgress?: (p: ParseProgress) => void };
+export type ParseInput = (
+  | { kind: 'file'; file: File }
+  | { kind: 'text'; text: string }
+  | { kind: 'story'; text: string }
+  | { kind: 'link'; url: string }
+) & { onProgress?: (p: ParseProgress) => void };
 
 export const resumesApi = {
   list: () => query(() => db.resumes, { empty: () => [] }),
@@ -25,10 +30,17 @@ export const resumesApi = {
     } catch (e) {
       throw new ApiError('invalid', e instanceof ReadError ? e.code : 'broken');
     }
-    const parsed = await parseResume(text, input.kind === 'story' ? 'story' : 'text', input.onProgress);
+    const parsed = await parseResume(
+      text,
+      input.kind === 'story' ? 'story' : 'text',
+      input.onProgress,
+    );
     const r: Resume = {
       id: uid('r'),
-      title: input.kind === 'file' ? input.file.name.replace(/\.[^.]+$/, '') : parsed.role || 'Новое резюме',
+      title:
+        input.kind === 'file'
+          ? input.file.name.replace(/\.[^.]+$/, '')
+          : parsed.role || 'Новое резюме',
       fileName: input.kind === 'file' ? input.file.name : 'Текст',
       updatedAt: nowIso(),
       main: !db.resumes.some((x) => x.main),
@@ -39,8 +51,45 @@ export const resumesApi = {
     return structuredClone(r);
   },
 
-  update: (id: string, patch: Partial<Resume>) => mutate(() => { const r = find(id); Object.assign(r, patch, { updatedAt: nowIso() }); persist(); return r; }, { offlineOk: true }),
-  copy: (id: string) => mutate(() => { const r = structuredClone(find(id)); r.id = uid('r'); r.title = `${r.title} (копия)`; r.main = false; db.resumes.push(r); persist(); return r; }, { offlineOk: true }),
-  remove: (id: string) => mutate(() => { const [r] = db.resumes.splice(db.resumes.indexOf(find(id)), 1); persist(); return r; }, { offlineOk: true }),
-  restore: (r: Resume) => mutate(() => { db.resumes.push(r); persist(); return r; }, { offlineOk: true }),
+  update: (id: string, patch: Partial<Resume>) =>
+    mutate(
+      () => {
+        const r = find(id);
+        Object.assign(r, patch, { updatedAt: nowIso() });
+        persist();
+        return r;
+      },
+      { offlineOk: true },
+    ),
+  copy: (id: string) =>
+    mutate(
+      () => {
+        const r = structuredClone(find(id));
+        r.id = uid('r');
+        r.title = `${r.title} (копия)`;
+        r.main = false;
+        db.resumes.push(r);
+        persist();
+        return r;
+      },
+      { offlineOk: true },
+    ),
+  remove: (id: string) =>
+    mutate(
+      () => {
+        const [r] = db.resumes.splice(db.resumes.indexOf(find(id)), 1);
+        persist();
+        return r;
+      },
+      { offlineOk: true },
+    ),
+  restore: (r: Resume) =>
+    mutate(
+      () => {
+        db.resumes.push(r);
+        persist();
+        return r;
+      },
+      { offlineOk: true },
+    ),
 };

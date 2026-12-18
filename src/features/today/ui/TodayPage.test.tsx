@@ -1,7 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, within, waitFor } from '@testing-library/react';
 import { db } from '@/shared/api/db';
-import { daysAgo, goTo, inDays, menuItem, openAt, resetData, section, seedApps, toastAction } from '@/features/tracker/testkit';
+import {
+  daysAgo,
+  goTo,
+  inDays,
+  menuItem,
+  openAt,
+  resetData,
+  section,
+  seedApps,
+  toastAction,
+} from '@/features/tracker/testkit';
 import { todayStore } from '../model/useToday';
 import { resetAdviceTally, useAdviceTally } from '../model/weights';
 import { endExperiment } from '../model/experiment';
@@ -25,7 +35,10 @@ async function openSample() {
   return r;
 }
 
-const taskTitles = () => within(section('Дела на сегодня')).getAllByRole('listitem').map((li) => li.querySelector('[data-text-style="label-lg"]')!.textContent);
+const taskTitles = () =>
+  within(section('Дела на сегодня'))
+    .getAllByRole('listitem')
+    .map((li) => li.querySelector('[data-text-style="label-lg"]')!.textContent);
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -44,26 +57,50 @@ afterEach(() => {
 describe('TodayPage', () => {
   it('shows first steps for a new user', async () => {
     await openToday();
-    const start = (await screen.findByRole('heading', { name: 'С чего начать' })).closest('section') as HTMLElement;
-    expect(within(start).getAllByRole('heading', { level: 2 }).slice(1).map((h) => h.textContent)).toEqual(['Подключите почту', 'Добавьте резюме', 'Первая вакансия']);
-    expect(within(start).getByRole('link', { name: 'Подключить почту' })).toHaveAttribute('href', '/#/mail/connect');
+    const start = (await screen.findByRole('heading', { name: 'С чего начать' })).closest(
+      'section',
+    ) as HTMLElement;
+    expect(
+      within(start)
+        .getAllByRole('heading', { level: 2 })
+        .slice(1)
+        .map((h) => h.textContent),
+    ).toEqual(['Подключите почту', 'Добавьте резюме', 'Первая вакансия']);
+    expect(within(start).getByRole('link', { name: 'Подключить почту' })).toHaveAttribute(
+      'href',
+      '/#/mail/connect',
+    );
     expect(screen.queryByRole('heading', { name: 'Дела на сегодня' })).not.toBeInTheDocument();
   });
 
   it('says the day is done when nothing needs attention', async () => {
-    await openToday([{ company: 'Альфа', title: 'Аналитик', source: 'hh', status: 'sent', sentAt: daysAgo(1) }]);
+    await openToday([
+      { company: 'Альфа', title: 'Аналитик', source: 'hh', status: 'sent', sentAt: daysAgo(1) },
+    ]);
     expect(await screen.findByText('На сегодня всё')).toBeInTheDocument();
-    expect(within(section('Что произошло')).getByText('За последние дни новостей нет.')).toBeInTheDocument();
+    expect(
+      within(section('Что произошло')).getByText('За последние дни новостей нет.'),
+    ).toBeInTheDocument();
     const week = section('Эта неделя');
     expect(within(week).getByText('из 6 откликов по плану')).toBeInTheDocument();
   });
 
   it('lists the most urgent tasks from the sample', async () => {
     await openSample();
-    expect(taskTitles()).toEqual(['Выбрать время собеседования', 'Сдать тестовое', 'Проверить письмо']);
-    expect(screen.getByRole('region', { name: 'Финтех Плюс приглашает на собеседование' })).toBeInTheDocument();
-    expect(screen.getByText('Медиагруппа Восход ответила отказом. Причина не указана.')).toBeInTheDocument();
-    expect(within(section('Что произошло')).getByRole('link', { name: 'Финтех Плюс' })).toBeInTheDocument();
+    expect(taskTitles()).toEqual([
+      'Выбрать время собеседования',
+      'Сдать тестовое',
+      'Проверить письмо',
+    ]);
+    expect(
+      screen.getByRole('region', { name: 'Финтех Плюс приглашает на собеседование' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Медиагруппа Восход ответила отказом. Причина не указана.'),
+    ).toBeInTheDocument();
+    expect(
+      within(section('Что произошло')).getByRole('link', { name: 'Финтех Плюс' }),
+    ).toBeInTheDocument();
   });
 
   it('snoozes a task with undo', async () => {
@@ -71,7 +108,13 @@ describe('TodayPage', () => {
     await user.click(screen.getByRole('button', { name: 'Ещё: Сдать тестовое' }));
     await user.click(menuItem('Ещё: Сдать тестовое', 'Отложить на завтра'));
     const undo = await toastAction('Отложили на завтра', 'Отменить');
-    await waitFor(() => expect(taskTitles()).toEqual(['Выбрать время собеседования', 'Проверить письмо', 'Подготовиться к собеседованию']));
+    await waitFor(() =>
+      expect(taskTitles()).toEqual([
+        'Выбрать время собеседования',
+        'Проверить письмо',
+        'Подготовиться к собеседованию',
+      ]),
+    );
     await user.click(undo);
     await waitFor(() => expect(taskTitles()).toContain('Сдать тестовое'));
   });
@@ -90,7 +133,9 @@ describe('TodayPage', () => {
     const row = within(section('Дела на сегодня')).getAllByRole('listitem')[0];
     await user.click(within(row).getByRole('button', { name: 'Ответить' }));
     const dialog = await screen.findByRole('dialog', { name: 'Ответить про время' });
-    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toMatch(/^Здравствуйте, Анна!/);
+    expect((within(dialog).getByLabelText('Письмо') as HTMLTextAreaElement).value).toMatch(
+      /^Здравствуйте, Анна!/,
+    );
   });
 
   it('pauses the search and resumes it', async () => {
@@ -100,9 +145,19 @@ describe('TodayPage', () => {
     expect(router.state.location.search).toMatchObject({ pause: true });
     await user.click(within(dialog).getByRole('button', { name: 'Поставить паузу' }));
     await screen.findByText(/^Поиск на паузе до \d+ декабря$/);
-    expect(await screen.findByText('Поиск на паузе до 28 декабря. Собеседования, сроки и статусы работают как обычно.')).toBeInTheDocument();
-    expect(taskTitles()).toEqual(['Выбрать время собеседования', 'Сдать тестовое', 'Подготовиться к собеседованию']);
-    expect(screen.queryByText('Медиагруппа Восход ответила отказом. Причина не указана.')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Поиск на паузе до 28 декабря. Собеседования, сроки и статусы работают как обычно.',
+      ),
+    ).toBeInTheDocument();
+    expect(taskTitles()).toEqual([
+      'Выбрать время собеседования',
+      'Сдать тестовое',
+      'Подготовиться к собеседованию',
+    ]);
+    expect(
+      screen.queryByText('Медиагруппа Восход ответила отказом. Причина не указана.'),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Вернуться к поиску' }));
     await screen.findByText('Пауза снята');
     expect(todayStore.get().pausedUntil).toBeUndefined();
@@ -110,7 +165,16 @@ describe('TodayPage', () => {
   });
 
   it('shows navigator advice and records when it is followed', async () => {
-    const { user, router } = await openToday([{ company: 'Альфа', title: 'Аналитик', source: 'hh', status: 'sent', sentAt: daysAgo(10), patch: { quiet: true } }]);
+    const { user, router } = await openToday([
+      {
+        company: 'Альфа',
+        title: 'Аналитик',
+        source: 'hh',
+        status: 'sent',
+        sentAt: daysAgo(10),
+        patch: { quiet: true },
+      },
+    ]);
     const tasks = await screen.findByRole('heading', { name: 'Дела на сегодня' });
     const row = within(tasks.closest('section')!).getAllByRole('listitem')[0];
     expect(within(row).getByText('Вернуться к поиску')).toBeInTheDocument();
@@ -121,10 +185,25 @@ describe('TodayPage', () => {
   });
 
   it('shows an upcoming interview banner with a prep link', async () => {
-    await openToday([{ company: 'Пиксель', title: 'UX', source: 'hh', status: 'sent', sentAt: daysAgo(3), patch: { status: 'interview', next: { kind: 'prepare' }, interview: { at: inDays(2), link: 'https://zoom.us/j/1' } } }]);
+    await openToday([
+      {
+        company: 'Пиксель',
+        title: 'UX',
+        source: 'hh',
+        status: 'sent',
+        sentAt: daysAgo(3),
+        patch: {
+          status: 'interview',
+          next: { kind: 'prepare' },
+          interview: { at: inDays(2), link: 'https://zoom.us/j/1' },
+        },
+      },
+    ]);
     const banner = await screen.findByRole('region', { name: 'Собеседование в компании Пиксель' });
     expect(within(banner).getByText('Онлайн, Zoom')).toBeInTheDocument();
-    expect(within(banner).getByRole('button', { name: 'Добавить в календарь' })).toBeInTheDocument();
+    expect(
+      within(banner).getByRole('button', { name: 'Добавить в календарь' }),
+    ).toBeInTheDocument();
     expect(taskTitles()).toEqual(['Подготовиться к собеседованию']);
     expect(db.applications).toHaveLength(1);
   });

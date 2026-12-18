@@ -1,12 +1,36 @@
 import { describe, it, expect } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Resume } from '@/shared/model/types';
-import { editLine, FORMAT, pagesOf, period, setRelocate, translate, translit, useRelocate } from './relocate';
+import {
+  editLine,
+  FORMAT,
+  pagesOf,
+  period,
+  setRelocate,
+  translate,
+  translit,
+  useRelocate,
+} from './relocate';
 
 const R: Resume = {
-  id: 'r1', title: 'Аналитик', fileName: 'cv.pdf', updatedAt: '2026-01-01', main: true,
-  name: 'Вячеслав Щукин', role: 'Junior аналитик данных', city: 'Москва', email: 'v@mail.ru',
-  experience: [{ company: 'Озеро данных', role: 'Аналитик-стажёр', from: '2025-06-01', bullets: ['Писал запросы к базе', 'Настраивал ETL'] }, { company: 'Acme', role: 'Analyst', from: '2024-01-01', bullets: [] }],
+  id: 'r1',
+  title: 'Аналитик',
+  fileName: 'cv.pdf',
+  updatedAt: '2026-01-01',
+  main: true,
+  name: 'Вячеслав Щукин',
+  role: 'Junior аналитик данных',
+  city: 'Москва',
+  email: 'v@mail.ru',
+  experience: [
+    {
+      company: 'Озеро данных',
+      role: 'Аналитик-стажёр',
+      from: '2025-06-01',
+      bullets: ['Писал запросы к базе', 'Настраивал ETL'],
+    },
+    { company: 'Acme', role: 'Analyst', from: '2024-01-01', bullets: [] },
+  ],
   skills: ['SQL', 'Статистика', 'Визуализация'],
   education: 'НИУ ВШЭ, прикладная математика, 2026',
   doubts: [],
@@ -38,8 +62,15 @@ describe('translate', () => {
   });
 
   it('applies edits per language and skips empty fields', () => {
-    const lines = translate({ ...R, city: ' ' }, 'de', { 'de:exp0.b1': 'ETL eingerichtet', 'en:exp0.b1': 'Set up ETL' });
-    expect(lines.find((l) => l.key === 'exp0.b1')).toMatchObject({ text: 'ETL eingerichtet', todo: false, edited: true });
+    const lines = translate({ ...R, city: ' ' }, 'de', {
+      'de:exp0.b1': 'ETL eingerichtet',
+      'en:exp0.b1': 'Set up ETL',
+    });
+    expect(lines.find((l) => l.key === 'exp0.b1')).toMatchObject({
+      text: 'ETL eingerichtet',
+      todo: false,
+      edited: true,
+    });
     expect(lines.find((l) => l.key === 'role')?.text).toBe('Junior Datenanalyst');
     expect(lines.some((l) => l.key === 'city')).toBe(false);
   });
@@ -63,7 +94,13 @@ describe('period and pages', () => {
 describe('relocate settings', () => {
   it('starts from defaults and keeps settings per resume', () => {
     const { result } = renderHook(() => [useRelocate('a'), useRelocate('b')] as const);
-    expect(result.current[0]).toMatchObject({ country: 'eu', lang: 'en', levels: { en: 'B2' }, status: 'relocate', edits: {} });
+    expect(result.current[0]).toMatchObject({
+      country: 'eu',
+      lang: 'en',
+      levels: { en: 'B2' },
+      status: 'relocate',
+      edits: {},
+    });
     act(() => setRelocate('a', { country: 'de', lang: 'de' }));
     expect(result.current[0]).toMatchObject({ country: 'de', lang: 'de', status: 'relocate' });
     expect(result.current[1].country).toBe('eu');

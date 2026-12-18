@@ -1,18 +1,44 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Resume } from '@/shared/model/types';
 import { ask } from '@/features/models/model/llm';
-import { analyzeText, coverage, quickAnalyze, resumeText, scoreOf, type Requirement } from './analyze';
+import {
+  analyzeText,
+  coverage,
+  quickAnalyze,
+  resumeText,
+  scoreOf,
+  type Requirement,
+} from './analyze';
 
 vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
 const askMock = vi.mocked(ask);
-const reply = (data: unknown) => askMock.mockResolvedValueOnce({ data, model: 'm', ref: 'local:m', local: true });
+const reply = (data: unknown) =>
+  askMock.mockResolvedValueOnce({ data, model: 'm', ref: 'local:m', local: true });
 
 const R: Resume = {
-  id: 'r1', title: 'CV', fileName: 'cv', updatedAt: '2026-01-01', main: true, name: 'Иван Петров', role: 'Аналитик данных', city: 'Москва', email: '',
+  id: 'r1',
+  title: 'CV',
+  fileName: 'cv',
+  updatedAt: '2026-01-01',
+  main: true,
+  name: 'Иван Петров',
+  role: 'Аналитик данных',
+  city: 'Москва',
+  email: '',
   summary: 'Люблю цифры',
-  experience: [{ company: 'Альфа', role: 'Стажёр', from: '2025-06-01', bullets: ['Писал SQL-запросы', 'Собирал отчёты в Power BI'] }],
+  experience: [
+    {
+      company: 'Альфа',
+      role: 'Стажёр',
+      from: '2025-06-01',
+      bullets: ['Писал SQL-запросы', 'Собирал отчёты в Power BI'],
+    },
+  ],
   projects: [{ title: 'Дашборд', role: 'Автор', text: 'Учебный', bullets: ['Python'] }],
-  skills: ['SQL', 'Python', 'Excel'], education: 'ВШЭ, 2026', extra: [{ label: 'Языки', text: 'Английский B2' }], doubts: [],
+  skills: ['SQL', 'Python', 'Excel'],
+  education: 'ВШЭ, 2026',
+  extra: [{ label: 'Языки', text: 'Английский B2' }],
+  doubts: [],
 };
 
 const VACANCY = `Junior аналитик данных
@@ -31,11 +57,17 @@ beforeEach(() => askMock.mockReset());
 
 describe('resumeText', () => {
   it('flattens a resume for the prompt', () => {
-    expect(resumeText(R)).toBe([
-      'Должность: Аналитик данных', 'О себе: Люблю цифры', 'Навыки: SQL, Python, Excel',
-      'Опыт: Стажёр, Альфа (2025-06-01 – сейчас). Писал SQL-запросы; Собирал отчёты в Power BI',
-      'Проект: Дашборд, Автор. Учебный; Python', 'Образование: ВШЭ, 2026', 'Языки: Английский B2',
-    ].join('\n'));
+    expect(resumeText(R)).toBe(
+      [
+        'Должность: Аналитик данных',
+        'О себе: Люблю цифры',
+        'Навыки: SQL, Python, Excel',
+        'Опыт: Стажёр, Альфа (2025-06-01 – сейчас). Писал SQL-запросы; Собирал отчёты в Power BI',
+        'Проект: Дашборд, Автор. Учебный; Python',
+        'Образование: ВШЭ, 2026',
+        'Языки: Английский B2',
+      ].join('\n'),
+    );
   });
 
   it('says there is no resume', () => {
@@ -61,7 +93,11 @@ describe('scoreOf and coverage', () => {
     expect(coverage(reqs)).toEqual({
       requirements: ['SQL', 'Python', 'A/B', 'Tableau'],
       matched: ['SQL'],
-      gaps: [{ text: 'Python', partly: true }, { text: 'A/B', critical: true }, { text: 'Tableau' }],
+      gaps: [
+        { text: 'Python', partly: true },
+        { text: 'A/B', critical: true },
+        { text: 'Tableau' },
+      ],
       score: 43,
       evidence: { SQL: 'Писал SQL-запросы', Python: 'Учебный проект' },
     });
@@ -72,8 +108,13 @@ describe('quickAnalyze', () => {
   it('reads must and nice sections and inline skill lists', () => {
     const reqs = quickAnalyze(VACANCY);
     expect(reqs.map((r) => [r.text, r.must])).toEqual([
-      ['SQL на уровне join и group by', true], ['Python (pandas)', true], ['Опыт A/B тестов', true], ['Tableau', false],
-      ['Excel', false], ['Power BI', false], ['Git', false],
+      ['SQL на уровне join и group by', true],
+      ['Python (pandas)', true],
+      ['Опыт A/B тестов', true],
+      ['Tableau', false],
+      ['Excel', false],
+      ['Power BI', false],
+      ['Git', false],
     ]);
     expect(reqs.every((r) => r.have === 'no')).toBe(true);
   });
@@ -81,7 +122,13 @@ describe('quickAnalyze', () => {
   it('matches requirements against the resume', () => {
     const have = Object.fromEntries(quickAnalyze(VACANCY, R).map((r) => [r.text, r.have]));
     expect(have).toEqual({
-      'SQL на уровне join и group by': 'yes', 'Python (pandas)': 'yes', 'Опыт A/B тестов': 'no', Tableau: 'no', Excel: 'yes', 'Power BI': 'yes', Git: 'no',
+      'SQL на уровне join и group by': 'yes',
+      'Python (pandas)': 'yes',
+      'Опыт A/B тестов': 'no',
+      Tableau: 'no',
+      Excel: 'yes',
+      'Power BI': 'yes',
+      Git: 'no',
     });
   });
 
@@ -103,7 +150,13 @@ describe('quickAnalyze', () => {
 describe('analyzeText', () => {
   it('sends the vacancy and resume and cleans the reply', async () => {
     reply({
-      title: ' Junior аналитик ', company: 'Альфа Лаб', city: '', format: 'remote', salaryFrom: 90000.4, salaryTo: 0, duties: [' Отчёты ', ''],
+      title: ' Junior аналитик ',
+      company: 'Альфа Лаб',
+      city: '',
+      format: 'remote',
+      salaryFrom: 90000.4,
+      salaryTo: 0,
+      duties: [' Отчёты ', ''],
       requirements: [
         { text: 'SQL', must: true, have: 'yes', evidence: ' Писал SQL ' },
         { text: 'sql', must: true, have: 'yes', evidence: '' },
@@ -114,12 +167,25 @@ describe('analyzeText', () => {
     });
     const p = await analyzeText(`  ${VACANCY}  `, R, 'Альфа Лаб');
     expect(p).toEqual({
-      title: 'Junior аналитик', company: 'Альфа Лаб', city: '', format: 'remote', salaryFrom: 90000, salaryTo: null, duties: ['Отчёты'],
-      requirements: [{ text: 'SQL', must: true, have: 'yes', evidence: 'Писал SQL' }, { text: 'Tableau', must: false, have: 'no', evidence: undefined }],
+      title: 'Junior аналитик',
+      company: 'Альфа Лаб',
+      city: '',
+      format: 'remote',
+      salaryFrom: 90000,
+      salaryTo: null,
+      duties: ['Отчёты'],
+      requirements: [
+        { text: 'SQL', must: true, have: 'yes', evidence: 'Писал SQL' },
+        { text: 'Tableau', must: false, have: 'no', evidence: undefined },
+      ],
     });
     const a = askMock.mock.calls[0][0];
     expect(a.prompt).toBe(`ВАКАНСИЯ:\n${VACANCY}\n\nРЕЗЮМЕ КАНДИДАТА:\n${resumeText(R)}`);
-    expect(a).toMatchObject({ task: 'analyze', name: 'Иван Петров', log: { kind: 'analyze', vars: { company: 'Альфа Лаб' } } });
+    expect(a).toMatchObject({
+      task: 'analyze',
+      name: 'Иван Петров',
+      log: { kind: 'analyze', vars: { company: 'Альфа Лаб' } },
+    });
   });
 
   it('marks everything missing without a resume', async () => {
@@ -132,12 +198,23 @@ describe('analyzeText', () => {
 
   it('survives an empty reply', async () => {
     reply({});
-    expect(await analyzeText('text', R)).toEqual({ title: '', company: '', city: '', format: 'unknown', salaryFrom: null, salaryTo: null, duties: [], requirements: [] });
+    expect(await analyzeText('text', R)).toEqual({
+      title: '',
+      company: '',
+      city: '',
+      format: 'unknown',
+      salaryFrom: null,
+      salaryTo: null,
+      duties: [],
+      requirements: [],
+    });
   });
 
   it('cuts long vacancies', async () => {
     reply({});
     await analyzeText('а'.repeat(20_000), R);
-    expect(askMock.mock.calls[0][0].prompt.indexOf('\n\nРЕЗЮМЕ')).toBe('ВАКАНСИЯ:\n'.length + 12_000);
+    expect(askMock.mock.calls[0][0].prompt.indexOf('\n\nРЕЗЮМЕ')).toBe(
+      'ВАКАНСИЯ:\n'.length + 12_000,
+    );
   });
 });

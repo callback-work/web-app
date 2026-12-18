@@ -16,17 +16,29 @@ async function boot(path: string) {
 
 const settle = () => new Promise((r) => setTimeout(r, 50));
 const lastBlob = () => blobs[blobs.length - 1];
-const asFile = async (b: Blob, name = 'callback-backup.json') => new File([await b.text()], name, { type: 'application/json' });
+const asFile = async (b: Blob, name = 'callback-backup.json') =>
+  new File([await b.text()], name, { type: 'application/json' });
 
-async function upload(dialog: HTMLElement, file: File, user: Awaited<ReturnType<typeof renderApp>>['user']) {
+async function upload(
+  dialog: HTMLElement,
+  file: File,
+  user: Awaited<ReturnType<typeof renderApp>>['user'],
+) {
   const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
   expect(input).not.toBeNull();
   await user.upload(input!, file);
 }
 
 async function idbCount(name: string, store: string) {
-  const conn = await new Promise<IDBDatabase>((ok, fail) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
-  const n = await new Promise<number>((ok) => { const r = conn.transaction(store).objectStore(store).count(); r.onsuccess = () => ok(r.result); });
+  const conn = await new Promise<IDBDatabase>((ok, fail) => {
+    const r = indexedDB.open(name);
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+  const n = await new Promise<number>((ok) => {
+    const r = conn.transaction(store).objectStore(store).count();
+    r.onsuccess = () => ok(r.result);
+  });
   conn.close();
   return n;
 }
@@ -36,9 +48,24 @@ describe('privacy settings', () => {
     globalThis.indexedDB = new IDBFactory();
     blobs.length = 0;
     downloads.length = 0;
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: (b: Blob) => { blobs.push(b); return `blob:${blobs.length}`; } });
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: () => {} });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) { downloads.push(this.download); });
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: (b: Blob) => {
+        blobs.push(b);
+        return `blob:${blobs.length}`;
+      },
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: () => {},
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
   });
 
   afterEach(() => {
@@ -50,9 +77,16 @@ describe('privacy settings', () => {
     let app = await boot('/settings/privacy');
     await app.user.click(await screen.findByRole('button', { name: 'Сохранить копию' }));
     let dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
-    expect(within(dialog).getByRole('tab', { name: 'Сохранить' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByRole('tab', { name: 'Сохранить' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await app.user.click(within(dialog).getByRole('button', { name: 'Сохранить копию' }));
-    expect(await screen.findByText('Копия сохранена: callback-' + new Date().toISOString().slice(0, 10) + '.json')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Копия сохранена: callback-' + new Date().toISOString().slice(0, 10) + '.json',
+      ),
+    ).toBeInTheDocument();
     expect(downloads).toEqual([`callback-${new Date().toISOString().slice(0, 10)}.json`]);
     const backup = JSON.parse(await lastBlob().text());
     expect(backup).toMatchObject({ app: 'callback', version: 1 });
@@ -70,7 +104,10 @@ describe('privacy settings', () => {
     globalThis.indexedDB = new IDBFactory();
     app = await boot('/settings/privacy?backup=restore');
     dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
-    expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await upload(dialog, file, app.user);
     expect(await screen.findByText(/Данные восстановлены/)).toBeInTheDocument();
     expect(downloads[downloads.length - 1]).toMatch(/^before-restore-callback-/);
@@ -111,7 +148,9 @@ describe('privacy settings', () => {
     await app.user.clear(pw);
     await app.user.type(pw, 'секрет');
     await app.user.click(within(dialog).getByRole('button', { name: 'Открыть копию' }));
-    expect(await screen.findByText(/Данные восстановлены/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Данные восстановлены/, {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
     const { db } = await import('@/shared/api/db');
     expect(db.applications.length).toBeGreaterThan(5);
   });
@@ -119,8 +158,14 @@ describe('privacy settings', () => {
   it('rejects a file that is not a Callback backup', async () => {
     const app = await boot('/settings/privacy?backup=restore');
     const dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
-    await upload(dialog, new File(['{"hello":1}'], 'other.json', { type: 'application/json' }), app.user);
-    expect(await within(dialog).findByText('Файл повреждён или это не копия Callback.')).toBeInTheDocument();
+    await upload(
+      dialog,
+      new File(['{"hello":1}'], 'other.json', { type: 'application/json' }),
+      app.user,
+    );
+    expect(
+      await within(dialog).findByText('Файл повреждён или это не копия Callback.'),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText('Выбрать другую копию')).toBeInTheDocument();
     const { db } = await import('@/shared/api/db');
     expect(db.applications).toEqual([]);
@@ -149,13 +194,26 @@ describe('privacy settings', () => {
 
   it('shows storage usage and asks for persistent storage', async () => {
     const persist = vi.fn().mockResolvedValue(true);
-    Object.defineProperty(navigator, 'storage', { configurable: true, value: { estimate: () => Promise.resolve({ usage: 2_500_000 }), persisted: () => Promise.resolve(false), persist } });
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        estimate: () => Promise.resolve({ usage: 2_500_000 }),
+        persisted: () => Promise.resolve(false),
+        persist,
+      },
+    });
     const { user } = await boot('/settings/privacy');
     expect(await screen.findByText(/Callback занимает 2,5 MB/)).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Попросить постоянное хранилище' }));
     expect(persist).toHaveBeenCalled();
-    expect(await screen.findByText('Браузер обещал не стирать данные Callback')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Попросить постоянное хранилище' })).not.toBeInTheDocument());
+    expect(
+      await screen.findByText('Браузер обещал не стирать данные Callback'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Попросить постоянное хранилище' }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it('wipes all data after confirmation', async () => {
@@ -163,7 +221,16 @@ describe('privacy settings', () => {
     const app = await boot('/settings/privacy');
     await app.user.click(await screen.findByRole('button', { name: 'Отправлять' }));
     const { db, persist } = await import('@/shared/api/db');
-    db.applications.push({ id: 'a1', company: 'Компания', title: 'Аналитик', status: 'sent', city: '', source: 'manual', archived: false, history: [] } as never);
+    db.applications.push({
+      id: 'a1',
+      company: 'Компания',
+      title: 'Аналитик',
+      status: 'sent',
+      city: '',
+      source: 'manual',
+      archived: false,
+      history: [],
+    } as never);
     persist();
     await settle();
     expect(await idbCount('callback', 'applications')).toBe(1);
@@ -220,11 +287,15 @@ describe('outgoing log', () => {
   it('lists what left the browser and opens an entry', async () => {
     window.localStorage.setItem('callback:space', 'sample');
     const { user } = await boot('/settings/privacy/log');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Журнал отправок' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Журнал отправок' }),
+    ).toBeInTheDocument();
     await user.click(await screen.findByText('Адаптация резюме под Альфа Лаб'));
     const dialog = await screen.findByRole('dialog', { name: 'Адаптация резюме под Альфа Лаб' });
     expect(within(dialog).getByText('Что ушло')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Перед отправкой убрали: имя, почту и телефон/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Перед отправкой убрали: имя, почту и телефон/),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Здесь осталось личное' }));
     expect(await screen.findByText(/Спасибо/)).toBeInTheDocument();
   });
@@ -242,10 +313,15 @@ describe('no data page', () => {
 
   it('offers restore, a fresh start and support', async () => {
     const { user, router } = await boot('/no-data');
-    expect(await screen.findByRole('heading', { name: 'В этом браузере данных Callback нет' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'В этом браузере данных Callback нет' }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Восстановить из копии' }));
     const dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
-    expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
     await user.click(screen.getByRole('link', { name: 'Начать заново' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/start'));

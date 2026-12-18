@@ -22,32 +22,104 @@ export function PayPage() {
     if (digits.length < 16) return;
     setState('checking');
     setTimeout(() => {
-      if (digits.startsWith('4000')) { setState('declined'); return; }
+      if (digits.startsWith('4000')) {
+        setState('declined');
+        return;
+      }
       setDemo({ plan: 'pro' });
       void navigate({ to: '/settings/plan', search: { paid: true } as never });
     }, 1500);
   };
-  const fmt = (v: string) => v.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+  const fmt = (v: string) =>
+    v
+      .replace(/\D/g, '')
+      .slice(0, 16)
+      .replace(/(\d{4})(?=\d)/g, '$1 ');
   return (
     <BareFrame width={480} home="/settings/plan">
-      <h1 className="sr-only" data-page-title>{t('pay.item')}</h1>
-      <p data-text-style="body-sm" className="muted">{t('pay.service')}</p>
+      <h1 className="sr-only" data-page-title>
+        {t('pay.item')}
+      </h1>
+      <p data-text-style="body-sm" className="muted">
+        {t('pay.service')}
+      </p>
       <StatusLine tone="info">{t('pay.demo')}</StatusLine>
       <Card gap={8}>
-        <div className="row"><span data-text-style="body" style={{ flex: 1 }}>{t('pay.item')}</span><span data-text-style="label-lg">{f.rub(price)}</span></div>
-        {plan === 'month' && <div data-text-style="body-sm" className="muted">{t('pay.trial', { date: f.day(addDays(7)) })}</div>}
-      </Card>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); pay(); }}>
-        <Field label={t('pay.card')} inputMode="numeric" autoComplete="off" placeholder="0000 0000 0000 0000" value={card} onChange={(e) => setCard(fmt(e.target.value))} hint={t('pay.declinedHint')} />
-        <div className="split split-even">
-          <MonthInput label={t('pay.exp')} placeholder={t('pay.expPh')} value={exp} onChange={setExp} min={new Date().toISOString().slice(0, 10)} />
-          <Field label={t('pay.cvc')} inputMode="numeric" autoComplete="off" placeholder={t('pay.cvcPh')} value={cvc} onChange={(e) => setCvc(e.target.value.replace(/\D/g, '').slice(0, 3))} type="password" />
+        <div className="row">
+          <span data-text-style="body" style={{ flex: 1 }}>
+            {t('pay.item')}
+          </span>
+          <span data-text-style="label-lg">{f.rub(price)}</span>
         </div>
-        {state === 'checking' && <StatusLine tone="info" icon="refresh">{t('pay.checking')}</StatusLine>}
-        {state === 'declined' && <StatusLine tone="error" action={{ label: t('pay.again'), onClick: () => setState('idle') }}>{t('pay.declined')}</StatusLine>}
-        <Button size="md" icon="lock" type="submit" fullWidth disabled={digits.length < 16} loading={state === 'checking'}>{t('pay.pay', { price: f.rub(price) })}</Button>
+        {plan === 'month' && (
+          <div data-text-style="body-sm" className="muted">
+            {t('pay.trial', { date: f.day(addDays(7)) })}
+          </div>
+        )}
+      </Card>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          pay();
+        }}
+      >
+        <Field
+          label={t('pay.card')}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="0000 0000 0000 0000"
+          value={card}
+          onChange={(e) => setCard(fmt(e.target.value))}
+          hint={t('pay.declinedHint')}
+        />
+        <div className="split split-even">
+          <MonthInput
+            label={t('pay.exp')}
+            placeholder={t('pay.expPh')}
+            value={exp}
+            onChange={setExp}
+            min={new Date().toISOString().slice(0, 10)}
+          />
+          <Field
+            label={t('pay.cvc')}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder={t('pay.cvcPh')}
+            value={cvc}
+            onChange={(e) => setCvc(e.target.value.replace(/\D/g, '').slice(0, 3))}
+            type="password"
+          />
+        </div>
+        {state === 'checking' && (
+          <StatusLine tone="info" icon="refresh">
+            {t('pay.checking')}
+          </StatusLine>
+        )}
+        {state === 'declined' && (
+          <StatusLine
+            tone="error"
+            action={{ label: t('pay.again'), onClick: () => setState('idle') }}
+          >
+            {t('pay.declined')}
+          </StatusLine>
+        )}
+        <Button
+          size="md"
+          icon="lock"
+          type="submit"
+          fullWidth
+          disabled={digits.length < 16}
+          loading={state === 'checking'}
+        >
+          {t('pay.pay', { price: f.rub(price) })}
+        </Button>
       </form>
-      <div className="row"><Button kind="transparent" icon="back" to="/plans">{t('pay.back')}</Button></div>
+      <div className="row">
+        <Button kind="transparent" icon="back" to="/plans">
+          {t('pay.back')}
+        </Button>
+      </div>
     </BareFrame>
   );
 }

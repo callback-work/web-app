@@ -3,7 +3,9 @@ import { useResumes } from '@/features/resumes/model/useResumes';
 import { CITIES, ROLES } from '@/shared/model/dictionaries';
 import { useVacancies } from './useVacancies';
 
-const uniq = (xs: (string | undefined)[]) => [...new Set(xs.map((x) => x?.trim()).filter((x): x is string => !!x))];
+const uniq = (xs: (string | undefined)[]) => [
+  ...new Set(xs.map((x) => x?.trim()).filter((x): x is string => !!x)),
+];
 
 export function useSuggest() {
   const vacancies = useVacancies().data ?? [];
@@ -12,12 +14,17 @@ export function useSuggest() {
   return {
     companies: uniq([...apps.map((a) => a.company), ...vacancies.map((v) => v.company)]),
     titles: uniq([...vacancies.map((v) => v.title), ...apps.map((a) => a.title), ...ROLES]),
-    titlesAt: (company: string) => uniq([
-      ...vacancies.filter((v) => v.company === company.trim()).map((v) => v.title),
-      ...vacancies.map((v) => v.title), ...ROLES,
-    ]),
+    titlesAt: (company: string) =>
+      uniq([
+        ...vacancies.filter((v) => v.company === company.trim()).map((v) => v.title),
+        ...vacancies.map((v) => v.title),
+        ...ROLES,
+      ]),
     roles: uniq([...ROLES, ...vacancies.map((v) => v.title)]),
-    skills: uniq([...vacancies.flatMap((v) => [...v.matched, ...v.gaps.map((g) => g.text)]), ...resumes.flatMap((r) => r.skills)]),
+    skills: uniq([
+      ...vacancies.flatMap((v) => [...v.matched, ...v.gaps.map((g) => g.text)]),
+      ...resumes.flatMap((r) => r.skills),
+    ]),
     cities: uniq([...CITIES, ...vacancies.map((v) => v.city)]),
   };
 }

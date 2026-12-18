@@ -6,60 +6,148 @@ import type { Debrief } from '@/features/events/model/debrief';
 import { called, interviewed, seen, type DiagKind } from './diagnosis';
 
 export type ExpKind = 'adaptAll' | 'topFit' | 'prepEach' | 'closeGap';
-export const EXPERIMENT_FOR: Record<DiagKind, ExpKind> = { unseen: 'adaptAll', noInvite: 'topFit', afterInterview: 'prepEach', gap: 'closeGap' };
+export const EXPERIMENT_FOR: Record<DiagKind, ExpKind> = {
+  unseen: 'adaptAll',
+  noInvite: 'topFit',
+  afterInterview: 'prepEach',
+  gap: 'closeGap',
+};
 export const EXP_DAYS = 7;
 const DAY = 86_400_000;
 
-export interface Experiment { kind: ExpKind; diag: DiagKind; skill?: string; startedAt: string; days: number }
-export interface Rate { n: number; of: number }
+export interface Experiment {
+  kind: ExpKind;
+  diag: DiagKind;
+  skill?: string;
+  startedAt: string;
+  days: number;
+}
+export interface Rate {
+  n: number;
+  of: number;
+}
 export type Verdict = 'better' | 'same' | 'worse' | 'few' | 'done' | 'notYet';
-export interface PastExperiment extends Experiment { verdict: Verdict; endedAt: string }
+export interface PastExperiment extends Experiment {
+  verdict: Verdict;
+  endedAt: string;
+}
 
-const store = createStore<{ current?: Experiment; past: PastExperiment[] }>({ past: [] }, 'experiment');
+const store = createStore<{ current?: Experiment; past: PastExperiment[] }>(
+  { past: [] },
+  'experiment',
+);
 export const useExperiment = () => useStore(store, (s) => s.current);
 export const usePastExperiments = () => useStore(store, (s) => s.past);
 export const startExperiment = (diag: DiagKind, skill?: string) =>
-  store.set((s) => ({ ...s, current: { kind: EXPERIMENT_FOR[diag], diag, skill, startedAt: new Date().toISOString(), days: EXP_DAYS } }));
-export const extendExperiment = () => store.set((s) => (s.current ? { ...s, current: { ...s.current, days: s.current.days + EXP_DAYS } } : s));
+  store.set((s) => ({
+    ...s,
+    current: {
+      kind: EXPERIMENT_FOR[diag],
+      diag,
+      skill,
+      startedAt: new Date().toISOString(),
+      days: EXP_DAYS,
+    },
+  }));
+export const extendExperiment = () =>
+  store.set((s) =>
+    s.current ? { ...s, current: { ...s.current, days: s.current.days + EXP_DAYS } } : s,
+  );
 export const endExperiment = (verdict: Verdict) =>
-  store.set((s) => (s.current ? { current: undefined, past: [{ ...s.current, verdict, endedAt: new Date().toISOString() }, ...s.past].slice(0, 10) } : s));
+  store.set((s) =>
+    s.current
+      ? {
+          current: undefined,
+          past: [{ ...s.current, verdict, endedAt: new Date().toISOString() }, ...s.past].slice(
+            0,
+            10,
+          ),
+        }
+      : s,
+  );
 
 export const endsAt = (e: Experiment) => new Date(e.startedAt).getTime() + e.days * DAY;
 export const isOver = (e: Experiment, now = Date.now()) => now >= endsAt(e);
-export const dayOf = (e: Experiment, now = Date.now()) => Math.min(e.days, Math.floor((now - new Date(e.startedAt).getTime()) / DAY) + 1);
+export const dayOf = (e: Experiment, now = Date.now()) =>
+  Math.min(e.days, Math.floor((now - new Date(e.startedAt).getTime()) / DAY) + 1);
 
 const sentIn = (apps: Application[], from: number, to: number) =>
-  apps.filter((a) => wasSent(a) && new Date(firstSent(a)!).getTime() >= from && new Date(firstSent(a)!).getTime() < to);
+  apps.filter(
+    (a) =>
+      wasSent(a) &&
+      new Date(firstSent(a)!).getTime() >= from &&
+      new Date(firstSent(a)!).getTime() < to,
+  );
 
 export function rate(diag: DiagKind, apps: Application[]): Rate {
   switch (diag) {
-    case 'unseen': return { n: apps.filter(seen).length, of: apps.length };
-    case 'noInvite': { const s = apps.filter(seen); return { n: s.filter(called).length, of: s.length }; }
-    case 'afterInterview': { const i = apps.filter(interviewed); return { n: i.filter((a) => a.status !== 'rejected').length, of: i.length }; }
-    case 'gap': return { n: 0, of: 0 };
+    case 'unseen':
+      return { n: apps.filter(seen).length, of: apps.length };
+    case 'noInvite': {
+      const s = apps.filter(seen);
+      return { n: s.filter(called).length, of: s.length };
+    }
+    case 'afterInterview': {
+      const i = apps.filter(interviewed);
+      return { n: i.filter((a) => a.status !== 'rejected').length, of: i.length };
+    }
+    case 'gap':
+      return { n: 0, of: 0 };
   }
 }
 
-export function adherence(e: Experiment, apps: Application[], ctx: { sessions: Record<string, Session>; vacancies: Vacancy[]; debriefs: Debrief[] }): Rate {
+export function adherence(
+  e: Experiment,
+  apps: Application[],
+  ctx: { sessions: Record<string, Session>; vacancies: Vacancy[]; debriefs: Debrief[] },
+): Rate {
   const from = new Date(e.startedAt).getTime();
   const during = sentIn(apps, from, endsAt(e));
   switch (e.kind) {
-    case 'adaptAll': return { n: during.filter((a) => a.vacancyId && ctx.sessions[a.vacancyId]?.exportedAt).length, of: during.length };
-    case 'topFit': return { n: during.filter((a) => (ctx.vacancies.find((v) => v.id === a.vacancyId)?.score ?? 0) >= 70).length, of: during.length };
+    case 'adaptAll':
+      return {
+        n: during.filter((a) => a.vacancyId && ctx.sessions[a.vacancyId]?.exportedAt).length,
+        of: during.length,
+      };
+    case 'topFit':
+      return {
+        n: during.filter((a) => (ctx.vacancies.find((v) => v.id === a.vacancyId)?.score ?? 0) >= 70)
+          .length,
+        of: during.length,
+      };
     case 'prepEach': {
-      const inter = apps.filter((a) => a.interview?.at && new Date(a.interview.at).getTime() >= from && new Date(a.interview.at).getTime() < Date.now());
-      return { n: inter.filter((a) => ctx.debriefs.some((d) => d.appId === a.id)).length, of: inter.length };
+      const inter = apps.filter(
+        (a) =>
+          a.interview?.at &&
+          new Date(a.interview.at).getTime() >= from &&
+          new Date(a.interview.at).getTime() < Date.now(),
+      );
+      return {
+        n: inter.filter((a) => ctx.debriefs.some((d) => d.appId === a.id)).length,
+        of: inter.length,
+      };
     }
-    case 'closeGap': return { n: 0, of: 0 };
+    case 'closeGap':
+      return { n: 0, of: 0 };
   }
 }
 
-export interface Outcome { before: Rate; during: Rate; verdict: Verdict }
-export function outcome(e: Experiment, apps: Application[], gapClosed: boolean, now = Date.now()): Outcome {
+export interface Outcome {
+  before: Rate;
+  during: Rate;
+  verdict: Verdict;
+}
+export function outcome(
+  e: Experiment,
+  apps: Application[],
+  gapClosed: boolean,
+  now = Date.now(),
+): Outcome {
   const from = new Date(e.startedAt).getTime();
   const before = rate(e.diag, sentIn(apps, from - 28 * DAY, from));
   const during = rate(e.diag, sentIn(apps, from, endsAt(e)));
-  if (e.kind === 'closeGap') return { before, during, verdict: gapClosed ? 'done' : now >= endsAt(e) ? 'same' : 'notYet' };
+  if (e.kind === 'closeGap')
+    return { before, during, verdict: gapClosed ? 'done' : now >= endsAt(e) ? 'same' : 'notYet' };
   if (now < endsAt(e)) return { before, during, verdict: 'notYet' };
   if (during.of < 4) return { before, during, verdict: 'few' };
   const a = before.of ? before.n / before.of : 0;

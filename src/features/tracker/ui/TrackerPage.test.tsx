@@ -12,8 +12,20 @@ async function openTracker(path = '/tracker', seed: Parameters<typeof trackerApi
 }
 
 const seed = [
-  { company: 'Альфа', title: 'Аналитик', source: 'hh' as const, status: 'sent' as const, sentAt: daysAgo(1) },
-  { company: 'Бета', title: 'Разработчик', source: 'site' as const, status: 'viewed' as const, sentAt: daysAgo(2) },
+  {
+    company: 'Альфа',
+    title: 'Аналитик',
+    source: 'hh' as const,
+    status: 'sent' as const,
+    sentAt: daysAgo(1),
+  },
+  {
+    company: 'Бета',
+    title: 'Разработчик',
+    source: 'site' as const,
+    status: 'viewed' as const,
+    sentAt: daysAgo(2),
+  },
 ];
 
 beforeEach(async () => {
@@ -37,10 +49,19 @@ describe('TrackerPage', () => {
     await user.type(within(dialog).getByLabelText('Вакансия'), 'Junior UX');
     await user.click(within(dialog).getByRole('button', { name: 'Добавить' }));
     expect(await screen.findByText('Отклик добавлен')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Добавить отклик' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Добавить отклик' })).not.toBeInTheDocument(),
+    );
     const waiting = await screen.findByRole('heading', { name: 'Ждут ответа' });
-    expect(within(waiting.closest('section')!).getByRole('link', { name: 'Студия Пиксель' })).toHaveAttribute('href', expect.stringContaining('/tracker/'));
-    expect(db.applications[0]).toMatchObject({ company: 'Студия Пиксель', title: 'Junior UX', status: 'sent', archived: false });
+    expect(
+      within(waiting.closest('section')!).getByRole('link', { name: 'Студия Пиксель' }),
+    ).toHaveAttribute('href', expect.stringContaining('/tracker/'));
+    expect(db.applications[0]).toMatchObject({
+      company: 'Студия Пиксель',
+      title: 'Junior UX',
+      status: 'sent',
+      archived: false,
+    });
   });
 
   it('requires company and position', async () => {
@@ -54,16 +75,25 @@ describe('TrackerPage', () => {
   it('fills the form from an hh link', async () => {
     const { user } = await openTracker('/tracker?add=true');
     const dialog = await screen.findByRole('dialog', { name: 'Добавить отклик' });
-    await user.type(within(dialog).getByLabelText('Ссылка на вакансию'), 'https://hh.ru/vacancy/123');
+    await user.type(
+      within(dialog).getByLabelText('Ссылка на вакансию'),
+      'https://hh.ru/vacancy/123',
+    );
     expect(within(dialog).getByLabelText('Компания')).toHaveValue('Облачные системы');
     expect(within(dialog).getByLabelText('Вакансия')).toHaveValue('Junior Data Analyst');
-    expect(within(dialog).getByText('Нашли вакансию по ссылке. Проверьте, всё ли верно.')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Нашли вакансию по ссылке. Проверьте, всё ли верно.'),
+    ).toBeInTheDocument();
   });
 
   it('groups applications and filters them by search', async () => {
     const { user } = await openTracker('/tracker', seed);
     expect(await screen.findByRole('link', { name: 'Альфа' })).toBeInTheDocument();
-    expect(within(card('Ждут ответа')).getAllByRole('link').map((l) => l.textContent)).toEqual(['Альфа', 'Бета']);
+    expect(
+      within(card('Ждут ответа'))
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Альфа', 'Бета']);
     const search = screen.getByRole('searchbox', { name: 'Найти по компании или вакансии' });
     await user.type(search, 'разраб');
     expect(screen.queryByRole('link', { name: 'Альфа' })).not.toBeInTheDocument();
@@ -81,11 +111,15 @@ describe('TrackerPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Ещё: Альфа' }));
     await user.click(menuItem('Ещё: Альфа', 'В архив'));
     const undo = await toastAction('Альфа: в архиве', 'Отменить');
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Альфа' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Альфа' })).not.toBeInTheDocument(),
+    );
     await user.click(screen.getByRole('tab', { name: 'Архив' }));
     expect(await screen.findByRole('link', { name: /Альфа/ })).toBeInTheDocument();
     await user.click(undo);
-    await waitFor(() => expect(db.applications.find((a) => a.company === 'Альфа')!.archived).toBe(false));
+    await waitFor(() =>
+      expect(db.applications.find((a) => a.company === 'Альфа')!.archived).toBe(false),
+    );
   });
 
   it('shows the empty archive', async () => {
@@ -99,11 +133,17 @@ describe('TrackerPage', () => {
     await user.click(menuItem('Ещё: Альфа', 'Сменить статус'));
     const dialog = await screen.findByRole('dialog', { name: 'Сменить статус' });
     expect(within(dialog).getByText('Альфа · Аналитик')).toBeInTheDocument();
-    expect(within(within(dialog).getByRole('radiogroup', { name: 'Новый статус' })).getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual(['Просмотрен', 'Тестовое', 'Пригласили', 'Собеседование', 'Оффер', 'Отказ']);
+    expect(
+      within(within(dialog).getByRole('radiogroup', { name: 'Новый статус' }))
+        .getAllByRole('radio')
+        .map((r) => r.closest('label')!.textContent),
+    ).toEqual(['Просмотрен', 'Тестовое', 'Пригласили', 'Собеседование', 'Оффер', 'Отказ']);
     await user.click(within(dialog).getByRole('radio', { name: 'Пригласили' }));
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
     expect(await screen.findByText('Новый статус')).toBeInTheDocument();
-    await waitFor(() => expect(db.applications.find((a) => a.company === 'Альфа')!.status).toBe('invited'));
+    await waitFor(() =>
+      expect(db.applications.find((a) => a.company === 'Альфа')!.status).toBe('invited'),
+    );
   });
 
   it('removes from the row menu and restores on undo', async () => {
@@ -111,7 +151,9 @@ describe('TrackerPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Ещё: Бета' }));
     await user.click(menuItem('Ещё: Бета', 'Удалить'));
     const undo = await toastAction('Бета: отклик удалён', 'Отменить');
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Бета' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Бета' })).not.toBeInTheDocument(),
+    );
     expect(db.applications.map((a) => a.company)).toEqual(['Альфа']);
     await user.click(undo);
     expect(await screen.findByRole('link', { name: 'Бета' })).toBeInTheDocument();
@@ -121,8 +163,14 @@ describe('TrackerPage', () => {
     localStorage.setItem('callback:space', 'sample');
     await openAt('/tracker');
     await screen.findByRole('link', { name: 'Финтех Плюс' });
-    expect(within(card('Требует внимания')).getAllByRole('link').map((l) => l.textContent)).toEqual(['Финтех Плюс', 'Медиагруппа Восход', 'Облачные системы']);
-    expect(within(card('Собеседования')).getByRole('link', { name: 'Студия Пиксель' })).toBeInTheDocument();
+    expect(
+      within(card('Требует внимания'))
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Финтех Плюс', 'Медиагруппа Восход', 'Облачные системы']);
+    expect(
+      within(card('Собеседования')).getByRole('link', { name: 'Студия Пиксель' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Junior Frontend · Подтвердить, что это отказ')).toBeInTheDocument();
   });
 });

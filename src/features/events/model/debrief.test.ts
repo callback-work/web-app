@@ -22,7 +22,17 @@ describe('lines', () => {
 describe('saveDebrief', () => {
   it('creates a debrief with defaults', () => {
     saveDebrief({ appId: 'a', company: 'Acme' });
-    expect(debriefStore.get().list).toEqual([{ appId: 'a', company: 'Acme', at: '2026-12-18T10:00:00.000Z', how: 'unsure', asked: '', stuck: '', next: '' }]);
+    expect(debriefStore.get().list).toEqual([
+      {
+        appId: 'a',
+        company: 'Acme',
+        at: '2026-12-18T10:00:00.000Z',
+        how: 'unsure',
+        asked: '',
+        stuck: '',
+        next: '',
+      },
+    ]);
   });
 
   it('merges into the existing one and moves it to the top', () => {

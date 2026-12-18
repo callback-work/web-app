@@ -1,38 +1,88 @@
 import { describe, it, expect, vi } from 'vitest';
 import { complete, completeLocal, listModels, ProviderError, type Call } from './providers';
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-const stream = (lines: string[]) => new Response(new ReadableStream({
-  start(c) { const enc = new TextEncoder(); lines.forEach((l) => c.enqueue(enc.encode(l))); c.close(); },
-}), { status: 200 });
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const stream = (lines: string[]) =>
+  new Response(
+    new ReadableStream({
+      start(c) {
+        const enc = new TextEncoder();
+        lines.forEach((l) => c.enqueue(enc.encode(l)));
+        c.close();
+      },
+    }),
+    { status: 200 },
+  );
 const mockFetch = (...answers: (Response | Error | DOMException)[]) => {
   const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
-  answers.forEach((a) => fn.mockImplementationOnce(async () => { if (!(a instanceof Response)) throw a; return a; }));
+  answers.forEach((a) =>
+    fn.mockImplementationOnce(async () => {
+      if (!(a instanceof Response)) throw a;
+      return a;
+    }),
+  );
   vi.stubGlobal('fetch', fn);
   return fn;
 };
-const call = (p: Partial<Call> = {}): Call => ({ model: 'm1', system: 'sys', prompt: 'hi', maxTokens: 100, ...p });
-const body = (fn: ReturnType<typeof mockFetch>, n = 0) => JSON.parse(String(fn.mock.calls[n][1]?.body));
-const headers = (fn: ReturnType<typeof mockFetch>, n = 0) => fn.mock.calls[n][1]?.headers as Record<string, string>;
-const failOf = async (p: Promise<unknown>) => { try { await p; } catch (e) { return e as ProviderError; } throw new Error('no error'); };
+const call = (p: Partial<Call> = {}): Call => ({
+  model: 'm1',
+  system: 'sys',
+  prompt: 'hi',
+  maxTokens: 100,
+  ...p,
+});
+const body = (fn: ReturnType<typeof mockFetch>, n = 0) =>
+  JSON.parse(String(fn.mock.calls[n][1]?.body));
+const headers = (fn: ReturnType<typeof mockFetch>, n = 0) =>
+  fn.mock.calls[n][1]?.headers as Record<string, string>;
+const failOf = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (e) {
+    return e as ProviderError;
+  }
+  throw new Error('no error');
+};
 
 describe('listModels', () => {
   it('asks Anthropic with its headers and maps display names', async () => {
-    const fn = mockFetch(json({ data: [{ id: 'claude-x', display_name: 'Claude X' }, { id: 'claude-y' }] }));
-    expect(await listModels('anthropic', 'sk-ant-test-0000')).toEqual([{ id: 'claude-x', name: 'Claude X' }, { id: 'claude-y', name: 'claude-y' }]);
+    const fn = mockFetch(
+      json({ data: [{ id: 'claude-x', display_name: 'Claude X' }, { id: 'claude-y' }] }),
+    );
+    expect(await listModels('anthropic', 'sk-ant-test-0000')).toEqual([
+      { id: 'claude-x', name: 'Claude X' },
+      { id: 'claude-y', name: 'claude-y' },
+    ]);
     expect(fn.mock.calls[0][0]).toBe('https://api.anthropic.com/v1/models?limit=100');
-    expect(headers(fn)).toMatchObject({ 'x-api-key': 'sk-ant-test-0000', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' });
+    expect(headers(fn)).toMatchObject({
+      'x-api-key': 'sk-ant-test-0000',
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    });
   });
 
   it('keeps only chat Gemini models from Google', async () => {
-    const fn = mockFetch(json({ models: [
-      { name: 'models/gemini-2.5-flash', displayName: 'Gemini Flash', supportedGenerationMethods: ['generateContent'] },
-      { name: 'models/gemini-embedding', supportedGenerationMethods: ['generateContent'] },
-      { name: 'models/gemini-old', supportedGenerationMethods: ['embedContent'] },
-      { name: 'models/other', supportedGenerationMethods: ['generateContent'] },
-    ] }));
-    expect(await listModels('google', 'AIza-test')).toEqual([{ id: 'gemini-2.5-flash', name: 'Gemini Flash' }]);
-    expect(fn.mock.calls[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000');
+    const fn = mockFetch(
+      json({
+        models: [
+          {
+            name: 'models/gemini-2.5-flash',
+            displayName: 'Gemini Flash',
+            supportedGenerationMethods: ['generateContent'],
+          },
+          { name: 'models/gemini-embedding', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-old', supportedGenerationMethods: ['embedContent'] },
+          { name: 'models/other', supportedGenerationMethods: ['generateContent'] },
+        ],
+      }),
+    );
+    expect(await listModels('google', 'AIza-test')).toEqual([
+      { id: 'gemini-2.5-flash', name: 'Gemini Flash' },
+    ]);
+    expect(fn.mock.calls[0][0]).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+    );
     expect(headers(fn)).toMatchObject({ 'x-goog-api-key': 'AIza-test' });
   });
 
@@ -42,14 +92,31 @@ describe('listModels', () => {
   });
 
   it('filters and sorts OpenAI chat models', async () => {
-    const fn = mockFetch(json({ data: [{ id: 'gpt-4o' }, { id: 'gpt-5' }, { id: 'gpt-4o-audio' }, { id: 'whisper-1' }, { id: 'o3' }, { id: 'text-embedding-3' }] }));
-    expect((await listModels('openai', 'sk-test-0000')).map((m) => m.id)).toEqual(['o3', 'gpt-5', 'gpt-4o']);
+    const fn = mockFetch(
+      json({
+        data: [
+          { id: 'gpt-4o' },
+          { id: 'gpt-5' },
+          { id: 'gpt-4o-audio' },
+          { id: 'whisper-1' },
+          { id: 'o3' },
+          { id: 'text-embedding-3' },
+        ],
+      }),
+    );
+    expect((await listModels('openai', 'sk-test-0000')).map((m) => m.id)).toEqual([
+      'o3',
+      'gpt-5',
+      'gpt-4o',
+    ]);
     expect(fn.mock.calls[0][0]).toBe('https://api.openai.com/v1/models');
     expect(headers(fn)).toMatchObject({ Authorization: 'Bearer sk-test-0000' });
   });
 
   it('keeps only grok models from xAI', async () => {
-    const fn = mockFetch(json({ data: [{ id: 'grok-4' }, { id: 'grok-2-image' }, { id: 'other' }] }));
+    const fn = mockFetch(
+      json({ data: [{ id: 'grok-4' }, { id: 'grok-2-image' }, { id: 'other' }] }),
+    );
     expect(await listModels('xai', 'xai-test')).toEqual([{ id: 'grok-4', name: 'grok-4' }]);
     expect(fn.mock.calls[0][0]).toBe('https://api.x.ai/v1/models');
   });
@@ -57,8 +124,15 @@ describe('listModels', () => {
 
 describe('http errors', () => {
   const cases: [number, string, string][] = [
-    [401, 'unauthorized', 'invalid'], [403, 'forbidden', 'invalid'], [402, 'pay', 'limit'], [429, 'slow down', 'limit'],
-    [400, 'Your credit balance is too low', 'limit'], [400, 'API key not valid. Please pass a valid API key.', 'invalid'], [500, 'oops', 'server'], [503, 'busy', 'server'], [404, 'no such model', 'bad'],
+    [401, 'unauthorized', 'invalid'],
+    [403, 'forbidden', 'invalid'],
+    [402, 'pay', 'limit'],
+    [429, 'slow down', 'limit'],
+    [400, 'Your credit balance is too low', 'limit'],
+    [400, 'API key not valid. Please pass a valid API key.', 'invalid'],
+    [500, 'oops', 'server'],
+    [503, 'busy', 'server'],
+    [404, 'no such model', 'bad'],
   ];
   it.each(cases)('maps status %i (%s) to %s', async (status, text, code) => {
     mockFetch(new Response(text, { status }));
@@ -74,7 +148,10 @@ describe('http errors', () => {
   });
 
   it('maps a timeout and an abort to timeout', async () => {
-    mockFetch(new DOMException('took too long', 'TimeoutError'), new DOMException('stopped', 'AbortError'));
+    mockFetch(
+      new DOMException('took too long', 'TimeoutError'),
+      new DOMException('stopped', 'AbortError'),
+    );
     expect((await failOf(listModels('openai', 'k'))).code).toBe('timeout');
     expect((await failOf(listModels('openai', 'k'))).code).toBe('timeout');
   });
@@ -86,36 +163,70 @@ describe('complete', () => {
     const schema = { type: 'object' };
     expect(await complete('anthropic', 'sk-ant', call({ schema }))).toEqual({ ok: true });
     expect(fn.mock.calls[0][0]).toBe('https://api.anthropic.com/v1/messages');
-    expect(body(fn)).toMatchObject({ model: 'm1', max_tokens: 100, system: 'sys', messages: [{ role: 'user', content: 'hi' }], tool_choice: { type: 'tool', name: 'answer' }, tools: [{ input_schema: schema }] });
+    expect(body(fn)).toMatchObject({
+      model: 'm1',
+      max_tokens: 100,
+      system: 'sys',
+      messages: [{ role: 'user', content: 'hi' }],
+      tool_choice: { type: 'tool', name: 'answer' },
+      tools: [{ input_schema: schema }],
+    });
   });
 
   it('joins Anthropic text blocks without a schema', async () => {
-    const fn = mockFetch(json({ content: [{ type: 'text', text: 'Hel' }, { type: 'text', text: 'lo' }] }));
+    const fn = mockFetch(
+      json({
+        content: [
+          { type: 'text', text: 'Hel' },
+          { type: 'text', text: 'lo' },
+        ],
+      }),
+    );
     expect(await complete('anthropic', 'k', call())).toBe('Hello');
     expect(body(fn).tools).toBeUndefined();
   });
 
   it('streams Anthropic deltas and reports progress', async () => {
-    mockFetch(stream(['event: x\n', 'data: {"type":"content_block_delta","delta":{"text":"Hi"}}\n', 'data: {"type":"content_block_delta","delta":{"partial_json":" there"}}\n', 'data: [DONE]\n']));
+    mockFetch(
+      stream([
+        'event: x\n',
+        'data: {"type":"content_block_delta","delta":{"text":"Hi"}}\n',
+        'data: {"type":"content_block_delta","delta":{"partial_json":" there"}}\n',
+        'data: [DONE]\n',
+      ]),
+    );
     const seen: string[] = [];
-    expect(await complete('anthropic', 'k', call({ onText: (s) => seen.push(s) }))).toBe('Hi there');
+    expect(await complete('anthropic', 'k', call({ onText: (s) => seen.push(s) }))).toBe(
+      'Hi there',
+    );
     expect(seen).toEqual(['Hi', 'Hi there']);
   });
 
   it('fails the stream on an error event', async () => {
     mockFetch(stream(['data: {"type":"error","error":{"type":"overloaded_error"}}\n']));
-    expect((await failOf(complete('anthropic', 'k', call({ onText: () => {} })))).code).toBe('server');
+    expect((await failOf(complete('anthropic', 'k', call({ onText: () => {} })))).code).toBe(
+      'server',
+    );
     mockFetch(stream(['data: {"error":{"message":"bad request"}}\n']));
     expect((await failOf(complete('anthropic', 'k', call({ onText: () => {} })))).code).toBe('bad');
   });
 
   it('calls Google generateContent with the schema in the system text', async () => {
-    const fn = mockFetch(json({ candidates: [{ content: { parts: [{ text: '{"a":' }, { text: '1}' }] } }] }));
-    expect(await complete('google', 'AIza', call({ model: 'gemini-x', schema: { type: 'object' } }))).toBe('{"a":1}');
-    expect(fn.mock.calls[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-x:generateContent');
+    const fn = mockFetch(
+      json({ candidates: [{ content: { parts: [{ text: '{"a":' }, { text: '1}' }] } }] }),
+    );
+    expect(
+      await complete('google', 'AIza', call({ model: 'gemini-x', schema: { type: 'object' } })),
+    ).toBe('{"a":1}');
+    expect(fn.mock.calls[0][0]).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-x:generateContent',
+    );
     const b = body(fn);
     expect(b.systemInstruction.parts[0].text).toContain('Ответь только JSON');
-    expect(b.generationConfig).toEqual({ maxOutputTokens: 100, responseMimeType: 'application/json' });
+    expect(b.generationConfig).toEqual({
+      maxOutputTokens: 100,
+      responseMimeType: 'application/json',
+    });
   });
 
   it('returns an empty string when Google has no candidates', async () => {
@@ -124,24 +235,44 @@ describe('complete', () => {
   });
 
   it('streams Google over SSE', async () => {
-    const fn = mockFetch(stream(['data: {"candidates":[{"content":{"parts":[{"text":"a"}]}}]}\n\ndata: {"candidates":[{"content":{"parts":[{"text":"b"}]}}]}']));
+    const fn = mockFetch(
+      stream([
+        'data: {"candidates":[{"content":{"parts":[{"text":"a"}]}}]}\n\ndata: {"candidates":[{"content":{"parts":[{"text":"b"}]}}]}',
+      ]),
+    );
     expect(await complete('google', 'AIza', call({ model: 'g', onText: () => {} }))).toBe('ab');
-    expect(fn.mock.calls[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/models/g:streamGenerateContent?alt=sse');
+    expect(fn.mock.calls[0][0]).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/g:streamGenerateContent?alt=sse',
+    );
   });
 
   it('uses max_completion_tokens for OpenAI and max_tokens for xAI', async () => {
-    const fn = mockFetch(json({ choices: [{ message: { content: 'yo' } }] }), json({ choices: [{ message: { content: null } }] }));
+    const fn = mockFetch(
+      json({ choices: [{ message: { content: 'yo' } }] }),
+      json({ choices: [{ message: { content: null } }] }),
+    );
     expect(await complete('openai', 'sk', call({ schema: { type: 'object' } }))).toBe('yo');
     expect(await complete('xai', 'xai', call())).toBe('');
     expect(fn.mock.calls[0][0]).toBe('https://api.openai.com/v1/chat/completions');
     expect(fn.mock.calls[1][0]).toBe('https://api.x.ai/v1/chat/completions');
-    expect(body(fn, 0)).toMatchObject({ max_completion_tokens: 100, response_format: { type: 'json_schema' } });
+    expect(body(fn, 0)).toMatchObject({
+      max_completion_tokens: 100,
+      response_format: { type: 'json_schema' },
+    });
     expect(body(fn, 1)).toMatchObject({ max_tokens: 100 });
     expect(body(fn, 1).response_format).toBeUndefined();
   });
 
   it('streams OpenAI chunks', async () => {
-    mockFetch(stream(['data: {"choices":[{"delta":{"content":"o"}}]}\n', 'data: {"choices":[{"delta":{}}]}\n', 'data: not json\n', 'data: {"choices":[{"delta":{"content":"k"}}]}\n', 'data: [DONE]\n']));
+    mockFetch(
+      stream([
+        'data: {"choices":[{"delta":{"content":"o"}}]}\n',
+        'data: {"choices":[{"delta":{}}]}\n',
+        'data: not json\n',
+        'data: {"choices":[{"delta":{"content":"k"}}]}\n',
+        'data: [DONE]\n',
+      ]),
+    );
     expect(await complete('openai', 'sk', call({ onText: () => {} }))).toBe('ok');
   });
 });
@@ -149,13 +280,27 @@ describe('complete', () => {
 describe('completeLocal', () => {
   it('posts to Ollama /api/chat without thinking', async () => {
     const fn = mockFetch(json({ message: { content: 'local answer' } }));
-    expect(await completeLocal('http://localhost:11434/', call({ model: 'llama3.1:8b', schema: { type: 'object' } }))).toBe('local answer');
+    expect(
+      await completeLocal(
+        'http://localhost:11434/',
+        call({ model: 'llama3.1:8b', schema: { type: 'object' } }),
+      ),
+    ).toBe('local answer');
     expect(fn.mock.calls[0][0]).toBe('http://localhost:11434/api/chat');
-    expect(body(fn)).toMatchObject({ model: 'llama3.1:8b', stream: false, think: false, format: { type: 'object' }, options: { num_predict: 100 } });
+    expect(body(fn)).toMatchObject({
+      model: 'llama3.1:8b',
+      stream: false,
+      think: false,
+      format: { type: 'object' },
+      options: { num_predict: 100 },
+    });
   });
 
   it('retries with thinking on when the model rejects the think flag', async () => {
-    const fn = mockFetch(new Response('"llama" does not support think', { status: 400 }), json({ message: { content: 'ok' } }));
+    const fn = mockFetch(
+      new Response('"llama" does not support think', { status: 400 }),
+      json({ message: { content: 'ok' } }),
+    );
     expect(await completeLocal('http://127.0.0.1:11434', call())).toBe('ok');
     expect(body(fn, 0).think).toBe(false);
     expect('think' in body(fn, 1)).toBe(false);
@@ -168,9 +313,13 @@ describe('completeLocal', () => {
   });
 
   it('streams newline-delimited JSON', async () => {
-    mockFetch(stream(['{"message":{"content":"a"}}\n{"message":{"content":"b"}}\n', '{"done":true}']));
+    mockFetch(
+      stream(['{"message":{"content":"a"}}\n{"message":{"content":"b"}}\n', '{"done":true}']),
+    );
     const seen: string[] = [];
-    expect(await completeLocal('http://localhost:11434', call({ onText: (s) => seen.push(s) }))).toBe('ab');
+    expect(
+      await completeLocal('http://localhost:11434', call({ onText: (s) => seen.push(s) })),
+    ).toBe('ab');
     expect(seen).toEqual(['a', 'ab']);
   });
 });

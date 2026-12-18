@@ -6,15 +6,19 @@ import type { Resume, Vacancy } from '@/shared/model/types';
 import { generatePackage, type GenProgress } from './generate';
 import { getSession, saveSession } from './store';
 
-export interface Run extends GenProgress { error?: string }
+export interface Run extends GenProgress {
+  error?: string;
+}
 
 const runs = createStore<Record<string, Run>>({});
 const stops = new Map<string, AbortController>();
-const set = (id: string, run: Run | null) => runs.set((st) => {
-  const next = { ...st };
-  if (run) next[id] = run; else delete next[id];
-  return next;
-});
+const set = (id: string, run: Run | null) =>
+  runs.set((st) => {
+    const next = { ...st };
+    if (run) next[id] = run;
+    else delete next[id];
+    return next;
+  });
 
 export const useRun = (vacancyId: string) => useStore(runs, (st) => st[vacancyId]);
 
@@ -26,15 +30,35 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
   const s = getSession(v.id, r.id);
   generatePackage(v, r, s, { via, signal: stop.signal, onProgress: (p) => set(v.id, p) })
     .then((made) => {
-      saveSession({ ...getSession(v.id, r.id), ...made, generatedAt: new Date().toISOString(), ahead: false });
+      saveSession({
+        ...getSession(v.id, r.id),
+        ...made,
+        generatedAt: new Date().toISOString(),
+        ahead: false,
+      });
       set(v.id, null);
       const here = location.hash.startsWith(`#/adapt/${v.id}/generate`);
       if (here) location.hash = `#/adapt/${v.id}/package`;
-      else toast(i18next.t('adaptation:gen.doneFor', { company: v.company }), { action: { label: i18next.t('adaptation:gen.open'), onClick: () => { location.hash = `#/adapt/${v.id}/package`; } } });
+      else
+        toast(i18next.t('adaptation:gen.doneFor', { company: v.company }), {
+          action: {
+            label: i18next.t('adaptation:gen.open'),
+            onClick: () => {
+              location.hash = `#/adapt/${v.id}/package`;
+            },
+          },
+        });
     })
     .catch((e) => {
-      if (stop.signal.aborted) { set(v.id, null); return; }
-      set(v.id, { step: runs.get()[v.id]?.step ?? 0, edits: 0, error: e instanceof ApiError ? e.code : 'server' });
+      if (stop.signal.aborted) {
+        set(v.id, null);
+        return;
+      }
+      set(v.id, {
+        step: runs.get()[v.id]?.step ?? 0,
+        edits: 0,
+        error: e instanceof ApiError ? e.code : 'server',
+      });
     })
     .finally(() => stops.delete(v.id));
 }

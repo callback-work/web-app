@@ -17,7 +17,12 @@ export interface Ask {
   onText?: (soFar: string) => void;
 }
 
-export interface Answer<T> { data: T; model: string; ref: string; local: boolean }
+export interface Answer<T> {
+  data: T;
+  model: string;
+  ref: string;
+  local: boolean;
+}
 
 const TIMEOUT = 120_000;
 const short = (s: string) => (s.length > 600 ? `${s.slice(0, 600)}…` : s);
@@ -25,11 +30,15 @@ const short = (s: string) => (s.length > 600 ? `${s.slice(0, 600)}…` : s);
 function parseJson(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
   const text = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
-  try { return JSON.parse(text); } catch {}
+  try {
+    return JSON.parse(text);
+  } catch {}
   const from = text.indexOf('{');
   const to = text.lastIndexOf('}');
   if (from >= 0 && to > from) {
-    try { return JSON.parse(text.slice(from, to + 1)); } catch {}
+    try {
+      return JSON.parse(text.slice(from, to + 1));
+    } catch {}
   }
   throw new ProviderError('bad', 'not json');
 }
@@ -39,15 +48,31 @@ function chain(a: Ask): string[] {
   const first = a.via ?? routeFor(a.task, s);
   if (!first) return [];
   if (!s.autoSwitch || a.via) return [first];
-  const spare = s.fallback.filter((f) => !first.startsWith(f)).map((f) => (f === 'local' ? (s.local ? `local:${s.local.model}` : '') : f));
+  const spare = s.fallback
+    .filter((f) => !first.startsWith(f))
+    .map((f) => (f === 'local' ? (s.local ? `local:${s.local.model}` : '') : f));
   return [first, ...spare.filter(Boolean)];
 }
 
-async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typeof anonymize>['removed']): Promise<Answer<unknown>> {
+async function once(
+  ref: string,
+  a: Ask,
+  prompt: string,
+  removed: ReturnType<typeof anonymize>['removed'],
+): Promise<Answer<unknown>> {
   const s = modelsStore.get();
-  const signal = a.signal ? AbortSignal.any([a.signal, AbortSignal.timeout(TIMEOUT)]) : AbortSignal.timeout(TIMEOUT);
+  const signal = a.signal
+    ? AbortSignal.any([a.signal, AbortSignal.timeout(TIMEOUT)])
+    : AbortSignal.timeout(TIMEOUT);
   const today = new Date().toISOString().slice(0, 10);
-  const call = { system: `${a.system}\n\nСегодня ${today}.`, prompt, schema: a.schema, maxTokens: a.maxTokens ?? 2048, signal, onText: a.onText };
+  const call = {
+    system: `${a.system}\n\nСегодня ${today}.`,
+    prompt,
+    schema: a.schema,
+    maxTokens: a.maxTokens ?? 2048,
+    signal,
+    onText: a.onText,
+  };
   if (ref === 'local' || ref.startsWith('local:')) {
     if (!s.local) throw new ApiError('nomodel');
     const raw = await completeLocal(s.local.url, { ...call, model: s.local.model });
@@ -62,11 +87,22 @@ async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typ
   }
   const model = rest.join(':') || key.models[0]?.id || '';
   const name = key.models.find((m) => m.id === model)?.name ?? model;
-  logSend({ kind: a.log.kind, to: { name: PROVIDER_NAME[key.provider], model: name, via: 'key' }, removed, sent: short(prompt), vars: a.log.vars });
+  logSend({
+    kind: a.log.kind,
+    to: { name: PROVIDER_NAME[key.provider], model: name, via: 'key' },
+    removed,
+    sent: short(prompt),
+    vars: a.log.vars,
+  });
   try {
     const raw = await complete(key.provider, secret, { ...call, model });
     const data = a.schema ? parseJson(raw) : raw;
-    if (key.status !== 'ok' || !key.lastUsed || Date.now() - new Date(key.lastUsed).getTime() > 3_600_000) markKey(key.id, { status: 'ok', lastUsed: new Date().toISOString() });
+    if (
+      key.status !== 'ok' ||
+      !key.lastUsed ||
+      Date.now() - new Date(key.lastUsed).getTime() > 3_600_000
+    )
+      markKey(key.id, { status: 'ok', lastUsed: new Date().toISOString() });
     return { data, model: name, ref, local: false };
   } catch (e) {
     const status = e instanceof ProviderError ? statusOf(e.code) : null;
@@ -75,7 +111,14 @@ async function once(ref: string, a: Ask, prompt: string, removed: ReturnType<typ
   }
 }
 
-const API_CODE = { invalid: 'denied', limit: 'limit', network: 'network', timeout: 'timeout', server: 'server', bad: 'invalid' } as const;
+const API_CODE = {
+  invalid: 'denied',
+  limit: 'limit',
+  network: 'network',
+  timeout: 'timeout',
+  server: 'server',
+  bad: 'invalid',
+} as const;
 
 export async function ask<T = string>(a: Ask): Promise<Answer<T>> {
   const refs = chain(a);

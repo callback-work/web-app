@@ -1,6 +1,11 @@
 import type { IconName } from '@/shared/ui';
 
-export interface NavItem { id: string; to: string; icon: IconName; match: string[] }
+export interface NavItem {
+  id: string;
+  to: string;
+  icon: IconName;
+  match: string[];
+}
 
 export const MAIN_NAV: NavItem[] = [
   { id: 'today', to: '/today', icon: 'today', match: ['/today', '/week', '/prep', '/finish'] },
@@ -13,8 +18,14 @@ export const MAIN_NAV: NavItem[] = [
 ];
 
 export const FOOT_NAV: NavItem[] = [
-  { id: 'settings', to: '/settings/mail', icon: 'settings', match: ['/settings', '/mail', '/plans'] },
+  {
+    id: 'settings',
+    to: '/settings/mail',
+    icon: 'settings',
+    match: ['/settings', '/mail', '/plans'],
+  },
   { id: 'help', to: '/help', icon: 'help', match: ['/help'] },
 ];
 
-export const isCurrent = (item: NavItem, path: string) => item.match.some((m) => path === m || path.startsWith(`${m}/`));
+export const isCurrent = (item: NavItem, path: string) =>
+  item.match.some((m) => path === m || path.startsWith(`${m}/`));

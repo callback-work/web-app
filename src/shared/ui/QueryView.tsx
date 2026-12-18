@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorLine, SkeletonRows } from './layout';
 
-export function QueryView<T>({ q, children, skeleton, empty, isEmpty }: {
+export function QueryView<T>({
+  q,
+  children,
+  skeleton,
+  empty,
+  isEmpty,
+}: {
   q: UseQueryResult<T>;
   children: (data: T) => ReactNode;
   skeleton?: ReactNode;

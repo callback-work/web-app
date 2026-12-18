@@ -1,7 +1,10 @@
 import { demoStore } from '@/shared/lib/demo';
 
 export class ApiError extends Error {
-  constructor(public code: 'network' | 'server' | 'timeout' | 'denied' | 'invalid' | 'limit' | 'nomodel', message: string = code) {
+  constructor(
+    public code: 'network' | 'server' | 'timeout' | 'denied' | 'invalid' | 'limit' | 'nomodel',
+    message: string = code,
+  ) {
     super(message);
   }
 }

@@ -20,20 +20,28 @@ export async function readResumeFile(f: File): Promise<string> {
     if (e instanceof ReadError) throw e;
     throw new ReadError('broken');
   }
-  const clean = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const clean = text
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
   if (clean.replace(/\s/g, '').length < 40) throw new ReadError(ext === 'pdf' ? 'scan' : 'broken');
   return clean;
 }
 
 async function readPdf(f: File): Promise<string> {
-  const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
+  const [pdfjs, worker] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+  ]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   const task = pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) });
   const doc = await task.promise;
   const pages: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const content = await (await doc.getPage(i)).getTextContent();
-    pages.push(content.items.map((it) => ('str' in it ? it.str + (it.hasEOL ? '\n' : '') : '')).join(''));
+    pages.push(
+      content.items.map((it) => ('str' in it ? it.str + (it.hasEOL ? '\n' : '') : '')).join(''),
+    );
   }
   await task.destroy();
   return pages.join('\n\n');
@@ -44,7 +52,10 @@ async function readDocx(f: File): Promise<string> {
   const view = new DataView(buf.buffer);
   let end = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i--) {
-    if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
   }
   if (end < 0) throw new ReadError('broken');
   const count = view.getUint16(end + 10, true);
@@ -57,9 +68,17 @@ async function readDocx(f: File): Promise<string> {
     const local = view.getUint32(p + 42, true);
     const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
     if (name === 'word/document.xml') {
-      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const start =
+        local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
       const raw = buf.subarray(start, start + size);
-      const xml = method === 0 ? raw : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      const xml =
+        method === 0
+          ? raw
+          : new Uint8Array(
+              await new Response(
+                new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')),
+              ).arrayBuffer(),
+            );
       return docxText(new TextDecoder().decode(xml));
     }
     p += 46 + nameLen + skip;

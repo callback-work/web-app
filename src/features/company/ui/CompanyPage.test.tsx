@@ -14,31 +14,42 @@ async function open(path: string, sample = false) {
 const path = (name: string) => `/company/${encodeURIComponent(name)}`;
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
 });
 
 describe('CompanyPage', () => {
   it('shows a not found state for an unknown company', async () => {
     const { user, router } = await open(path('Нет Такой'));
     expect(await screen.findByText('Нет Такой: ничего нет')).toBeInTheDocument();
-    expect(screen.getByText('В Callback нет ни вакансий, ни откликов, ни цели с этой компанией.')).toBeInTheDocument();
+    expect(
+      screen.getByText('В Callback нет ни вакансий, ни откликов, ни цели с этой компанией.'),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'К вакансиям' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/vacancies'));
   });
 
   it('summarises applications, vacancies and history of a sample company', async () => {
     await open(path('Финтех Плюс'), true);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Всё, что было с компанией')).toBeInTheDocument();
     const summary = await screen.findByRole('region', { name: 'Коротко' });
-    await waitFor(() => expect(within(summary).getByText(/Откликались 1 раз, ответили 1 из 1/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(summary).getByText(/Откликались 1 раз, ответили 1 из 1/)).toBeInTheDocument(),
+    );
     expect(within(summary).getByText(/Дальше всего дошли до этапа/)).toBeInTheDocument();
     const where = screen.getByRole('region', { name: 'Вакансии и отклики' });
     expect(within(where).getAllByText('Junior Product Analyst')).toHaveLength(2);
     expect(within(where).getByText(/совпадение 78%/)).toBeInTheDocument();
     expect(within(where).getByText('Ваш отклик')).toBeInTheDocument();
     const history = screen.getByRole('region', { name: 'История' });
-    expect(within(history).getByText('Будем рады пообщаться. Удобно 9 или 10 декабря?')).toBeInTheDocument();
+    expect(
+      within(history).getByText('Будем рады пообщаться. Удобно 9 или 10 декабря?'),
+    ).toBeInTheDocument();
     const asks = screen.getByRole('region', { name: 'Что они просят' });
     expect(within(asks).getByText('Amplitude')).toBeInTheDocument();
     expect(within(asks).getByText(/не подтвержден/)).toBeInTheDocument();
@@ -46,7 +57,9 @@ describe('CompanyPage', () => {
 
   it('matches the company name case-insensitively', async () => {
     await open(path('финтех плюс'), true);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' }),
+    ).toBeInTheDocument();
   });
 
   it('turns a company into a target with a chosen tier and removes it again', async () => {
@@ -58,11 +71,15 @@ describe('CompanyPage', () => {
     expect(await screen.findByText('В целях: Мечта')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Люди внутри' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Следующий шаг' })).toBeInTheDocument();
-    const tier = within(screen.getByRole('region', { name: 'Цель' })).getByRole('radiogroup', { name: 'Уровень' });
+    const tier = within(screen.getByRole('region', { name: 'Цель' })).getByRole('radiogroup', {
+      name: 'Уровень',
+    });
     await user.click(within(tier).getByRole('radio', { name: 'Запасной' }));
     expect(await screen.findByText('В целях: Запасной вариант')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ещё: Северный код' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Убрать из целей', hidden: true }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Убрать из целей', hidden: true }),
+    );
     expect(await screen.findByText('Северный код больше не в целях')).toBeInTheDocument();
     expect(await screen.findByText('Всё, что было с компанией')).toBeInTheDocument();
   });

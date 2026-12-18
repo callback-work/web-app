@@ -11,10 +11,14 @@ async function open(path: string, sample = true) {
   return renderApp(path);
 }
 
-const OFFER = 'Оклад 150 000 рублей до вычета НДФЛ. Годовая премия до 20% от оклада. Испытательный срок 3 месяца. Отпуск 28 календарных дней, ДМС, гибридный формат, оформление по трудовому договору. Выход 01.02.2027. Просим дать ответ до 20.01.2027.';
+const OFFER =
+  'Оклад 150 000 рублей до вычета НДФЛ. Годовая премия до 20% от оклада. Испытательный срок 3 месяца. Отпуск 28 календарных дней, ДМС, гибридный формат, оформление по трудовому договору. Выход 01.02.2027. Просим дать ответ до 20.01.2027.';
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('offline'))),
+  );
 });
 
 describe('OfferPage', () => {
@@ -22,9 +26,19 @@ describe('OfferPage', () => {
     await open('/offer/lab');
     expect(await screen.findByRole('heading', { level: 1, name: 'Оффер' })).toBeInTheDocument();
     expect(await screen.findByText('Лаборатория Т · Стажёр-аналитик')).toBeInTheDocument();
-    expect(screen.getByText('Укажите оклад, и посчитаем, сколько придёт на счёт.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Укажите оклад, и посчитаем, сколько придёт на счёт.'),
+    ).toBeInTheDocument();
     const asks = screen.getByRole('region', { name: 'Что уточнить' });
-    for (const title of ['Оклад', 'Испытательный срок', 'Договор', 'Отпуск', 'Формат работы', 'Дата выхода']) expect(within(asks).getByText(title)).toBeInTheDocument();
+    for (const title of [
+      'Оклад',
+      'Испытательный срок',
+      'Договор',
+      'Отпуск',
+      'Формат работы',
+      'Дата выхода',
+    ])
+      expect(within(asks).getByText(title)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Разобрать' })).toBeDisabled();
   });
 
@@ -43,10 +57,21 @@ describe('OfferPage', () => {
     expect(within(asks).getByText('Премия')).toBeInTheDocument();
     expect(within(asks).queryByText('Дата выхода')).not.toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'ДМС' })).toBeChecked();
-    await waitFor(async () => {
-      const { db } = await import('@/shared/api/db');
-      expect(db.applications.find((a) => a.id === 'lab')?.offer).toMatchObject({ salary: 150000, bonus: 0.2, probation: 3, vacation: 28, contract: 'tk', format: 'hybrid', dms: true });
-    }, { timeout: 2000 });
+    await waitFor(
+      async () => {
+        const { db } = await import('@/shared/api/db');
+        expect(db.applications.find((a) => a.id === 'lab')?.offer).toMatchObject({
+          salary: 150000,
+          bonus: 0.2,
+          probation: 3,
+          vacation: 28,
+          contract: 'tk',
+          format: 'hybrid',
+          dms: true,
+        });
+      },
+      { timeout: 2000 },
+    );
   });
 
   it('switches between terms, comparison and money talk tabs', async () => {
@@ -58,9 +83,15 @@ describe('OfferPage', () => {
     await screen.findByText('Нашли 9 из 9 полей');
     await user.click(screen.getByRole('tab', { name: 'Сравнение' }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'compare' }));
-    expect(await screen.findByText('Пока оффер один. Укажите, сколько получаете сейчас, чтобы было с чем сравнить.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Пока оффер один. Укажите, сколько получаете сейчас, чтобы было с чем сравнить.',
+      ),
+    ).toBeInTheDocument();
     expect(await screen.findByRole('columnheader', { name: /Лаборатория Т/ })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('row', { name: /Договор/ })).toHaveTextContent('Трудовой договор'));
+    await waitFor(() =>
+      expect(screen.getByRole('row', { name: /Договор/ })).toHaveTextContent('Трудовой договор'),
+    );
     await user.click(screen.getByRole('tab', { name: 'Разговор о деньгах' }));
     expect(await screen.findByText('Обсудить условия, а не оклад')).toBeInTheDocument();
     expect(screen.getByText(/Оффер не ниже ни одного вашего ориентира/)).toBeInTheDocument();
@@ -69,7 +100,9 @@ describe('OfferPage', () => {
 
   it('suggests a counter offer when the salary is below the profile minimum', async () => {
     const { user } = await open('/offer/lab?tab=talk');
-    expect(await screen.findByText('Укажите оклад на вкладке «Условия», и подскажем, что предложить.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Укажите оклад на вкладке «Условия», и подскажем, что предложить.'),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Условия' }));
     const text = await screen.findByLabelText('Письмо или документ с предложением');
     await user.click(text);

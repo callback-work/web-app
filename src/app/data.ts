@@ -1,11 +1,23 @@
-import { currentSpace, dropSample, loadSpace, writeIdb, ROW_STORES, type Loaded } from '@/shared/lib/idb';
+import {
+  currentSpace,
+  dropSample,
+  loadSpace,
+  writeIdb,
+  ROW_STORES,
+  type Loaded,
+} from '@/shared/lib/idb';
 import { fillStored, legacyStored } from '@/shared/lib/storage';
 import { fillDb } from '@/shared/api/db';
 
 async function fill(loaded: Loaded, kv: [string, unknown][], rows: Partial<Loaded['rows']>) {
   kv.forEach(([k, v]) => loaded.kv.set(k, v));
   for (const s of ROW_STORES) if (rows[s]) loaded.rows[s] = rows[s]!;
-  await writeIdb({ kv, rows: Object.fromEntries(ROW_STORES.filter((s) => rows[s]?.length).map((s) => [s, { put: rows[s]!, del: [] }])) });
+  await writeIdb({
+    kv,
+    rows: Object.fromEntries(
+      ROW_STORES.filter((s) => rows[s]?.length).map((s) => [s, { put: rows[s]!, del: [] }]),
+    ),
+  });
 }
 
 export async function openData() {
@@ -24,9 +36,17 @@ export async function openData() {
   } else if (loaded.fresh) {
     const legacy = legacyStored();
     if (legacy) {
-      const d = (legacy.db ?? {}) as Partial<Record<(typeof ROW_STORES)[number], { id: string }[]>> & { version?: number };
-      await fill(loaded, [...legacy.kv, ...(typeof d.version === 'number' ? [['dbVersion', d.version] as [string, unknown]] : [])],
-        Object.fromEntries(ROW_STORES.map((s) => [s, Array.isArray(d[s]) ? d[s] : []])));
+      const d = (legacy.db ?? {}) as Partial<
+        Record<(typeof ROW_STORES)[number], { id: string }[]>
+      > & { version?: number };
+      await fill(
+        loaded,
+        [
+          ...legacy.kv,
+          ...(typeof d.version === 'number' ? [['dbVersion', d.version] as [string, unknown]] : []),
+        ],
+        Object.fromEntries(ROW_STORES.map((s) => [s, Array.isArray(d[s]) ? d[s] : []])),
+      );
     }
   }
   fillStored(loaded.kv);

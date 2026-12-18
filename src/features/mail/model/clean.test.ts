@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { cleanLetter } from './clean';
 
-const BODY = 'Здравствуйте, Анна! Спасибо за отклик на вакансию аналитика данных. Мы хотим пригласить вас на собеседование в четверг.';
+const BODY =
+  'Здравствуйте, Анна! Спасибо за отклик на вакансию аналитика данных. Мы хотим пригласить вас на собеседование в четверг.';
 
 describe('cleanLetter', () => {
   it('keeps a plain letter as is', () => {
@@ -18,17 +19,23 @@ describe('cleanLetter', () => {
   });
 
   it('cuts an english reply header and everything after it', () => {
-    const out = cleanLetter(`${BODY}\n\nOn Mon, 1 Dec 2025 at 10:00, Test Person <test.person@example.com> wrote:\nOld text that should go away completely`);
+    const out = cleanLetter(
+      `${BODY}\n\nOn Mon, 1 Dec 2025 at 10:00, Test Person <test.person@example.com> wrote:\nOld text that should go away completely`,
+    );
     expect(out).toBe(BODY);
   });
 
   it('cuts a russian reply header', () => {
-    const out = cleanLetter(`${BODY}\n\n1 декабря 2025 г., 10:00 пользователь Тест написал:\nСтарый текст из переписки`);
+    const out = cleanLetter(
+      `${BODY}\n\n1 декабря 2025 г., 10:00 пользователь Тест написал:\nСтарый текст из переписки`,
+    );
     expect(out).toBe(BODY);
   });
 
   it('cuts an Outlook style header block', () => {
-    const out = cleanLetter(`${BODY}\n\nFrom: Test Person <test.person@example.com>\nSent: Monday\nTo: hr@example.com\nSubject: Re: vacancy\nСтарый текст`);
+    const out = cleanLetter(
+      `${BODY}\n\nFrom: Test Person <test.person@example.com>\nSent: Monday\nTo: hr@example.com\nSubject: Re: vacancy\nСтарый текст`,
+    );
     expect(out).toBe(BODY);
   });
 
@@ -54,7 +61,9 @@ describe('cleanLetter', () => {
   });
 
   it('removes footer lines and URLs', () => {
-    const out = cleanLetter(`${BODY}\nПодробнее: https://example.com/vacancy/1 и www.example.com\nЧтобы отписаться, нажмите здесь\n© 2025 Example. Все права защищены`);
+    const out = cleanLetter(
+      `${BODY}\nПодробнее: https://example.com/vacancy/1 и www.example.com\nЧтобы отписаться, нажмите здесь\n© 2025 Example. Все права защищены`,
+    );
     expect(out).toBe(`${BODY}\nПодробнее: и`);
   });
 

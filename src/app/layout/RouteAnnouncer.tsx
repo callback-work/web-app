@@ -18,7 +18,10 @@ export function RouteAnnouncer() {
       done = true;
       observer.disconnect();
       document.title = title && title !== loading ? `${title} · Callback` : 'Callback';
-      if (first.current) { first.current = false; return; }
+      if (first.current) {
+        first.current = false;
+        return;
+      }
       setMsg(t('shell.routeChanged', { title }));
       h?.focus({ preventScroll: true });
       window.scrollTo({ top: 0 });
@@ -27,7 +30,15 @@ export function RouteAnnouncer() {
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     const id = requestAnimationFrame(() => settle());
     const giveUp = setTimeout(() => settle(true), 5000);
-    return () => { cancelAnimationFrame(id); clearTimeout(giveUp); observer.disconnect(); };
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(giveUp);
+      observer.disconnect();
+    };
   }, [path, t]);
-  return <div className="sr-only" aria-live="polite" aria-atomic="true">{msg}</div>;
+  return (
+    <div className="sr-only" aria-live="polite" aria-atomic="true">
+      {msg}
+    </div>
+  );
 }

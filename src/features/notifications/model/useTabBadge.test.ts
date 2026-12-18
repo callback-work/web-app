@@ -7,12 +7,26 @@ const drawn: string[] = [];
 beforeEach(() => {
   drawn.length = 0;
   document.head.innerHTML = '<link rel="icon" href="https://app.test/favicon.svg">';
-  vi.stubGlobal('Image', class {
-    onload: null | (() => void) = null;
-    set src(v: string) { drawn.push(v); queueMicrotask(() => this.onload?.()); }
-  });
-  const ctx = { drawImage: vi.fn(), beginPath: vi.fn(), arc: vi.fn(), fill: vi.fn(), fillStyle: '' };
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+  vi.stubGlobal(
+    'Image',
+    class {
+      onload: null | (() => void) = null;
+      set src(v: string) {
+        drawn.push(v);
+        queueMicrotask(() => this.onload?.());
+      }
+    },
+  );
+  const ctx = {
+    drawImage: vi.fn(),
+    beginPath: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    fillStyle: '',
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    ctx as unknown as CanvasRenderingContext2D,
+  );
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;badge');
 });
 

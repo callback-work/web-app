@@ -7,11 +7,28 @@ export function ProCard({ feature, title }: { feature: ProFeature; title?: strin
   const { t } = useT('billing');
   return (
     <Card title={title}>
-      <Empty icon="star" title={t('gate.title')} text={t(`gate.${feature}`)} actions={<Button size="md" to="/plans">{t('gate.plans')}</Button>} />
+      <Empty
+        icon="star"
+        title={t('gate.title')}
+        text={t(`gate.${feature}`)}
+        actions={
+          <Button size="md" to="/plans">
+            {t('gate.plans')}
+          </Button>
+        }
+      />
     </Card>
   );
 }
 
-export function ProGate({ feature, title, children }: { feature: ProFeature; title?: string; children: ReactNode }) {
+export function ProGate({
+  feature,
+  title,
+  children,
+}: {
+  feature: ProFeature;
+  title?: string;
+  children: ReactNode;
+}) {
   return useIsPro() ? <>{children}</> : <ProCard feature={feature} title={title} />;
 }

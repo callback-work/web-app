@@ -1,13 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 
-const load = async () => { vi.resetModules(); const storage = await import('./storage'); const demo = await import('./demo'); return { ...storage, ...demo }; };
+const load = async () => {
+  vi.resetModules();
+  const storage = await import('./storage');
+  const demo = await import('./demo');
+  return { ...storage, ...demo };
+};
 
 describe('demo store', () => {
   it('starts with defaults', async () => {
     const m = await load();
     expect(m.demoStore.get()).toEqual(m.DEMO_DEFAULTS);
-    expect(m.DEMO_DEFAULTS).toEqual({ screen: 'normal', plan: 'pro', extension: false, newVersion: false });
+    expect(m.DEMO_DEFAULTS).toEqual({
+      screen: 'normal',
+      plan: 'pro',
+      extension: false,
+      newVersion: false,
+    });
   });
 
   it('patches state and persists it in dev', async () => {
@@ -28,7 +38,15 @@ describe('demo store', () => {
 
   it('useDemo selects and rerenders', async () => {
     const m = await load();
-    function View() { const screenState = m.useDemo((s) => s.screen); const all = m.useDemo(); return <span>{screenState}/{all.plan}</span>; }
+    function View() {
+      const screenState = m.useDemo((s) => s.screen);
+      const all = m.useDemo();
+      return (
+        <span>
+          {screenState}/{all.plan}
+        </span>
+      );
+    }
     render(<View />);
     expect(screen.getByText('normal/pro')).toBeInTheDocument();
     act(() => m.setDemo({ screen: 'error', plan: 'free' }));

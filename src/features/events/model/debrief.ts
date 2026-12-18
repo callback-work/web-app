@@ -18,9 +18,21 @@ export const useDebriefs = () => useStore(debriefStore, (s) => s.list);
 export function saveDebrief(d: Partial<Debrief> & Pick<Debrief, 'appId' | 'company'>) {
   debriefStore.set((s) => {
     const old = s.list.find((x) => x.appId === d.appId);
-    const merged: Debrief = { at: new Date().toISOString(), how: 'unsure', asked: '', stuck: '', next: '', ...old, ...d };
+    const merged: Debrief = {
+      at: new Date().toISOString(),
+      how: 'unsure',
+      asked: '',
+      stuck: '',
+      next: '',
+      ...old,
+      ...d,
+    };
     return { list: [merged, ...s.list.filter((x) => x.appId !== d.appId)] };
   });
 }
 
-export const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
+export const lines = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);

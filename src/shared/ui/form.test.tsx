@@ -3,25 +3,72 @@ import { useState, type ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/app/i18n';
-import { CheckRows, Chips, ComboField, DateInput, Field, FileDrop, NumberInput, PasswordInput, RadioRows, Segmented, SelectField, SwitchRow, TabList, TabPanel, Tabs, TagEditor, TextAreaField } from './form';
+import {
+  CheckRows,
+  Chips,
+  ComboField,
+  DateInput,
+  Field,
+  FileDrop,
+  NumberInput,
+  PasswordInput,
+  RadioRows,
+  Segmented,
+  SelectField,
+  SwitchRow,
+  TabList,
+  TabPanel,
+  Tabs,
+  TagEditor,
+  TextAreaField,
+} from './form';
 
-function Controlled<V>({ initial, children }: { initial: V; children: (v: V, set: (v: V) => void) => ReactNode }) {
+function Controlled<V>({
+  initial,
+  children,
+}: {
+  initial: V;
+  children: (v: V, set: (v: V) => void) => ReactNode;
+}) {
   const [v, set] = useState(initial);
-  return <>{children(v, set)}<output data-testid="value">{JSON.stringify(v)}</output></>;
+  return (
+    <>
+      {children(v, set)}
+      <output data-testid="value">{JSON.stringify(v)}</output>
+    </>
+  );
 }
 const toggle = (el: HTMLElement, open: boolean) => {
   if (el.hasAttribute('data-popover-open') === open) return;
   el.toggleAttribute('data-popover-open', open);
-  el.dispatchEvent(Object.assign(new Event('toggle'), { oldState: open ? 'closed' : 'open', newState: open ? 'open' : 'closed' }));
+  el.dispatchEvent(
+    Object.assign(new Event('toggle'), {
+      oldState: open ? 'closed' : 'open',
+      newState: open ? 'open' : 'closed',
+    }),
+  );
 };
 
 const matches = Element.prototype.matches;
 
 beforeEach(() => {
-  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, sel: string) { return matches.call(this, sel.replaceAll(':popover-open', '[data-popover-open]')); });
-  vi.spyOn(HTMLElement.prototype, 'showPopover').mockImplementation(function (this: HTMLElement) { toggle(this, true); });
-  vi.spyOn(HTMLElement.prototype, 'hidePopover').mockImplementation(function (this: HTMLElement) { toggle(this, false); });
-  vi.spyOn(HTMLElement.prototype, 'togglePopover').mockImplementation(function (this: HTMLElement, force?: unknown) { const open = typeof force === 'boolean' ? force : !this.hasAttribute('data-popover-open'); toggle(this, open); return open; });
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, sel: string) {
+    return matches.call(this, sel.replaceAll(':popover-open', '[data-popover-open]'));
+  });
+  vi.spyOn(HTMLElement.prototype, 'showPopover').mockImplementation(function (this: HTMLElement) {
+    toggle(this, true);
+  });
+  vi.spyOn(HTMLElement.prototype, 'hidePopover').mockImplementation(function (this: HTMLElement) {
+    toggle(this, false);
+  });
+  vi.spyOn(HTMLElement.prototype, 'togglePopover').mockImplementation(function (
+    this: HTMLElement,
+    force?: unknown,
+  ) {
+    const open = typeof force === 'boolean' ? force : !this.hasAttribute('data-popover-open');
+    toggle(this, open);
+    return open;
+  });
 });
 
 const value = () => JSON.parse(screen.getByTestId('value').textContent!);
@@ -48,7 +95,11 @@ describe('Field', () => {
 
 describe('TextAreaField', () => {
   it('reports text changes', async () => {
-    render(<Controlled initial="">{(v, set) => <TextAreaField label="Текст" hint="Подсказка" value={v} onChange={set} />}</Controlled>);
+    render(
+      <Controlled initial="">
+        {(v, set) => <TextAreaField label="Текст" hint="Подсказка" value={v} onChange={set} />}
+      </Controlled>,
+    );
     const area = screen.getByLabelText('Текст');
     expect(area.tagName).toBe('TEXTAREA');
     await userEvent.type(area, 'привет');
@@ -59,7 +110,21 @@ describe('TextAreaField', () => {
 
 describe('SelectField', () => {
   it('shows the current option and picks another', async () => {
-    render(<Controlled initial="ru">{(v, set) => <SelectField label="Язык" value={v} onChange={set} options={[{ value: 'ru', label: 'Русский' }, { value: 'en', label: 'English' }]} />}</Controlled>);
+    render(
+      <Controlled initial="ru">
+        {(v, set) => (
+          <SelectField
+            label="Язык"
+            value={v}
+            onChange={set}
+            options={[
+              { value: 'ru', label: 'Русский' },
+              { value: 'en', label: 'English' },
+            ]}
+          />
+        )}
+      </Controlled>,
+    );
     const box = screen.getByRole('combobox', { name: 'Язык' });
     expect(box).toHaveTextContent('Русский');
     await userEvent.click(box);
@@ -71,7 +136,13 @@ describe('SelectField', () => {
 
 describe('ComboField', () => {
   it('types free text', async () => {
-    render(<Controlled initial="">{(v, set) => <ComboField label="Город" value={v} onChange={set} options={['Москва', 'Казань']} />}</Controlled>);
+    render(
+      <Controlled initial="">
+        {(v, set) => (
+          <ComboField label="Город" value={v} onChange={set} options={['Москва', 'Казань']} />
+        )}
+      </Controlled>,
+    );
     await userEvent.type(screen.getByRole('combobox', { name: 'Город' }), 'Каз');
     expect(value()).toBe('Каз');
     expect(screen.getByRole('option', { hidden: true, name: 'Казань' })).toBeInTheDocument();
@@ -79,7 +150,19 @@ describe('ComboField', () => {
   });
 
   it('appends picks in multi mode and hides taken options', async () => {
-    render(<Controlled initial="SQL, ">{(v, set) => <ComboField label="Навыки" multi value={v} onChange={set} options={['SQL', 'Python', 'Excel']} />}</Controlled>);
+    render(
+      <Controlled initial="SQL, ">
+        {(v, set) => (
+          <ComboField
+            label="Навыки"
+            multi
+            value={v}
+            onChange={set}
+            options={['SQL', 'Python', 'Excel']}
+          />
+        )}
+      </Controlled>,
+    );
     expect(screen.queryByRole('option', { hidden: true, name: 'SQL' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Показать варианты' }));
     await userEvent.click(screen.getByRole('option', { hidden: true, name: 'Python' }));
@@ -88,7 +171,9 @@ describe('ComboField', () => {
 
   it('calls onPick instead of changing text', async () => {
     const pick = vi.fn();
-    render(<ComboField label="Роль" value="" onChange={() => {}} onPick={pick} options={['Аналитик']} />);
+    render(
+      <ComboField label="Роль" value="" onChange={() => {}} onPick={pick} options={['Аналитик']} />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Показать варианты' }));
     await userEvent.click(screen.getByRole('option', { hidden: true, name: 'Аналитик' }));
     expect(pick).toHaveBeenCalledWith('Аналитик');
@@ -97,7 +182,13 @@ describe('ComboField', () => {
 
 describe('SwitchRow', () => {
   it('toggles', async () => {
-    render(<Controlled initial={false}>{(v, set) => <SwitchRow label="Уведомления" description="В браузере" checked={v} onChange={set} />}</Controlled>);
+    render(
+      <Controlled initial={false}>
+        {(v, set) => (
+          <SwitchRow label="Уведомления" description="В браузере" checked={v} onChange={set} />
+        )}
+      </Controlled>,
+    );
     const sw = screen.getByRole('switch', { name: 'Уведомления' });
     expect(sw).toHaveAccessibleDescription('В браузере');
     await userEvent.click(sw);
@@ -115,7 +206,21 @@ describe('SwitchRow', () => {
 
 describe('Segmented', () => {
   it('selects an item and shows counts', async () => {
-    render(<Controlled initial="all">{(v, set) => <Segmented label="Фильтр" value={v} onChange={set} items={[{ value: 'all', label: 'Все', count: 3 }, { value: 'own', label: 'Свои', count: 1 }]} />}</Controlled>);
+    render(
+      <Controlled initial="all">
+        {(v, set) => (
+          <Segmented
+            label="Фильтр"
+            value={v}
+            onChange={set}
+            items={[
+              { value: 'all', label: 'Все', count: 3 },
+              { value: 'own', label: 'Свои', count: 1 },
+            ]}
+          />
+        )}
+      </Controlled>,
+    );
     const group = screen.getByRole('radiogroup', { name: 'Фильтр' });
     expect(group).toHaveTextContent('Все3');
     await userEvent.click(screen.getByRole('radio', { name: /Свои/ }));
@@ -126,13 +231,27 @@ describe('Segmented', () => {
 
 describe('Tabs', () => {
   it('switches panels', async () => {
-    render(<Controlled initial="a">{(v, set) => (
-      <Tabs value={v} onChange={set}>
-        <TabList label="Режим" items={[{ value: 'a', label: 'Первая' }, { value: 'b', label: 'Вторая' }]} />
-        <TabPanel value="a"><p>панель А</p></TabPanel>
-        <TabPanel value="b"><p>панель Б</p></TabPanel>
-      </Tabs>
-    )}</Controlled>);
+    render(
+      <Controlled initial="a">
+        {(v, set) => (
+          <Tabs value={v} onChange={set}>
+            <TabList
+              label="Режим"
+              items={[
+                { value: 'a', label: 'Первая' },
+                { value: 'b', label: 'Вторая' },
+              ]}
+            />
+            <TabPanel value="a">
+              <p>панель А</p>
+            </TabPanel>
+            <TabPanel value="b">
+              <p>панель Б</p>
+            </TabPanel>
+          </Tabs>
+        )}
+      </Controlled>,
+    );
     expect(screen.getByRole('tablist', { name: 'Режим' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Первая' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('панель А')).toBeVisible();
@@ -145,7 +264,22 @@ describe('Tabs', () => {
 
 describe('RadioRows and CheckRows', () => {
   it('RadioRows picks one value and skips disabled ones', async () => {
-    render(<Controlled initial="a">{(v, set) => <RadioRows label="Уровень" value={v} onChange={set} items={[{ value: 'a', title: 'А', text: 'первый' }, { value: 'b', title: 'Б' }, { value: 'c', title: 'В', disabled: true }]} />}</Controlled>);
+    render(
+      <Controlled initial="a">
+        {(v, set) => (
+          <RadioRows
+            label="Уровень"
+            value={v}
+            onChange={set}
+            items={[
+              { value: 'a', title: 'А', text: 'первый' },
+              { value: 'b', title: 'Б' },
+              { value: 'c', title: 'В', disabled: true },
+            ]}
+          />
+        )}
+      </Controlled>,
+    );
     expect(screen.getByRole('radiogroup', { name: 'Уровень' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /А/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /А/ })).toHaveAccessibleDescription('первый');
@@ -156,7 +290,21 @@ describe('RadioRows and CheckRows', () => {
   });
 
   it('CheckRows toggles values in and out', async () => {
-    render(<Controlled initial={['a']}>{(v, set) => <CheckRows label="Что импортировать" value={v} onChange={set} items={[{ value: 'a', title: 'Резюме' }, { value: 'b', title: 'Отклики', text: 'за 3 месяца' }]} />}</Controlled>);
+    render(
+      <Controlled initial={['a']}>
+        {(v, set) => (
+          <CheckRows
+            label="Что импортировать"
+            value={v}
+            onChange={set}
+            items={[
+              { value: 'a', title: 'Резюме' },
+              { value: 'b', title: 'Отклики', text: 'за 3 месяца' },
+            ]}
+          />
+        )}
+      </Controlled>,
+    );
     expect(screen.getByRole('group', { name: 'Что импортировать' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: /Отклики/ }));
     expect(value()).toEqual(['a', 'b']);
@@ -167,7 +315,11 @@ describe('RadioRows and CheckRows', () => {
 
 describe('Chips', () => {
   it('keeps the option order when toggling', async () => {
-    render(<Controlled initial={['В']}>{(v, set) => <Chips label="Форматы" options={['А', 'Б', 'В']} value={v} onChange={set} />}</Controlled>);
+    render(
+      <Controlled initial={['В']}>
+        {(v, set) => <Chips label="Форматы" options={['А', 'Б', 'В']} value={v} onChange={set} />}
+      </Controlled>,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'А' }));
     expect(value()).toEqual(['А', 'В']);
     await userEvent.click(screen.getByRole('button', { name: 'В' }));
@@ -178,7 +330,14 @@ describe('Chips', () => {
 describe('TagEditor', () => {
   it('removes a tag by its button', async () => {
     const remove = vi.fn();
-    render(<TagEditor label="Навыки" values={['SQL', 'Python']} onRemove={remove} removeLabel={(v) => `Убрать ${v}`} />);
+    render(
+      <TagEditor
+        label="Навыки"
+        values={['SQL', 'Python']}
+        onRemove={remove}
+        removeLabel={(v) => `Убрать ${v}`}
+      />,
+    );
     expect(screen.getByText('SQL')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Убрать Python' }));
     expect(remove).toHaveBeenCalledWith('Python');
@@ -188,7 +347,9 @@ describe('TagEditor', () => {
 describe('FileDrop', () => {
   it('hands the picked file over', async () => {
     const onFile = vi.fn();
-    const { container } = render(<FileDrop accept=".json" title="Перетащите файл" pickLabel="Выбрать файл" onFile={onFile} />);
+    const { container } = render(
+      <FileDrop accept=".json" title="Перетащите файл" pickLabel="Выбрать файл" onFile={onFile} />,
+    );
     expect(screen.getByText('Перетащите файл')).toBeInTheDocument();
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     expect(input).toHaveAttribute('accept', '.json');
@@ -198,14 +359,28 @@ describe('FileDrop', () => {
   });
 
   it('is disabled while loading', () => {
-    const { container } = render(<FileDrop accept=".json" title="Файл" pickLabel="Выбрать" loading onFile={() => {}} />);
+    const { container } = render(
+      <FileDrop accept=".json" title="Файл" pickLabel="Выбрать" loading onFile={() => {}} />,
+    );
     expect(container.querySelector('input[type="file"]')).toBeDisabled();
   });
 });
 
 describe('PasswordInput', () => {
   it('types and toggles visibility', async () => {
-    render(<Controlled initial="">{(v, set) => <PasswordInput label="Пароль" autoComplete="new-password" value={v} onChange={set} error="Неверный" />}</Controlled>);
+    render(
+      <Controlled initial="">
+        {(v, set) => (
+          <PasswordInput
+            label="Пароль"
+            autoComplete="new-password"
+            value={v}
+            onChange={set}
+            error="Неверный"
+          />
+        )}
+      </Controlled>,
+    );
     const input = screen.getByLabelText('Пароль');
     expect(input).toHaveAttribute('type', 'password');
     expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -218,7 +393,11 @@ describe('PasswordInput', () => {
 
 describe('NumberInput', () => {
   it('parses typed numbers', async () => {
-    render(<Controlled initial={NaN}>{(v, set) => <NumberInput label="Зарплата" value={v} onChange={set} hint="в месяц" />}</Controlled>);
+    render(
+      <Controlled initial={NaN}>
+        {(v, set) => <NumberInput label="Зарплата" value={v} onChange={set} hint="в месяц" />}
+      </Controlled>,
+    );
     const input = screen.getByLabelText('Зарплата');
     expect(input).toHaveAccessibleDescription('в месяц');
     await userEvent.type(input, '150000');

@@ -11,7 +11,13 @@ const ACTIONS: { id: string; icon: IconName; to: string }[] = [
   { id: 'addResume', icon: 'upload', to: '/resumes' },
 ];
 
-export function BottomDock({ badges, onSearch }: { badges: Partial<Record<string, number>>; onSearch: () => void }) {
+export function BottomDock({
+  badges,
+  onSearch,
+}: {
+  badges: Partial<Record<string, number>>;
+  onSearch: () => void;
+}) {
   const { t } = useTranslation('common');
   const path = useRouterState({ select: (s) => s.location.pathname });
   const extraId = useId();
@@ -46,52 +52,124 @@ export function BottomDock({ badges, onSearch }: { badges: Partial<Record<string
     const behind = [document.getElementById('content'), document.querySelector('.cb-topbar')];
     behind.forEach((el) => el?.toggleAttribute('inert', open));
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(true); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close(true);
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); behind.forEach((el) => el?.removeAttribute('inert')); };
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      behind.forEach((el) => el?.removeAttribute('inert'));
+    };
   }, [open, close]);
 
   return (
     <>
-      <div className="cb-dock-scrim" data-on={open || undefined} onClick={() => close()} aria-hidden="true" />
-      <Sheet modal={false} defaultOpen snapPoints={[`${bar}px`, 1]} activeSnapPoint={snap} onChangeActiveSnapPoint={setSnap}>
+      <div
+        className="cb-dock-scrim"
+        data-on={open || undefined}
+        onClick={() => close()}
+        aria-hidden="true"
+      />
+      <Sheet
+        modal={false}
+        defaultOpen
+        snapPoints={[`${bar}px`, 1]}
+        activeSnapPoint={snap}
+        onChangeActiveSnapPoint={setSnap}
+      >
         <SheetContent closedBy="none" aria-label={t('nav.label')} className="cb-dock">
           <div ref={head}>
             <SheetHandle aria-label={open ? t('dock.collapse') : t('dock.expand')} />
             <nav className="cb-tabbar" aria-label={t('nav.label')}>
               {tabs.map((it) => (
-                <ButtonBase key={it.id} asChild><Link to={it.to} className="cb-tab" aria-current={isCurrent(it, path) ? 'page' : undefined}>
-                  <span className="cb-tab-icon"><Icon name={it.icon} size="lg" />{badges[it.id] ? <span className="cb-tab-badge" aria-label={`, ${badges[it.id]}`}>{badges[it.id]}</span> : null}</span>
-                  <span data-text-style="label-sm">{t(`nav.${it.id}`)}</span>
-                </Link></ButtonBase>
+                <ButtonBase key={it.id} asChild>
+                  <Link
+                    to={it.to}
+                    className="cb-tab"
+                    aria-current={isCurrent(it, path) ? 'page' : undefined}
+                  >
+                    <span className="cb-tab-icon">
+                      <Icon name={it.icon} size="lg" />
+                      {badges[it.id] ? (
+                        <span className="cb-tab-badge" aria-label={`, ${badges[it.id]}`}>
+                          {badges[it.id]}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span data-text-style="label-sm">{t(`nav.${it.id}`)}</span>
+                  </Link>
+                </ButtonBase>
               ))}
-              <ButtonBase ref={moreBtn} type="button" className="cb-tab" data-current={moreCurrent || undefined} aria-expanded={open} aria-controls={extraId} onClick={() => setSnap(open ? 0 : 1)}>
-                <span className="cb-tab-icon"><Icon name="dots" size="lg" /></span>
+              <ButtonBase
+                ref={moreBtn}
+                type="button"
+                className="cb-tab"
+                data-current={moreCurrent || undefined}
+                aria-expanded={open}
+                aria-controls={extraId}
+                onClick={() => setSnap(open ? 0 : 1)}
+              >
+                <span className="cb-tab-icon">
+                  <Icon name="dots" size="lg" />
+                </span>
                 <span data-text-style="label-sm">{t('more')}</span>
               </ButtonBase>
             </nav>
           </div>
           <div id={extraId} className="cb-dock-extra" inert={!open}>
             <section aria-label={t('dock.actions')}>
-              <h2 data-text-style="body-sm" className="muted cb-dock-title">{t('dock.actions')}</h2>
+              <h2 data-text-style="body-sm" className="muted cb-dock-title">
+                {t('dock.actions')}
+              </h2>
               <div className="cb-dock-actions">
-                <ButtonBase type="button" className="cb-dock-action" onClick={() => { close(); onSearch(); }}>
-                  <Icon name="search" size="md" /><span data-text-style="body-sm">{t('dock.search')}</span>
+                <ButtonBase
+                  type="button"
+                  className="cb-dock-action"
+                  onClick={() => {
+                    close();
+                    onSearch();
+                  }}
+                >
+                  <Icon name="search" size="md" />
+                  <span data-text-style="body-sm">{t('dock.search')}</span>
                 </ButtonBase>
                 {ACTIONS.map((a) => (
-                  <ButtonBase key={a.id} asChild><Link to={a.to} search={{ add: true } as never} className="cb-dock-action" onClick={() => close()}>
-                    <Icon name={a.icon} size="md" /><span data-text-style="body-sm">{t(`dock.${a.id}`)}</span>
-                  </Link></ButtonBase>
+                  <ButtonBase key={a.id} asChild>
+                    <Link
+                      to={a.to}
+                      search={{ add: true } as never}
+                      className="cb-dock-action"
+                      onClick={() => close()}
+                    >
+                      <Icon name={a.icon} size="md" />
+                      <span data-text-style="body-sm">{t(`dock.${a.id}`)}</span>
+                    </Link>
+                  </ButtonBase>
                 ))}
               </div>
             </section>
             <nav aria-label={t('nav.sections')}>
-              <h2 data-text-style="body-sm" className="muted cb-dock-title">{t('nav.sections')}</h2>
+              <h2 data-text-style="body-sm" className="muted cb-dock-title">
+                {t('nav.sections')}
+              </h2>
               <div className="cb-dock-links">
                 {extra.map((it) => (
-                  <ButtonBase key={it.id} asChild><Link to={it.to} className="cb-more-link" onClick={() => close()} aria-current={isCurrent(it, path) ? 'page' : undefined}>
-                    <Icon name={it.icon} size="md" /><span data-text-style="body">{t(`nav.${it.id}`)}</span><span className="spacer" /><Icon name="chev" size="sm" />
-                  </Link></ButtonBase>
+                  <ButtonBase key={it.id} asChild>
+                    <Link
+                      to={it.to}
+                      className="cb-more-link"
+                      onClick={() => close()}
+                      aria-current={isCurrent(it, path) ? 'page' : undefined}
+                    >
+                      <Icon name={it.icon} size="md" />
+                      <span data-text-style="body">{t(`nav.${it.id}`)}</span>
+                      <span className="spacer" />
+                      <Icon name="chev" size="sm" />
+                    </Link>
+                  </ButtonBase>
                 ))}
               </div>
             </nav>

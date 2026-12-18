@@ -12,9 +12,12 @@ export function useDebounced<A>(run: (a: A) => void, ms = 500) {
     if (p) fn.current(p.a);
   }, []);
   useEffect(() => flush, [flush]);
-  return useCallback((a: A) => {
-    pending.current = { a };
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, ms);
-  }, [flush, ms]);
+  return useCallback(
+    (a: A) => {
+      pending.current = { a };
+      clearTimeout(timer.current);
+      timer.current = setTimeout(flush, ms);
+    },
+    [flush, ms],
+  );
 }

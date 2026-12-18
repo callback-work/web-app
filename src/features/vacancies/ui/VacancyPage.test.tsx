@@ -11,7 +11,13 @@ const TEXT = `Аналитик данных в маркетплейс
 - Python
 - Tableau`;
 const ANALYSIS = {
-  title: 'Аналитик данных', company: 'Северный Ветер', city: 'Казань', format: 'remote', salaryFrom: 120000, salaryTo: null, duties: ['Считать метрики маркетплейса'],
+  title: 'Аналитик данных',
+  company: 'Северный Ветер',
+  city: 'Казань',
+  format: 'remote',
+  salaryFrom: 120000,
+  salaryTo: null,
+  duties: ['Считать метрики маркетплейса'],
   requirements: [
     { text: 'SQL', must: true, have: 'yes', evidence: 'Писал запросы к базе' },
     { text: 'Python', must: true, have: 'yes', evidence: '' },
@@ -20,30 +26,44 @@ const ANALYSIS = {
 };
 
 function ollama(reply: () => Response) {
-  const fn = vi.fn(async (url: RequestInfo | URL) => (String(url).endsWith('/api/chat') ? reply() : new Response('{}', { status: 404 })));
+  const fn = vi.fn(async (url: RequestInfo | URL) =>
+    String(url).endsWith('/api/chat') ? reply() : new Response('{}', { status: 404 }),
+  );
   vi.stubGlobal('fetch', fn);
   return fn;
 }
 
 beforeEach(() => {
   window.localStorage.setItem('callback:space', 'sample');
-  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: async () => {} } });
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: { request: async () => {} },
+  });
   disconnectLocal();
 });
 
 describe('VacancyPage', () => {
   it('shows the verdict, requirements and company for a sample vacancy', async () => {
     const { user } = await renderApp('/vacancies/v-alfa');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Junior Data Analyst' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Junior Data Analyst' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('86')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Стоит откликнуться' })).toBeInTheDocument();
-    expect(screen.getByText('Отвечает на 41 из 52 откликов пользователей Callback')).toBeInTheDocument();
+    expect(
+      screen.getByText('Отвечает на 41 из 52 откликов пользователей Callback'),
+    ).toBeInTheDocument();
     expect(screen.getByText('5 из 8 есть')).toBeInTheDocument();
-    const reqs = screen.getByRole('heading', { name: 'Требования' }).closest('section, div')!.parentElement!;
+    const reqs = screen
+      .getByRole('heading', { name: 'Требования' })
+      .closest('section, div')!.parentElement!;
     expect(within(reqs).getAllByText('Есть в резюме')).toHaveLength(5);
     expect(within(reqs).getAllByText('Нет в резюме')).toHaveLength(3);
     expect(screen.getByText('Готовить отчёты для команд продукта')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Подготовить отклик' })).toHaveAttribute('href', expect.stringContaining('/adapt/v-alfa'));
+    expect(screen.getByRole('link', { name: 'Подготовить отклик' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/adapt/v-alfa'),
+    );
     await user.click(screen.getByRole('button', { name: 'Сохранено' }));
     expect(await screen.findByRole('button', { name: 'Сохранить' })).toBeInTheDocument();
   });
@@ -57,14 +77,23 @@ describe('VacancyPage', () => {
   it('lets the model check a quick vacancy and updates the score', async () => {
     connectLocal('http://localhost:11434', 'llama3.1:8b');
     let answer!: (r: Response) => void;
-    const fetch = ollama(() => new Promise<Response>((ok) => { answer = ok; }) as unknown as Response);
+    const fetch = ollama(
+      () =>
+        new Promise<Response>((ok) => {
+          answer = ok;
+        }) as unknown as Response,
+    );
     const view = await renderApp('/vacancies');
     const v = await vacanciesApi.add(TEXT);
     await view.router.navigate({ to: `/vacancies/${v.id}` });
-    expect(await screen.findByText(/Модель разбирает вакансию и сверяет требования с резюме/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Модель разбирает вакансию и сверяет требования с резюме/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Для этого нужна модель/)).not.toBeInTheDocument();
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    const body = JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    const body = JSON.parse(
+      String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
+    );
     expect(body.messages[1].content).toContain('ВАКАНСИЯ:\nАналитик данных в маркетплейс');
     expect(body.messages[1].content).toContain('Должность: Junior аналитик данных');
     expect(body.messages[1].content).not.toContain('v.dodonov@mail.ru');
@@ -85,8 +114,12 @@ describe('VacancyPage', () => {
     await view.router.navigate({ to: `/vacancies/${v.id}` });
     const line = await screen.findByText(/Модель не разобрала вакансию/);
     expect(screen.getByText('быстрая оценка')).toBeInTheDocument();
-    fetch.mockImplementation(async () => new Response(JSON.stringify({ message: { content: JSON.stringify(ANALYSIS) } })));
-    await view.user.click(within(line.closest('[role=alert]')!).getByRole('button', { name: 'Повторить' }));
+    fetch.mockImplementation(
+      async () => new Response(JSON.stringify({ message: { content: JSON.stringify(ANALYSIS) } })),
+    );
+    await view.user.click(
+      within(line.closest('[role=alert]')!).getByRole('button', { name: 'Повторить' }),
+    );
     await waitFor(() => expect(screen.queryByText('быстрая оценка')).not.toBeInTheDocument());
     expect(screen.getByText('80')).toBeInTheDocument();
   });

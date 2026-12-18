@@ -4,14 +4,21 @@ import { createHash } from 'node:crypto';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 
-const PROVIDERS = ['https://api.anthropic.com', 'https://api.openai.com', 'https://api.x.ai', 'https://generativelanguage.googleapis.com'];
+const PROVIDERS = [
+  'https://api.anthropic.com',
+  'https://api.openai.com',
+  'https://api.x.ai',
+  'https://generativelanguage.googleapis.com',
+];
 const OLLAMA = ['http://localhost:*', 'http://127.0.0.1:*', 'http://[::1]:*'];
 function csp(): Plugin {
   return {
     name: 'callback-csp',
     apply: 'build',
     transformIndexHtml(html) {
-      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+        (m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`,
+      );
       const policy = [
         "default-src 'self'",
         `script-src 'self' ${hashes.join(' ')}`,
@@ -24,7 +31,10 @@ function csp(): Plugin {
         "base-uri 'self'",
         "form-action 'none'",
       ].join('; ');
-      return html.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+      return html.replace(
+        '<meta charset="utf-8" />',
+        `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
+      );
     },
   };
 }

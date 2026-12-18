@@ -1,6 +1,14 @@
 import type { Application, Resume, Vacancy } from '@/shared/model/types';
 import { addDays } from '@/shared/lib/intl';
-import { channel, currentSpace, readRows, writeIdb, ROW_STORES, type Loaded, type RowStore } from '@/shared/lib/idb';
+import {
+  channel,
+  currentSpace,
+  readRows,
+  writeIdb,
+  ROW_STORES,
+  type Loaded,
+  type RowStore,
+} from '@/shared/lib/idb';
 import { readStored, writeStored } from '@/shared/lib/storage';
 
 export interface Db {
@@ -33,7 +41,11 @@ export function migrateDb(saved: SavedDb): Db {
 
 export const db: Db = { version: VERSION, applications: [], vacancies: [], resumes: [] };
 
-const written: Record<RowStore, Map<string, string>> = { applications: new Map(), vacancies: new Map(), resumes: new Map() };
+const written: Record<RowStore, Map<string, string>> = {
+  applications: new Map(),
+  vacancies: new Map(),
+  resumes: new Map(),
+};
 
 function remember(rows: Loaded['rows']) {
   for (const s of ROW_STORES) written[s] = new Map(rows[s].map((x) => [x.id, JSON.stringify(x)]));
@@ -44,7 +56,10 @@ export function fillDb(rows: Loaded['rows']) {
   const d = migrateDb(saved);
   Object.assign(db, d);
   remember(rows);
-  if (saved.version !== d.version) { writeStored('dbVersion', d.version); persist(); }
+  if (saved.version !== d.version) {
+    writeStored('dbVersion', d.version);
+    persist();
+  }
 }
 
 let queued = false;
@@ -57,7 +72,9 @@ export function persist() {
     const rows: Partial<Record<RowStore, { put: unknown[]; del: string[] }>> = {};
     for (const s of ROW_STORES) {
       const now = new Map((db[s] as { id: string }[]).map((x) => [x.id, JSON.stringify(x)]));
-      const put = [...now].filter(([id, json]) => written[s].get(id) !== json).map(([id]) => JSON.parse(now.get(id)!));
+      const put = [...now]
+        .filter(([id, json]) => written[s].get(id) !== json)
+        .map(([id]) => JSON.parse(now.get(id)!));
       const del = [...written[s].keys()].filter((id) => !now.has(id));
       if (put.length || del.length) rows[s] = { put, del };
       written[s] = now;

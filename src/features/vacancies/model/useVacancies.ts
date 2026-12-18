@@ -5,10 +5,15 @@ import { trackerKeys } from '@/features/tracker/model/useTracker';
 import type { Profile } from '@/features/profile/model/store';
 import { excluded, rank } from './rank';
 
-export const vacancyKeys = { all: ['vacancies'] as const, one: (id: string) => ['vacancies', id] as const };
+export const vacancyKeys = {
+  all: ['vacancies'] as const,
+  one: (id: string) => ['vacancies', id] as const,
+};
 
-export const useVacancies = () => useQuery({ queryKey: vacancyKeys.all, queryFn: vacanciesApi.list });
-export const useVacancy = (id: string) => useQuery({ queryKey: vacancyKeys.one(id), queryFn: () => vacanciesApi.get(id) });
+export const useVacancies = () =>
+  useQuery({ queryKey: vacancyKeys.all, queryFn: vacanciesApi.list });
+export const useVacancy = (id: string) =>
+  useQuery({ queryKey: vacancyKeys.one(id), queryFn: () => vacanciesApi.get(id) });
 
 function useInvalidate() {
   const qc = useQueryClient();
@@ -18,12 +23,22 @@ function useInvalidate() {
 export const useAddVacancy = () => {
   const inv = useInvalidate();
   const qc = useQueryClient();
-  return useMutation({ mutationFn: vacanciesApi.add, onSuccess: () => { inv(); void qc.invalidateQueries({ queryKey: trackerKeys.all }); } });
+  return useMutation({
+    mutationFn: vacanciesApi.add,
+    onSuccess: () => {
+      inv();
+      void qc.invalidateQueries({ queryKey: trackerKeys.all });
+    },
+  });
 };
 
 const running = new Map<string, Promise<Vacancy>>();
 export function analyzeOnce(id: string) {
-  if (!running.has(id)) running.set(id, vacanciesApi.analyze(id).finally(() => running.delete(id)));
+  if (!running.has(id))
+    running.set(
+      id,
+      vacanciesApi.analyze(id).finally(() => running.delete(id)),
+    );
   return running.get(id)!;
 }
 export const isAnalyzing = (id: string) => running.has(id);
@@ -31,18 +46,50 @@ export const isAnalyzing = (id: string) => running.has(id);
 export const useAnalyzeVacancy = () => {
   const inv = useInvalidate();
   const qc = useQueryClient();
-  return useMutation({ mutationFn: analyzeOnce, onSuccess: () => { inv(); void qc.invalidateQueries({ queryKey: trackerKeys.all }); } });
+  return useMutation({
+    mutationFn: analyzeOnce,
+    onSuccess: () => {
+      inv();
+      void qc.invalidateQueries({ queryKey: trackerKeys.all });
+    },
+  });
 };
-export const useSaveVacancy = () => { const inv = useInvalidate(); return useMutation({ mutationFn: ({ id, saved }: { id: string; saved: boolean }) => vacanciesApi.setSaved(id, saved), onSuccess: inv }); };
-export const useHideVacancy = () => { const inv = useInvalidate(); return useMutation({ mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) => vacanciesApi.setHidden(id, hidden), onSuccess: inv }); };
-export const useLinkVacancy = () => { const inv = useInvalidate(); return useMutation({ mutationFn: ({ id, appId }: { id: string; appId: string }) => vacanciesApi.link(id, appId), onSuccess: inv }); };
+export const useSaveVacancy = () => {
+  const inv = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, saved }: { id: string; saved: boolean }) => vacanciesApi.setSaved(id, saved),
+    onSuccess: inv,
+  });
+};
+export const useHideVacancy = () => {
+  const inv = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) =>
+      vacanciesApi.setHidden(id, hidden),
+    onSuccess: inv,
+  });
+};
+export const useLinkVacancy = () => {
+  const inv = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, appId }: { id: string; appId: string }) => vacanciesApi.link(id, appId),
+    onSuccess: inv,
+  });
+};
 
 export type VacancyFilter = 'fresh' | 'saved' | 'prep';
 const DAY = 86_400_000;
-export const isFresh = (v: Vacancy) => Date.now() - new Date(v.postedAt).getTime() < 3 * DAY && !v.closed;
+export const isFresh = (v: Vacancy) =>
+  Date.now() - new Date(v.postedAt).getTime() < 3 * DAY && !v.closed;
 
-export function filterVacancies(list: Vacancy[], f: VacancyFilter, preparing: string[], profile?: Profile) {
-  const sorted = [...list].filter((v) => v.applicationId || !excluded(v, profile))
+export function filterVacancies(
+  list: Vacancy[],
+  f: VacancyFilter,
+  preparing: string[],
+  profile?: Profile,
+) {
+  const sorted = [...list]
+    .filter((v) => v.applicationId || !excluded(v, profile))
     .sort((a, b) => Number(!!a.closed) - Number(!!b.closed) || rank(b, profile) - rank(a, profile));
   if (f === 'saved') return sorted.filter((v) => v.saved);
   if (f === 'prep') return sorted.filter((v) => preparing.includes(v.id) && !v.applicationId);
@@ -50,8 +97,17 @@ export function filterVacancies(list: Vacancy[], f: VacancyFilter, preparing: st
 }
 
 export function freshPicks(list: Vacancy[], profile: Profile, n = 3) {
-  return list.filter((v) => isFresh(v) && !v.applicationId && !v.hidden && !excluded(v, profile) && rank(v, profile) >= 60)
-    .sort((a, b) => rank(b, profile) - rank(a, profile)).slice(0, n);
+  return list
+    .filter(
+      (v) =>
+        isFresh(v) &&
+        !v.applicationId &&
+        !v.hidden &&
+        !excluded(v, profile) &&
+        rank(v, profile) >= 60,
+    )
+    .sort((a, b) => rank(b, profile) - rank(a, profile))
+    .slice(0, n);
 }
 
 export function verdict(score: number): 'high' | 'mid' | 'low' {

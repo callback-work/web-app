@@ -1,6 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { daysLeft, estimate, HOURS_A_DAY, OVERHEAD, planDays, questionsFor, setTestChecks, splitBrief, useTestChecks } from './testTask';
+import {
+  daysLeft,
+  estimate,
+  HOURS_A_DAY,
+  OVERHEAD,
+  planDays,
+  questionsFor,
+  setTestChecks,
+  splitBrief,
+  useTestChecks,
+} from './testTask';
 
 const NOW = new Date('2026-12-18T10:00:00.000Z');
 const inDays = (n: number) => new Date(NOW.getTime() + n * 86_400_000).toISOString();
@@ -17,8 +27,15 @@ afterEach(() => {
 
 describe('splitBrief', () => {
   it('splits by lines, separators and «и», dropping list markers and short bits', () => {
-    expect(splitBrief('1. Написать SQL-запрос\n- Построить дашборд; сделать выводы, ок')).toEqual(['Написать SQL-запрос', 'Построить дашборд', 'сделать выводы']);
-    expect(splitBrief('SQL-запросы к базе заказов и короткий вывод в Excel')).toEqual(['SQL-запросы к базе заказов', 'короткий вывод в Excel']);
+    expect(splitBrief('1. Написать SQL-запрос\n- Построить дашборд; сделать выводы, ок')).toEqual([
+      'Написать SQL-запрос',
+      'Построить дашборд',
+      'сделать выводы',
+    ]);
+    expect(splitBrief('SQL-запросы к базе заказов и короткий вывод в Excel')).toEqual([
+      'SQL-запросы к базе заказов',
+      'короткий вывод в Excel',
+    ]);
     expect(splitBrief('')).toEqual([]);
   });
 });
@@ -43,7 +60,11 @@ describe('estimate', () => {
   });
 
   it('falls back to other and keeps only the overhead for an empty brief', () => {
-    expect(estimate('Подумать хорошенько').parts[0]).toEqual({ text: 'Подумать хорошенько', kind: 'other', hours: 2 });
+    expect(estimate('Подумать хорошенько').parts[0]).toEqual({
+      text: 'Подумать хорошенько',
+      kind: 'other',
+      hours: 2,
+    });
     expect(estimate('')).toEqual({ parts: [], hours: OVERHEAD, size: 'evening' });
   });
 });
@@ -79,12 +100,17 @@ describe('planDays', () => {
   const parts = estimate('SQL-запросы к базе заказов и короткий вывод в Excel').parts;
 
   it('lists steps in order without a due date', () => {
-    expect(planDays(parts, undefined, labels)).toEqual([{ items: ['Прочитать', 'SQL-запросы к базе заказов', 'Короткий вывод в Excel', 'Проверить'] }]);
+    expect(planDays(parts, undefined, labels)).toEqual([
+      { items: ['Прочитать', 'SQL-запросы к базе заказов', 'Короткий вывод в Excel', 'Проверить'] },
+    ]);
   });
 
   it('spreads steps over the days before the deadline', () => {
     const plan = planDays(parts, inDays(3), labels);
-    expect(plan.map((d) => d.items)).toEqual([['Прочитать', 'SQL-запросы к базе заказов'], ['Короткий вывод в Excel', 'Проверить']]);
+    expect(plan.map((d) => d.items)).toEqual([
+      ['Прочитать', 'SQL-запросы к базе заказов'],
+      ['Короткий вывод в Excel', 'Проверить'],
+    ]);
     expect(plan[0].date!.toDateString()).toBe(NOW.toDateString());
     expect(plan[1].date!.getTime() - plan[0].date!.getTime()).toBe(86_400_000);
   });

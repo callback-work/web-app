@@ -23,7 +23,9 @@ describe('invite', () => {
     expect(result.current.joined).toBe(0);
     act(() => inviteStore.set({ code: 'ABC123', joined: 2 }));
     expect(result.current).toEqual({ code: 'ABC123', joined: 2 });
-    expect(inviteLink('ABC123')).toBe(`${window.location.origin}${window.location.pathname}#/welcome?ref=ABC123`);
+    expect(inviteLink('ABC123')).toBe(
+      `${window.location.origin}${window.location.pathname}#/welcome?ref=ABC123`,
+    );
   });
 
   it('keeps a saved code across reloads', async () => {

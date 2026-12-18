@@ -24,7 +24,11 @@ export async function openAt(path: string) {
   return r;
 }
 
-export async function goTo({ router }: Pick<Awaited<ReturnType<typeof renderApp>>, 'router'>, to: string, search?: Record<string, unknown>) {
+export async function goTo(
+  { router }: Pick<Awaited<ReturnType<typeof renderApp>>, 'router'>,
+  to: string,
+  search?: Record<string, unknown>,
+) {
   await router.navigate({ to, search: search as never });
   await waitFor(() => expect(router.state.location.pathname).toBe(to));
 }
@@ -39,11 +43,16 @@ export async function seedApps(apps: (NewApplication & { patch?: Partial<Applica
 }
 
 export const menuItem = (menu: string, item: string) =>
-  within(document.getElementById(screen.getByRole('button', { name: menu }).getAttribute('aria-controls')!)!).getByText(item);
+  within(
+    document.getElementById(
+      screen.getByRole('button', { name: menu }).getAttribute('aria-controls')!,
+    )!,
+  ).getByText(item);
 
 export async function toastAction(text: string, action: string) {
   const el = (await screen.findByText(text)).closest('.cb-toast') as HTMLElement;
   return within(el).getByText(action);
 }
 
-export const section = (title: string) => screen.getByRole('heading', { name: title }).closest('section') as HTMLElement;
+export const section = (title: string) =>
+  screen.getByRole('heading', { name: title }).closest('section') as HTMLElement;
