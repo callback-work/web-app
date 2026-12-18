@@ -3,11 +3,10 @@ import { db } from '@/shared/api/db';
 import { createStore } from '@/shared/lib/store';
 import { trackerApi } from '@/features/tracker/api/tracker.api';
 import { ruleFor } from '@/features/tracker/model/corrections';
-import { modelReady, readByModel, readByRules, relevant, type Reading } from './classify';
+import { SURE, modelReady, readByModel, readByRules, relevant, type Reading } from './classify';
 import { addReview } from './review';
 import type { Letter } from './helper';
 
-const SURE = 0.85;
 const SEEN_MAX = 3000;
 
 const seenStore = createStore<{ ids: string[] }>({ ids: [] }, 'mail-seen');

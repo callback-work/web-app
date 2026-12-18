@@ -2,8 +2,13 @@ import type { AppStatus, Application } from '@/shared/model/types';
 import { ask } from '@/features/models/model/llm';
 import { routeFor } from '@/features/models/model/store';
 import type { Letter } from './helper';
+import { cleanLetter } from './clean';
 
 export type Read = AppStatus | 'none';
+
+export const SURE = 0.85;
+const SHORT = 2000;
+const LONG = 6000;
 
 export interface Reading { company: string; role: string; status: Read; quote: string; confidence: number }
 
@@ -50,7 +55,7 @@ function sentenceWith(text: string, re: RegExp): string {
 }
 
 export function readByRules(l: Letter, apps: Application[]): Reading {
-  const text = `${l.subject}. ${l.text}`;
+  const text = `${l.subject}. ${cleanLetter(l.text)}`;
   const hit = RULES.find(([re]) => re.test(text));
   const company = knownCompany(l, apps) ?? (isFromBoard(l) ? '' : (l.from.name ?? '').trim());
   if (!hit) return { company, role: '', status: 'none', quote: '', confidence: 0 };
@@ -84,7 +89,7 @@ none — письмо не про конкретный отклик: подбо�
 
 export const modelReady = () => routeFor('mail') !== null;
 
-export async function readByModel(l: Letter, apps: Application[], name?: string): Promise<Reading> {
+async function askModel(l: Letter, text: string, apps: Application[], name?: string): Promise<Reading> {
   const companies = [...new Set(apps.filter((a) => !a.archived).map((a) => a.company))].slice(0, 60);
   const { data } = await ask<Reading>({
     task: 'mail',
@@ -94,7 +99,7 @@ export async function readByModel(l: Letter, apps: Application[], name?: string)
       `ОТ: ${l.from.name ? `${l.from.name} <${l.from.address}>` : l.from.address}`,
       `ТЕМА: ${l.subject}`,
       ...(l.date ? [`ДАТА: ${l.date}`] : []),
-      `\nПИСЬМО:\n${l.text.slice(0, 2000)}`,
+      `\nПИСЬМО:\n${text}`,
     ].join('\n'),
     schema: SCHEMA,
     maxTokens: 400,
@@ -104,4 +109,11 @@ export async function readByModel(l: Letter, apps: Application[], name?: string)
   const status = STATUSES.includes(data.status) ? data.status : 'none';
   const confidence = typeof data.confidence === 'number' ? Math.min(1, Math.max(0, data.confidence)) : 0.5;
   return { company: String(data.company ?? '').trim(), role: String(data.role ?? '').trim(), status, quote: String(data.quote ?? '').trim().slice(0, 300), confidence };
+}
+
+export async function readByModel(l: Letter, apps: Application[], name?: string): Promise<Reading> {
+  const text = cleanLetter(l.text);
+  const first = await askModel(l, text.slice(0, SHORT), apps, name);
+  if (text.length <= SHORT || (first.status !== 'none' && first.confidence >= SURE)) return first;
+  return askModel(l, text.slice(0, LONG), apps, name);
 }
