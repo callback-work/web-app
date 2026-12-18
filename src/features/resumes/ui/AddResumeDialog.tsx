@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Field, FileDrop, Modal, NavList, NavRow, StatusLine, TextAreaField } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { ApiError } from '@/shared/api/client';
 import { useParseResume } from '../model/useResumes';
+import { incomingResume, useIncomingResume } from '../model/incoming';
 import type { ParseInput } from '../api/resumes.api';
 import type { ParseProgress } from '../model/parse';
 import { useConsentGate } from '@/features/onboarding';
@@ -21,6 +22,16 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const [url, setUrl] = useState('');
   const ready = view === 'link' ? url.trim().length > 10 : text.trim().length >= 20;
   const [rejected, setRejected] = useState(false);
+  // A resume the extension brought: its text goes into the text view, once.
+  const incoming = useIncomingResume();
+  const [fromSite, setFromSite] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || !incoming) return;
+    setView('text');
+    setText(incoming.text);
+    setFromSite(t(`common:source.${incoming.source}`));
+    incomingResume.set(() => null);
+  }, [open, incoming, t]);
   const input = useRef<HTMLInputElement>(null);
   const err = rejected ? 'format' : parse.error instanceof ApiError ? parse.error.message : null;
   const { gate, dialog } = useConsentGate();
@@ -37,7 +48,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const file = (f: File) => { setRejected(false); run({ kind: 'file', file: f }); };
 
   return (<>
-    <Modal open={open} onClose={() => { onClose(); setView('pick'); setRejected(false); parse.reset(); }} title={t('addDialog.title')} width={560}
+    <Modal open={open} onClose={() => { onClose(); setView('pick'); setRejected(false); setFromSite(null); parse.reset(); }} title={t('addDialog.title')} width={560}
       footer={view !== 'pick' ? <><Button kind="ghost" size="md" onClick={() => setView('pick')}>{t('addDialog.back')}</Button><Button size="md" loading={parse.isPending} disabled={!ready} onClick={() => run(view === 'link' ? { kind: 'link', url: url.trim() } : { kind: view === 'text' ? 'text' : 'story', text })}>{parse.isPending ? live : t('addDialog.parse')}</Button></> : undefined}>
       {err === 'scan' && <StatusLine tone="error" action={{ label: t('addDialog.another'), onClick: () => input.current?.click() }}>{t('addDialog.scan')}</StatusLine>}
       {err === 'format' && <StatusLine tone="error">{t('addDialog.format')}</StatusLine>}
@@ -61,9 +72,10 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
         </NavList>
       </> : view === 'link' ? (
         <Field label={t('addDialog.linkLabel')} type="url" inputMode="url" placeholder="https://hh.ru/resume/…" value={url} onChange={(e) => setUrl(e.target.value)} hint={t('addDialog.linkHint')} />
-      ) : (
+      ) : (<>
+        {fromSite && view === 'text' && <StatusLine tone="info" icon="puzzle">{t('addDialog.fromExt', { site: fromSite })}</StatusLine>}
         <TextAreaField label={view === 'text' ? t('addDialog.textLabel') : t('addDialog.storyLabel')} placeholder={view === 'story' ? t('addDialog.storyPh') : undefined} value={text} onChange={setText} rows={10} />
-      )}
+      </>)}
     </Modal>
     {dialog}
   </>);

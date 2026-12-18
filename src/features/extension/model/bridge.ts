@@ -8,6 +8,7 @@ import { resumeText } from '@/features/vacancies/model/analyze';
 import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.api';
 import { adaptationStore, packageTexts } from '@/features/adaptation';
 import { trackerApi, type BoardStatus } from '@/features/tracker/api/tracker.api';
+import { incomingResume, type Incoming } from '@/features/resumes/model/incoming';
 import type { Vacancy } from '@/shared/model/types';
 import { markPresent, type ExtFeature } from './presence';
 
@@ -24,7 +25,8 @@ const FROM_EXT = 'callback-ext';
 type FromExt =
   | { from: typeof FROM_EXT; type: 'hello'; v: number; version?: string; features?: ExtFeature[] }
   | { from: typeof FROM_EXT; type: 'vacancy'; qid: string; vacancy: Captured }
-  | { from: typeof FROM_EXT; type: 'statuses'; qid: string; items: BoardStatus[]; add: boolean };
+  | { from: typeof FROM_EXT; type: 'statuses'; qid: string; items: BoardStatus[]; add: boolean }
+  | { from: typeof FROM_EXT; type: 'resume'; qid: string; resume: Incoming & { title: string } };
 
 const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
@@ -64,6 +66,23 @@ function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: b
   });
 }
 
+/**
+ * R-02: the user's resume from a board opens in «add a resume» with its text, to be checked and parsed there:
+ * the model and the consent to it work as for a pasted text. In the example it waits in the extension.
+ */
+let resumeShown: string | null = null;
+function takeResume(qid: string, r: Incoming) {
+  if (currentSpace() === 'sample') {
+    if (resumeShown !== qid) toast(i18next.t('extension:resumeDemo'));
+    resumeShown = qid;
+    return;
+  }
+  if (typeof r?.text !== 'string') return;
+  incomingResume.set(() => ({ source: r.source, url: r.url, text: r.text }));
+  post({ type: 'resumeAck', qid });
+  location.hash = '#/resumes?add=true';
+}
+
 export function startBridge(qc: QueryClient) {
   window.addEventListener('message', (e: MessageEvent<FromExt>) => {
     if (e.source !== window || e.origin !== location.origin || e.data?.from !== FROM_EXT) return;
@@ -73,6 +92,7 @@ export function startBridge(qc: QueryClient) {
       return sendState();
     }
     if (m.type === 'statuses') return takeStatuses(qc, m.qid, m.items, m.add);
+    if (m.type === 'resume') return takeResume(m.qid, m.resume);
     if (m.type !== 'vacancy') return;
     // A job sent into the example would vanish with it: it waits in the extension for the user's own data.
     if (currentSpace() === 'sample') return post({ type: 'refuse', qid: m.qid, reason: 'demo' });
