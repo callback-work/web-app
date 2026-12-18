@@ -19,8 +19,9 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { copyText } from '@/features/events/model/calendar';
-import { useProfile } from '@/features/profile';
-import { factsFor, useFacts } from '@/features/memory';
+import { useProfile } from '@/features/profile/model/store';
+import { factsFor } from '@/features/memory/model/facts';
+import { useFacts } from '@/features/memory/model/useFacts';
 import {
   addPerson,
   isDue,

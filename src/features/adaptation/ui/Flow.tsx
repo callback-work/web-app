@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useParams } from '@tanstack/react-router';
 import { Card, Empty, Button, PageHeader, Skeleton, Stepper } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useVacancy } from '@/features/vacancies';
+import { useVacancy } from '@/features/vacancies/model/useVacancies';
 import { mainResume, useResumes } from '@/features/resumes/model/useResumes';
 import type { Resume, Vacancy } from '@/shared/model/types';
 import { getSession, useAdaptation } from '../model/store';

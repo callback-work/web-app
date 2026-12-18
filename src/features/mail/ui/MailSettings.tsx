@@ -8,7 +8,7 @@ import {
 } from '@/features/tracker/model/corrections';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useExtension } from '@/features/extension';
+import { useExtension } from '@/features/extension/model/presence';
 import { helper, mailErrorCode } from '../model/helper';
 import { clearReview } from '../model/review';
 import { disconnect, mailboxName, markChecked, setMailStatus, useMail } from '../model/store';

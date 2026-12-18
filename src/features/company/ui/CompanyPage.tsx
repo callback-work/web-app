@@ -23,19 +23,19 @@ import type { Application, Vacancy } from '@/shared/model/types';
 import { useApplications } from '@/features/tracker/model/useTracker';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { useDebriefs } from '@/features/events/model/debrief';
-import { factsFor, useFacts } from '@/features/memory';
+import { factsFor } from '@/features/memory/model/facts';
+import { useFacts } from '@/features/memory/model/useFacts';
+import { NextMove, People } from '@/features/targets/ui/TargetBlocks';
 import {
-  NextMove,
-  People,
   addTarget,
   removeTarget,
   updateTarget,
   useTargetOf,
-} from '@/features/targets';
-import type { Target, Tier } from '@/features/targets';
+} from '@/features/targets/model/targets';
+import type { Target, Tier } from '@/features/targets/model/targets';
 import { companyAsks, companyMoments, companyStats, sameCompany } from '../model/company';
 import type { CompanyStats, Moment } from '../model/company';
-import { useIsPro } from '@/features/billing';
+import { useIsPro } from '@/features/billing/model/plan';
 
 const TIERS: Tier[] = ['dream', 'good', 'backup'];
 

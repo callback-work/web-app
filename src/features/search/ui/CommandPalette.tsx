@@ -6,7 +6,7 @@ import { Dialog, DialogContent } from '@/shared/ui/vega';
 import { Button, Icon, Kbd, StageBadge, useReleaseScroll } from '@/shared/ui';
 import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useApplications } from '@/features/tracker';
+import { useApplications } from '@/features/tracker/model/useTracker';
 import { query } from '@/shared/api/client';
 import { db } from '@/shared/api/db';
 import type { AppStatus } from '@/shared/model/types';

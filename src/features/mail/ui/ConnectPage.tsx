@@ -14,8 +14,8 @@ import {
 } from '@/shared/ui';
 import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { copyText } from '@/features/events';
-import { useConsentGate } from '@/features/onboarding';
+import { copyText } from '@/features/events/model/calendar';
+import { useConsentGate } from '@/features/onboarding/ui/ConsentDialog';
 import { inSample } from '@/features/onboarding/model/store';
 import { presenceStore, useExtension } from '@/features/extension/model/presence';
 import { helper, mailErrorCode, mailErrorDetail, useHelper } from '../model/helper';

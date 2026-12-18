@@ -19,9 +19,9 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useMail } from '@/features/mail';
+import { useMail } from '@/features/mail/model/store';
 import type { Application, GroupId, TrackerTab } from '../types';
-import { FREE_MAIL_LIMIT, useIsPro } from '@/features/billing';
+import { FREE_MAIL_LIMIT, useIsPro } from '@/features/billing/model/plan';
 import { groupApplications, lastEvent, useApplications, wasSent } from '../model/useTracker';
 import { ApplicationRow } from './ApplicationRow';
 import { StatusDialog } from './StatusDialog';

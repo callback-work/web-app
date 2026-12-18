@@ -1,6 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store';
 import type { Application, NextKind, Vacancy } from '@/shared/model/types';
-import { firstSent, groupApplications, nextKind } from '@/features/tracker';
+import { firstSent, groupApplications, nextKind } from '@/features/tracker/model/useTracker';
 import type { Advice } from './navigator';
 import { PACE_PLAN, saveProfile, useProfile } from '@/features/profile/model/store';
 import type { Pace } from '@/features/profile/model/store';

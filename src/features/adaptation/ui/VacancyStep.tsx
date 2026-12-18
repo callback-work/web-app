@@ -3,7 +3,8 @@ import { Avatar, Button, Card, Empty, InfoRow, SelectField, StatusLine } from '@
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useDemo } from '@/shared/lib/demo';
-import { placeLine, Score } from '@/features/vacancies';
+import { placeLine } from '@/features/vacancies/ui/VacanciesPage';
+import { Score } from '@/features/vacancies/ui/Score';
 import { dropSession, FREE_LIMIT, saveSession, useAdaptation, usedThisMonth } from '../model/store';
 import { Flow } from './Flow';
 

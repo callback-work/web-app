@@ -16,8 +16,9 @@ import { useParseResume } from '../model/useResumes';
 import { incomingResume, useIncomingResume } from '../model/incoming';
 import type { ParseInput } from '../api/resumes.api';
 import type { ParseProgress } from '../model/parse';
-import { useConsentGate } from '@/features/onboarding';
-import { NoModelLine, useModelReady } from '@/features/models';
+import { useConsentGate } from '@/features/onboarding/ui/ConsentDialog';
+import { NoModelLine } from '@/features/models/ui/NoModelLine';
+import { useModelReady } from '@/features/models/model/store';
 
 type View = 'pick' | 'text' | 'story' | 'link';
 

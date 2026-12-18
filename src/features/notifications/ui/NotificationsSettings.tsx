@@ -11,7 +11,7 @@ import {
   toast,
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useExtension } from '@/features/extension';
+import { useExtension } from '@/features/extension/model/presence';
 import { notify, permission, requestPermission } from '../model/notify';
 import type { NotifyPermission } from '../model/notify';
 import { inQuietHours, setNotifyPrefs, useNotifyPrefs } from '../model/prefs';

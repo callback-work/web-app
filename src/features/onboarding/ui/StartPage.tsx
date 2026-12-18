@@ -4,7 +4,7 @@ import { Badge, BareFrame, Button, Card, StatusLine } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useDemo } from '@/shared/lib/demo';
 import { useOnline } from '@/shared/lib/media';
-import { BackupDialog } from '@/features/privacy';
+import { BackupDialog } from '@/features/privacy/ui/BackupDialog';
 import { startSample, useOnboarding } from '../model/store';
 import { ConsentDialog } from './ConsentDialog';
 

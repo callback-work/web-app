@@ -1,6 +1,6 @@
 import { Button, Card, CloseButton, TileIcon } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useExtension } from '@/features/extension';
+import { useExtension } from '@/features/extension/model/presence';
 import { dismissExtTip, extensionSupported, useOnboarding } from '../model/store';
 
 export function ExtensionTip() {

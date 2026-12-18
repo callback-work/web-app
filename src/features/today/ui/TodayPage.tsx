@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useDueTargets } from '@/features/targets';
+import { useDueTargets } from '@/features/targets/model/targets';
 import { PopoverClose } from '@/shared/ui/vega';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -29,21 +29,20 @@ import type { Format } from '@/shared/lib/intl';
 import { useDemo } from '@/shared/lib/demo';
 import { db } from '@/shared/api/db';
 import { query } from '@/shared/api/client';
-import { silenceDays, useApplications } from '@/features/tracker';
+import { silenceDays, useApplications } from '@/features/tracker/model/useTracker';
 import {
   ChooseTimeDialog,
-  InterviewBanner,
-  remindDue,
   SilenceDialog,
   TestSubmitDialog,
-  useFinished,
-  useReopenSearch,
-} from '@/features/events';
-import { freshPicks, profileFit, useVacancies } from '@/features/vacancies';
-import { FREE_LIMIT, useAdaptation, usedThisMonth } from '@/features/adaptation';
-import { useProfile } from '@/features/profile';
-import { useNotifyPrefs } from '@/features/notifications';
-import { useIsPro } from '@/features/billing';
+} from '@/features/events/ui/EventDialogs';
+import { InterviewBanner } from '@/features/events/ui/InterviewBanner';
+import { remindDue, useFinished, useReopenSearch } from '@/features/events/model/finish';
+import { freshPicks, useVacancies } from '@/features/vacancies/model/useVacancies';
+import { profileFit } from '@/features/vacancies/model/rank';
+import { FREE_LIMIT, useAdaptation, usedThisMonth } from '@/features/adaptation/model/store';
+import { useProfile } from '@/features/profile/model/store';
+import { useNotifyPrefs } from '@/features/notifications/model/prefs';
+import { useIsPro } from '@/features/billing/model/plan';
 import { useNavigator } from '../model/useNavigator';
 import { recordAdvice } from '../model/weights';
 import { isOver, useExperiment } from '../model/experiment';
@@ -60,8 +59,9 @@ import {
 } from '../model/useToday';
 import type { AppTask, Task } from '../model/useToday';
 import { PauseDialog } from './PauseDialog';
-import { ExtensionTip } from '@/features/onboarding';
-import { HistoryNotice, ReviewNotice, useMail } from '@/features/mail';
+import { ExtensionTip } from '@/features/onboarding/ui/ExtensionTip';
+import { HistoryNotice, ReviewNotice } from '@/features/mail/ui/History';
+import { useMail } from '@/features/mail/model/store';
 import type { Application, Resume } from '@/shared/model/types';
 import type { Profile } from '@/features/profile/model/store';
 import type { Advice } from '../model/navigator';

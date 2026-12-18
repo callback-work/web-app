@@ -5,7 +5,7 @@ import { Button, Empty, Icon, Logo, StageBadge, StatusLine, TextLink, TileIcon }
 import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { usePhone } from '@/shared/lib/media';
-import { extensionSupported } from '@/features/onboarding';
+import { extensionSupported } from '@/features/onboarding/model/store';
 
 export function LandingPage() {
   const { t } = useT('landing');

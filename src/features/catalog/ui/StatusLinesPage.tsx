@@ -1,8 +1,8 @@
 import { PageHeader, StatusLine, toast } from '@/shared/ui';
 import type { IconName, LineTone } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { InterviewBanner } from '@/features/events';
-import { useApplications } from '@/features/tracker';
+import { InterviewBanner } from '@/features/events/ui/InterviewBanner';
+import { useApplications } from '@/features/tracker/model/useTracker';
 
 export function StatusLinesPage() {
   const { t } = useT('catalog');

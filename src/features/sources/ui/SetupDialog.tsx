@@ -12,10 +12,10 @@ import {
   toast,
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useExtension } from '@/features/extension';
+import { useExtension } from '@/features/extension/model/presence';
 import { CITIES } from '@/shared/model/dictionaries';
 import type { Board } from '@/shared/model/types';
-import { useProfile } from '@/features/profile';
+import { useProfile } from '@/features/profile/model/store';
 import { boardOf, connect, INDEED_SITES, SETUP, useSetup } from '../model/sources';
 import type { Import } from '../model/sources';
 import { SourceIcon } from './SourceIcon';

@@ -40,10 +40,11 @@ import {
   useUpdateApplication,
 } from '@/features/tracker/model/useTracker';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
-import { useProfile } from '@/features/profile';
-import { ProGate } from '@/features/billing';
-import { factsFor, useFacts } from '@/features/memory';
-import { LetterDialog } from '@/features/events';
+import { useProfile } from '@/features/profile/model/store';
+import { ProGate } from '@/features/billing/ui/ProGate';
+import { factsFor } from '@/features/memory/model/facts';
+import { useFacts } from '@/features/memory/model/useFacts';
+import { LetterDialog } from '@/features/events/ui/EventDialogs';
 import {
   asksFor,
   counterAsk,

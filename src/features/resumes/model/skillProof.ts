@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Resume } from '@/shared/model/types';
 import { ask } from '@/features/models/model/llm';
-import { useModelReady } from '@/features/models';
+import { useModelReady } from '@/features/models/model/store';
 import { readStored, writeStored } from '@/shared/lib/storage';
 import { proofLines, unnamed } from './honesty';
 

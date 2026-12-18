@@ -13,7 +13,7 @@ import { useT } from '@/shared/i18n';
 import type { AppStatus, Source } from '@/shared/model/types';
 import { useAddApplication } from '../model/useTracker';
 import { useSuggest } from '@/features/vacancies/model/suggest';
-import { BOARDS, useSourceOptions } from '@/features/sources';
+import { BOARDS, useSourceOptions } from '@/features/sources/model/sources';
 
 const today = () => new Date().toISOString().slice(0, 10);
 

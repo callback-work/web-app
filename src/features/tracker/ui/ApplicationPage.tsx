@@ -22,14 +22,16 @@ import type { AppStatus } from '@/shared/model/types';
 import {
   ChooseTimeDialog,
   HowItWentDialog,
-  InterviewBanner,
   InvitedDialog,
+  SilenceDialog,
+} from '@/features/events/ui/EventDialogs';
+import { InterviewBanner } from '@/features/events/ui/InterviewBanner';
+import {
   OfferBlock,
   RejectionBlock,
   ReviewBlock,
-  SilenceDialog,
   TestTaskBlock,
-} from '@/features/events';
+} from '@/features/events/ui/EventBlocks';
 import {
   confidenceLevel,
   firstSent,

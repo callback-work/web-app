@@ -4,7 +4,7 @@ import { createStore, useStore } from '@/shared/lib/store';
 import { currentSpace } from '@/shared/lib/idb';
 import { i18next } from '@/shared/i18n';
 import { toast } from '@/shared/ui';
-import { useModelReady } from '@/features/models';
+import { useModelReady } from '@/features/models/model/store';
 import { mainResume, useResumes } from '@/features/resumes/model/useResumes';
 import { trackerKeys } from '@/features/tracker/model/useTracker';
 import type { Vacancy } from '@/shared/model/types';

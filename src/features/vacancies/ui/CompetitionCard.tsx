@@ -12,7 +12,7 @@ import {
 import type { BadgeVariant } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useProfile } from '@/features/profile';
+import { useProfile } from '@/features/profile/model/store';
 import { competition, REPORT_DATE } from '../model/competition';
 import type { Level } from '../model/competition';
 

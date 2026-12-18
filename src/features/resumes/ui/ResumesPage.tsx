@@ -18,12 +18,12 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useExtension } from '@/features/extension';
+import { useExtension } from '@/features/extension/model/presence';
 import { buildDocx, downloadBlob } from '@/shared/lib/docx';
-import { copyText } from '@/features/events';
-import { useAdaptation } from '@/features/adaptation';
-import { useVacancies } from '@/features/vacancies';
-import { useApplications } from '@/features/tracker';
+import { copyText } from '@/features/events/model/calendar';
+import { useAdaptation } from '@/features/adaptation/model/store';
+import { useVacancies } from '@/features/vacancies/model/useVacancies';
+import { useApplications } from '@/features/tracker/model/useTracker';
 import type { Resume, Vacancy, Board } from '@/shared/model/types';
 import {
   mainResume,
@@ -36,10 +36,11 @@ import {
 import { AddResumeDialog } from './AddResumeDialog';
 import { useSheetLabels } from './ResumeSheet';
 import { sheetOf, toDocBlocks } from '../model/sheet';
-import { ProGate } from '@/features/billing';
-import { useProfile } from '@/features/profile';
+import { ProGate } from '@/features/billing/ui/ProGate';
+import { useProfile } from '@/features/profile/model/store';
 import { smartTips } from '../model/smartSearch';
-import { SourceIcon, useBoardsWith } from '@/features/sources';
+import { SourceIcon } from '@/features/sources/ui/SourceIcon';
+import { useBoardsWith } from '@/features/sources/model/sources';
 
 export function ResumesPage() {
   const { t } = useT('resumes');

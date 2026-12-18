@@ -2,9 +2,10 @@ import { Badge, Bar, Button, Card, InfoRow, StatusLine, toast } from '@/shared/u
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import type { Application, Vacancy } from '@/shared/model/types';
-import { useAdaptation } from '@/features/adaptation';
+import { useAdaptation } from '@/features/adaptation/model/store';
 import { useDebriefs } from '@/features/events/model/debrief';
-import { factsFor, useFacts } from '@/features/memory';
+import { factsFor } from '@/features/memory/model/facts';
+import { useFacts } from '@/features/memory/model/useFacts';
 import { diagnose } from '../model/diagnosis';
 import type { Diagnosis } from '../model/diagnosis';
 import {

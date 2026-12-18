@@ -1,6 +1,7 @@
 import type { Application, Vacancy } from '@/shared/model/types';
 import { useDebriefs } from '@/features/events/model/debrief';
-import { factsFor, useFacts } from '@/features/memory';
+import { factsFor } from '@/features/memory/model/facts';
+import { useFacts } from '@/features/memory/model/useFacts';
 import type { Pace } from '@/features/profile/model/store';
 import { advise } from './navigator';
 import type { Advice } from './navigator';

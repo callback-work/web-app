@@ -23,8 +23,8 @@ import { sheetText, toDocBlocks } from '../model/sheet';
 import type { SheetBlock } from '../model/sheet';
 import { ResumeSheet } from './ResumeSheet';
 import type { Resume } from '@/shared/model/types';
-import { ProGate } from '@/features/billing';
-import { copyText } from '@/features/events';
+import { ProGate } from '@/features/billing/ui/ProGate';
+import { copyText } from '@/features/events/model/calendar';
 import { useResume } from '../model/useResumes';
 import {
   COUNTRIES,

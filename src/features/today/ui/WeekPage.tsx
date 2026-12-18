@@ -1,9 +1,10 @@
 import { Bar, Button, Card, Empty, PageHeader, Segmented, StageBadge, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useApplications } from '@/features/tracker';
-import { ProCard, useIsPro } from '@/features/billing';
-import { useProfile } from '@/features/profile';
+import { useApplications } from '@/features/tracker/model/useTracker';
+import { ProCard } from '@/features/billing/ui/ProGate';
+import { useIsPro } from '@/features/billing/model/plan';
+import { useProfile } from '@/features/profile/model/store';
 import {
   acceptPlan,
   planAccepted,

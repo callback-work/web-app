@@ -14,7 +14,7 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { ProGate } from '@/features/billing';
+import { ProGate } from '@/features/billing/ui/ProGate';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { useApplications } from '@/features/tracker/model/useTracker';
 import { companyPath } from '@/features/company/model/company';

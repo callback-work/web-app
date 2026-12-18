@@ -12,7 +12,7 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useExtension } from '@/features/extension';
+import { useExtension } from '@/features/extension/model/presence';
 import type { Board } from '@/shared/model/types';
 import { BOARDS, disconnect, reconnect, SETUP, useSetup, useTurnedOn } from '../model/sources';
 import type { BoardInfo } from '../model/sources';

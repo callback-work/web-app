@@ -20,10 +20,10 @@ import { useDebounced } from '@/shared/lib/debounce';
 import type { Resume } from '@/shared/model/types';
 import { useResume, useResumes, useUpdateResume } from '../model/useResumes';
 import { useSuggest } from '@/features/vacancies/model/suggest';
-import { ProfileDialog } from '@/features/profile';
+import { ProfileDialog } from '@/features/profile/ui/ProfileDialog';
 import { checkHonesty } from '../model/honesty';
 import { useSkillProof } from '../model/skillProof';
-import { useModelReady } from '@/features/models';
+import { useModelReady } from '@/features/models/model/store';
 import { HonestyReport } from './HonestyReport';
 import {
   ContactsEditor,

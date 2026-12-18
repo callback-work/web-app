@@ -5,8 +5,8 @@ import { InviteCard } from './InviteCard';
 import { useT } from '@/shared/i18n';
 import { useFormat, addDays } from '@/shared/lib/intl';
 import { setDemo, useDemo } from '@/shared/lib/demo';
-import { useApplications } from '@/features/tracker';
-import { FREE_LIMIT, useAdaptation, usedThisMonth } from '@/features/adaptation';
+import { useApplications } from '@/features/tracker/model/useTracker';
+import { FREE_LIMIT, useAdaptation, usedThisMonth } from '@/features/adaptation/model/store';
 
 export function PlanSettings() {
   const { t } = useT('billing');

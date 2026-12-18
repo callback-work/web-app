@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, ErrorLine, ProgressSteps, StatusLine } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { NoModelLine, OtherModelDialog, useModelReady } from '@/features/models';
+import { NoModelLine } from '@/features/models/ui/NoModelLine';
+import { OtherModelDialog } from '@/features/models/ui/OtherModelDialog';
+import { useModelReady } from '@/features/models/model/store';
 import type { Resume, Vacancy } from '@/shared/model/types';
 import { startGenerate, stopGenerate, useRun } from '../model/run';
 import { Flow } from './Flow';

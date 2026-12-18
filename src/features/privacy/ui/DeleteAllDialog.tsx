@@ -4,7 +4,7 @@ import { useT } from '@/shared/i18n';
 import { useDemo } from '@/shared/lib/demo';
 import { clearStored } from '@/shared/lib/storage';
 import { downloadBlob } from '@/shared/lib/docx';
-import { disconnectMail } from '@/features/mail';
+import { disconnect as disconnectMail } from '@/features/mail/model/store';
 import { backupName, makeBackup } from '../model/backup';
 
 export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

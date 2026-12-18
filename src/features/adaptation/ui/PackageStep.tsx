@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import type { TFunction } from 'i18next';
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   Button,
@@ -16,19 +15,17 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { copyText } from '@/features/events';
+import { copyText } from '@/features/events/model/calendar';
 import type { Resume, Vacancy } from '@/shared/model/types';
-import { saveSession, useAdaptation } from '../model/store';
+import { saveSession } from '../model/store';
 import type { Edit, Session } from '../model/store';
-import { useVacancy } from '@/features/vacancies';
-import { useResumes } from '@/features/resumes/model/useResumes';
 import { useExtension } from '@/features/extension/model/presence';
-import { sheetOf } from '@/features/resumes/model/sheet';
-import { ResumeSheet, useSheetLabels } from '@/features/resumes/ui/ResumeSheet';
-import { applyEdits, coverLinks, rephrase } from '../model/generate';
+import { rephrase } from '../model/generate';
 import type { CoverLink } from '../model/generate';
 import { Flow } from './Flow';
 import { ExportDialog } from './ExportDialog';
+import { ResumeDoc } from './ResumeDoc';
+import { packageTexts, tellHint } from '../model/package';
 
 type Tab = 'cv' | 'cover' | 'hh' | 'qa' | 'msg';
 
@@ -80,80 +77,6 @@ export function PackageStep() {
       }
     </Flow>
   );
-}
-
-const dot = (s: string) => `${s}.`.replace(/\.\.$/, '.');
-const inline = (s: string) =>
-  /^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
-
-export function packageTexts(
-  v: Vacancy,
-  r: Resume,
-  s: Session,
-  t: TFunction,
-  list: (x: string[]) => string,
-) {
-  const doc = applyEdits(r, s.edits);
-  const made = s.texts;
-  const fact = doc.experience[0]?.bullets[0] ?? '';
-  const links = coverLinks(v, doc, s);
-  const backed = links.filter((l) => l.fact);
-  const named = links.filter((l) => l.source === 'skills').map((l) => l.req);
-  const gap = links.find((l) => l.source === 'none' && v.gaps.some((g) => g.text === l.req));
-  const cover =
-    made?.cover ||
-    [
-      t('pkg.coverHello'),
-      t('pkg.coverIntro', { title: v.title, company: v.company }),
-      backed.length > 0 ? backed.map((l) => `— ${l.req}: ${dot(inline(l.fact!))}`).join('\n') : '',
-      named.length > 0 ? t('pkg.coverNamed', { list: list(named) }) : '',
-      gap ? t('pkg.coverGap', { gap: gap.req }) : '',
-      t('pkg.coverBye'),
-      doc.name,
-    ]
-      .filter(Boolean)
-      .join('\n\n');
-  const skills = list(v.matched.slice(0, 3));
-  const about = made?.about || t('pkg.hhAboutText', { role: doc.role, fact: dot(fact), skills });
-  const qa = made?.qa.length
-    ? made.qa
-    : (t('pkg.qa', {
-        returnObjects: true,
-        fact: dot(fact),
-        factInline: dot(inline(fact)),
-        skills,
-      }) as Array<{ q: string; a: string }>);
-  const lead = backed[0]?.fact ?? fact;
-  const message =
-    made?.message ||
-    t('pkg.msgText', { name: doc.name.split(' ')[0], title: v.title, fact: dot(inline(lead)) });
-  return { doc, cover, about, skills: doc.skills, links, thin: backed.length < 2, qa, message };
-}
-
-export function usePackageTexts(vacancyId: string) {
-  const { t } = useT('adaptation');
-  const f = useFormat();
-  const v = useVacancy(vacancyId).data;
-  const resumes = useResumes().data;
-  const s = useAdaptation((st) => st.sessions[vacancyId]);
-  const r = resumes?.find((x) => x.id === s?.resumeId);
-  return useMemo(
-    () => (v && r && s?.generatedAt ? packageTexts(v, r, s, t, f.list) : null),
-    [v, r, s, t, f.list],
-  );
-}
-
-export function tellHint(e: Edit, t: TFunction) {
-  if (e.tell) {
-    return e.tell;
-  }
-  if (e.section === 'skills') {
-    return t('pkg.tell.skills', { first: e.after.split(', ')[0] });
-  }
-  if (e.source === 'answer') {
-    return t('pkg.tell.answer', { gap: e.sourceNote });
-  }
-  return t('pkg.tell.reworded');
 }
 
 function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; closed: boolean }) {
@@ -459,24 +382,4 @@ function CopyBtn({ text }: { text: string }) {
       {t('pkg.copy')}
     </Button>
   );
-}
-
-export function ResumeDoc({
-  r,
-  edits,
-  current,
-  onPick,
-}: {
-  r: Resume;
-  edits: Edit[];
-  current?: string;
-  onPick?: (id: string) => void;
-}) {
-  const labels = useSheetLabels();
-  const doc = applyEdits(r, edits);
-  const blocks = sheetOf(doc, labels, (text) => {
-    const e = edits.find((x) => x.state !== 'reverted' && x.after === text);
-    return e && { mark: 'edit', id: e.id };
-  });
-  return <ResumeSheet blocks={blocks} current={current} onPick={onPick} />;
 }

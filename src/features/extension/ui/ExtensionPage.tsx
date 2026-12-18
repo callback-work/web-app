@@ -20,12 +20,12 @@ import {
 import { useExtension } from '../model/presence';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { useAttentionCount } from '@/features/tracker';
+import { useAttentionCount } from '@/features/tracker/model/useTracker';
 import { useAddVacancy, useVacancies } from '@/features/vacancies/model/useVacancies';
-import { notify, permission, requestPermission } from '@/features/notifications';
-import { mailboxName, useMail } from '@/features/mail';
-import { useIsPro } from '@/features/billing';
-import { usePackageTexts } from '@/features/adaptation';
+import { notify, permission, requestPermission } from '@/features/notifications/model/notify';
+import { mailboxName, useMail } from '@/features/mail/model/store';
+import { useIsPro } from '@/features/billing/model/plan';
+import { usePackageTexts } from '@/features/adaptation/model/package';
 
 type Sc =
   | 'vacancy'

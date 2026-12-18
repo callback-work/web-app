@@ -28,7 +28,7 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import type { AppStatus, Application, Source } from '@/shared/model/types';
 import { firstSent, useApplications, wasSent } from '../model/useTracker';
-import { ProGate } from '@/features/billing';
+import { ProGate } from '@/features/billing/ui/ProGate';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { CompetitionCard } from '@/features/vacancies/ui/CompetitionCard';
 import { mainResume, useResumes } from '@/features/resumes/model/useResumes';

@@ -33,7 +33,8 @@ import {
   useVacancy,
   verdict,
 } from '../model/useVacancies';
-import { NoModelLine, useModelReady } from '@/features/models';
+import { NoModelLine } from '@/features/models/ui/NoModelLine';
+import { useModelReady } from '@/features/models/model/store';
 import { politeness } from '../model/politeness';
 import { scoredKey, textOf } from '../api/vacancies.api';
 import { profileFit } from '../model/rank';

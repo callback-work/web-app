@@ -9,14 +9,15 @@ import { buildDocx, downloadBlob } from '@/shared/lib/docx';
 import type { DocBlock } from '@/shared/lib/docx';
 import { sheetOf, toDocBlocks } from '@/features/resumes/model/sheet';
 import { useSheetLabels } from '@/features/resumes/ui/ResumeSheet';
-import { copyText } from '@/features/events';
+import { copyText } from '@/features/events/model/calendar';
 import { useAddApplication } from '@/features/tracker/model/useTracker';
-import { useLinkVacancy } from '@/features/vacancies';
+import { useLinkVacancy } from '@/features/vacancies/model/useVacancies';
 import type { Board, Resume, Vacancy } from '@/shared/model/types';
-import { boardOf, useBoards } from '@/features/sources';
+import { boardOf, useBoards } from '@/features/sources/model/sources';
 import { countUse, saveSession } from '../model/store';
 import type { Session } from '../model/store';
-import { packageTexts, ResumeDoc, tellHint } from './PackageStep';
+import { packageTexts, tellHint } from '../model/package';
+import { ResumeDoc } from './ResumeDoc';
 
 type Where = Board | 'site';
 

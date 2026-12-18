@@ -19,7 +19,7 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import type { Application } from '@/shared/model/types';
-import { trackerKeys, useApplications } from '@/features/tracker';
+import { trackerKeys, useApplications } from '@/features/tracker/model/useTracker';
 import {
   collectHistory,
   collectStore,
