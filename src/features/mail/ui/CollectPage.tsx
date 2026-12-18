@@ -5,19 +5,22 @@ import { BareFrame, Avatar, Bar, Button, Card, Empty, ErrorLine, ListRow, Progre
 import { useT } from '@/shared/i18n';
 import type { Application } from '@/shared/model/types';
 import { useApplications } from '@/features/tracker';
-import { COLLECT_TOTAL as TOTAL, collectStore, resumeCollect, startCollect, stopCollect, useCollect } from '../model/collect';
+import { collectStore, resumeCollect, startCollect, stopCollect, useCollect, type CollectState } from '../model/collect';
+import { modelReady } from '../model/classify';
+import { useMail } from '../model/store';
+
+function progressText(t: TFunction, s: Pick<CollectState, 'read' | 'total'>) {
+  return s.total ? t('collect.progress', { n: s.read, total: s.total }) : t('collect.progressNoTotal', { n: s.read });
+}
 
 function CollectCount() {
   const { t } = useT('mail');
-  const n = useCollect((s) => s.n);
-  return <>{t('collect.progress', { n, total: TOTAL })}</>;
+  const read = useCollect((s) => s.read);
+  const total = useCollect((s) => s.total);
+  return <>{progressText(t, { read, total })}</>;
 }
 
-function summary(t: TFunction, apps: Application[]) {
-  const unsure = (t('review.letters', { returnObjects: true }) as unknown[]).length;
-  const unanswered = apps.filter((a) => !a.archived && a.next?.kind === 'choose_time');
-  return { found: apps.filter((a) => a.status !== 'saved').length, unsure, unanswered };
-}
+const unansweredOf = (apps: Application[]) => apps.filter((a) => !a.archived && a.next?.kind === 'choose_time');
 
 let following: { key: string; off: () => void } | null = null;
 
@@ -28,20 +31,17 @@ function unfollow() {
   following = null;
 }
 
-function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigate>, apps: Application[]) {
+function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigate>) {
   unfollow();
-  const key = toast(t('collect.title'), { tone: 'loading', detail: <CollectCount />, action: { label: t('collect.open'), onClick: () => void navigate({ to: '/mail/collect' }) } });
+  const open = { label: t('collect.open'), onClick: () => void navigate({ to: '/mail/collect' }) };
+  const key = toast(t('collect.title'), { tone: 'loading', detail: <CollectCount />, action: open });
   const off = collectStore.subscribe(() => {
-    const { status } = collectStore.get();
-    if (status === 'run') return;
+    const s = collectStore.get();
+    if (s.status === 'run') return;
     unfollow();
-    if (status === 'done') {
-      const s = summary(t, apps);
-      const detail = [t('collect.doneText', { n: s.found, q: s.unsure }), s.unanswered.length ? t('collect.unanswered', { count: s.unanswered.length }) : ''].filter(Boolean).join(' ');
-      toast(t('collect.doneTitle'), { tone: 'success', detail, action: { label: t('collect.review'), onClick: () => void navigate({ to: '/mail/review' }) } });
-    }
-    if (status === 'empty') toast(t('collect.empty.title'), { detail: t('collect.empty.text'), action: { label: t('collect.open'), onClick: () => void navigate({ to: '/mail/collect' }) } });
-    if (status === 'expired') toast(t('collect.expiredTitle'), { tone: 'error', detail: t('collect.expiredText'), action: { label: t('collect.confirm'), onClick: () => void navigate({ to: '/mail/collect' }) } });
+    if (s.status === 'done') toast(t('collect.doneTitle'), { tone: 'success', detail: t('collect.doneText', { n: s.apps.length, q: s.review }), action: s.review ? { label: t('collect.review'), onClick: () => void navigate({ to: '/mail/review' }) } : open });
+    if (s.status === 'empty') toast(t('collect.empty.title'), { detail: t('collect.empty.text'), action: open });
+    if (s.status === 'failed') toast(t('collect.failedTitle'), { tone: 'error', detail: t(`errors.${s.error ?? 'internal'}`), action: open });
   });
   following = { key, off };
 }
@@ -50,57 +50,67 @@ export function CollectPage() {
   const { t } = useT('mail');
   const navigate = useNavigate();
   const apps = useApplications();
-  const { status: state, n } = useCollect((s) => s);
+  const mail = useMail((s) => s.status);
+  const s = useCollect((x) => x);
   const all = apps.data ?? [];
-  const s = summary(t, all);
-  const latest = useRef({ t, navigate, all });
-  latest.current = { t, navigate, all };
+  const latest = useRef({ t, navigate });
+  latest.current = { t, navigate };
   useEffect(() => {
     unfollow();
     const { status } = collectStore.get();
-    if (status !== 'run' && status !== 'expired') startCollect();
+    if (mail !== 'none' && status === 'idle') startCollect();
     return () => {
-      const { t, navigate, all } = latest.current;
-      if (collectStore.get().status === 'run') followInBackground(t, navigate, all);
+      const { t, navigate } = latest.current;
+      if (collectStore.get().status === 'run') followInBackground(t, navigate);
     };
   }, []);
 
-  const pct = n / TOTAL;
-  const step = state === 'done' ? 4 : pct < 0.15 ? 0 : pct < 0.7 ? 1 : pct < 0.9 ? 2 : 3;
-  const steps = (t('collect.steps', { returnObjects: true, n, total: TOTAL }) as string[]);
-  const found = (apps.data ?? []).filter((a) => !a.archived).slice(0, Math.max(0, Math.min(9, Math.floor(pct * 12))));
-
-  if (state === 'empty') {
+  if (mail === 'none') {
+    return <BareFrame><h1 className="sr-only" data-page-title>{t('collect.title')}</h1><Card><Empty icon="mail" title={t('settings.none.title')} text={t('settings.none.text')} actions={<Button size="md" to="/mail/connect">{t('settings.none.connect')}</Button>} /></Card></BareFrame>;
+  }
+  if (s.status === 'empty') {
     return <BareFrame><h1 className="sr-only" data-page-title>{t('collect.title')}</h1><Card><Empty icon="mail" title={t('collect.empty.title')} text={t('collect.empty.text')} actions={<>
       <Button size="md" to="/mail/connect">{t('collect.empty.other')}</Button>
       <Button size="md" kind="ghost" to="/tracker" search={{ add: true }}>{t('collect.empty.manual')}</Button>
       <Button size="md" kind="transparent" to="/vacancies" search={{ add: true }}>{t('collect.empty.vacancy')}</Button></>} /></Card></BareFrame>;
   }
+
+  const finished = s.status === 'done' || s.status === 'stopped';
+  const pct = finished ? 1 : s.total ? s.read / s.total : 0;
+  const step = finished ? 3 : s.read === 0 ? 0 : pct < 0.95 ? 1 : 2;
+  const steps = t('collect.steps', { returnObjects: true }) as string[];
+  const found = all.filter((a) => s.apps.includes(a.id)).slice(0, 12);
+  const unanswered = unansweredOf(all.filter((a) => s.apps.includes(a.id)));
+
   return (
     <BareFrame>
       <h1 data-text-style="heading-lg" data-page-title tabIndex={-1}>{t('collect.title')}</h1>
-      {state === 'expired' ? <ErrorLine text={t('collect.expired')} retryLabel={t('collect.confirm')} onRetry={resumeCollect} /> : <p data-text-style="body" className="muted">{t('collect.text')}</p>}
+      {s.status === 'failed'
+        ? <ErrorLine text={t(`errors.${s.error ?? 'internal'}`)} retryLabel={t('collect.retry')} onRetry={s.error === 'auth' ? () => void navigate({ to: '/mail/connect' }) : resumeCollect} />
+        : <p data-text-style="body" className="muted">{t('collect.text')}</p>}
+      {!modelReady() && <StatusLine tone="info" icon="cpu" action={{ label: t('collect.modelAction'), to: '/settings/models' }}>{t('collect.noModel')}</StatusLine>}
       <Card gap={16}>
-        <ProgressSteps steps={steps} current={step} spin={state === 'run'} failed={state === 'expired'} />
+        <ProgressSteps steps={steps} current={step} spin={s.status === 'run'} failed={s.status === 'failed'} />
         <Bar value={pct * 100} label={t('collect.title')} />
+        <p data-text-style="body-sm" className="muted" aria-live="polite">{progressText(t, s)}</p>
       </Card>
-      {state === 'done' && <StatusLine tone="success" icon="check" action={{ label: t('collect.review'), to: '/mail/review' }}>{t('collect.done', { n: s.found, q: s.unsure })}</StatusLine>}
-      {state === 'done' && s.unanswered.length > 0 && (
-        <StatusLine tone="warning" icon="calendar" action={{ label: t('collect.answer'), to: s.unanswered.length === 1 ? `/tracker/${s.unanswered[0].id}` : '/today' }}>
-          {t('collect.unansweredList', { count: s.unanswered.length, list: s.unanswered.map((a) => a.company).join(', ') })}
+      {s.status === 'done' && <StatusLine tone="success" icon="check" action={s.review ? { label: t('collect.review'), to: '/mail/review' } : undefined}>{t('collect.done', { n: s.apps.length, q: s.review })}</StatusLine>}
+      {s.status === 'done' && unanswered.length > 0 && (
+        <StatusLine tone="warning" icon="calendar" action={{ label: t('collect.answer'), to: unanswered.length === 1 ? `/tracker/${unanswered[0].id}` : '/today' }}>
+          {t('collect.unansweredList', { count: unanswered.length, list: unanswered.map((a) => a.company).join(', ') })}
         </StatusLine>
       )}
-      {state === 'stopped' && <StatusLine tone="neutral">{t('collect.stopped')}</StatusLine>}
+      {s.status === 'stopped' && <StatusLine tone="neutral">{t('collect.stopped')}</StatusLine>}
       {found.length > 0 && (
-        <Card title={t('collect.found', { n: found.length })} gap={6}>
-          <div>{found.map((a, i) => <ListRow key={a.id} left={<Avatar name={a.company} />} title={a.company} sub={a.title} right={<StageBadge status={a.status} review={a.needsReview} />} last={i === found.length - 1} />)}</div>
+        <Card title={t('collect.found', { n: s.apps.length })} gap={6}>
+          <div>{found.map((a, i) => <ListRow key={a.id} to={`/tracker/${a.id}`} left={<Avatar name={a.company} />} title={a.company} sub={a.title} right={<StageBadge status={a.status} review={a.needsReview} />} last={i === found.length - 1} />)}</div>
         </Card>
       )}
       <div className="row-wrap">
-        {state === 'done'
-          ? <Button size="md" to="/today">{t('collect.today')}</Button>
-          : <><Button size="md" to="/today">{t('collect.background')}</Button>
-            {state === 'run' && <Button size="md" kind="transparent" onClick={() => { stopCollect(); toast(t('collect.stopped')); }}>{t('collect.stop')}</Button>}</>}
+        {s.status === 'run'
+          ? <><Button size="md" to="/today">{t('collect.background')}</Button>
+            <Button size="md" kind="transparent" onClick={() => { stopCollect(); toast(t('collect.stopping')); }}>{t('collect.stop')}</Button></>
+          : <Button size="md" to="/today">{t('collect.today')}</Button>}
       </div>
     </BareFrame>
   );

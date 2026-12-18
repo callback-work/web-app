@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+
+export type Os = 'darwin' | 'windows' | 'linux';
+type Arch = 'arm64' | 'amd64';
+
+export const HELPER_RELEASES = 'https://github.com/callback-work/callback-mail/releases/latest/download/';
+
+interface UaData { platform?: string; getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string }> }
+
+async function detect(): Promise<{ os: Os; arch: Arch }> {
+  const data = (navigator as Navigator & { userAgentData?: UaData }).userAgentData;
+  const ua = navigator.userAgent;
+  const platform = data?.platform ?? '';
+  const os: Os = /win/i.test(platform) || /Windows/.test(ua) ? 'windows' : /mac/i.test(platform) || /Mac OS X/.test(ua) ? 'darwin' : 'linux';
+  let architecture = '';
+  try {
+    architecture = (await data?.getHighEntropyValues?.(['architecture']))?.architecture ?? '';
+  } catch {
+    architecture = '';
+  }
+  const arch: Arch = architecture ? (architecture.startsWith('arm') ? 'arm64' : 'amd64') : /arm|aarch64/i.test(ua) || os === 'darwin' ? 'arm64' : 'amd64';
+  return { os, arch };
+}
+
+export interface Download { os: Os; url: string; command?: string }
+
+export function useDownload(): Download | null {
+  const [d, setD] = useState<Download | null>(null);
+  useEffect(() => {
+    let live = true;
+    void detect().then(({ os, arch }) => {
+      if (!live) return;
+      const file = os === 'windows' ? `callback-mail-windows-${arch}.exe` : `callback-mail-${os}-${arch}.tar.gz`;
+      const url = HELPER_RELEASES + file;
+      setD({ os, url, command: os === 'windows' ? undefined : `cd "$(mktemp -d)" && curl -fsSL ${url} | tar -xz && ./callback-mail install` });
+    });
+    return () => { live = false; };
+  }, []);
+  return d;
+}

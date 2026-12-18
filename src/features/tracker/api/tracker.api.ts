@@ -12,7 +12,7 @@ const find = (id: string) => {
 
 const NEXT_AFTER: Partial<Record<AppStatus, NextKind>> = { test_task: 'test', offer: 'offer', viewed: 'wait', invited: 'wait', interview: 'wait' };
 
-export interface MailStatus { company: string; from: string; status: AppStatus; quote: string; title: string }
+export interface MailStatus { company: string; from: string; status: AppStatus; quote: string; title: string; letterId?: string; confidence?: number; checked?: boolean }
 
 export interface BoardStatus { source: Board; url: string; title: string; company: string; status: 'sent' | 'viewed' | 'invited' | 'rejected' }
 
@@ -58,20 +58,31 @@ export const trackerApi = {
       return a;
     }, { offlineOk: true }),
 
-  fromMail: ({ company, from, status, quote, title }: MailStatus) =>
+  fromMail: ({ company, from, status, quote, title, letterId, confidence, checked = true }: MailStatus) =>
     mutate(() => {
       const same = (a: Application) => a.company.trim().toLowerCase() === company.trim().toLowerCase();
       let a = db.applications.find((x) => same(x) && !x.archived) ?? db.applications.find(same);
       const at = nowIso();
+      const event = { at, source: 'mail' as const, quote, checked, ...(letterId ? { letterId } : {}), ...(confidence !== undefined ? { confidence } : {}) };
+      const confirm = status === 'rejected' && !checked;
       if (!a) {
-        a = { id: uid('app'), company, title, city: '', source: /hh\.ru$/.test(from) ? 'hh' : 'site', status, archived: false, history: [] };
+        a = { id: uid('app'), company, title, city: '', source: /hh\.ru$/.test(from) ? 'hh' : 'site', status: confirm ? 'sent' : status, archived: false, history: [] };
         db.applications.unshift(a);
       } else if (a.status !== status && !canTransition(a.status, status)) {
-        a.needsReview = false;
+        if (checked) a.needsReview = false;
         persist();
         return a;
       }
-      if (a.status !== status || !a.history.length) a.history.push({ status, at, source: 'mail', quote, checked: true });
+      if (confirm) {
+        if (a.status !== 'rejected') {
+          a.history.push({ ...event, status: a.status });
+          a.needsReview = true;
+          a.next = { kind: 'confirm_reject' };
+        }
+        persist();
+        return a;
+      }
+      if (a.status !== status || !a.history.length) a.history.push({ ...event, status });
       a.status = status;
       a.needsReview = false;
       a.next = status === 'rejected' ? undefined : NEXT_AFTER[status] ? { kind: NEXT_AFTER[status]! } : a.next;

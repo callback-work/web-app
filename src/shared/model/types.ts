@@ -19,6 +19,7 @@ export interface StatusEvent {
   quote?: string;
   confidence?: number;
   checked?: boolean;
+  letterId?: string;
 }
 
 export type ContactFrom = 'board' | 'mail' | 'referral' | 'linkedin' | 'telegram' | 'event' | 'other';

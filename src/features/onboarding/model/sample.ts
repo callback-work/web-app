@@ -132,17 +132,23 @@ const msAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 const OUTBOX: OutEntry[] = [
   { id: 's1', at: msAgo(2 * 3600_000), kind: 'adapt', to: { name: 'Anthropic', model: 'Claude Haiku 5.5', via: 'callback' }, removed: ['name', 'email', 'phone'], vars: { company: 'Альфа Лаб' },
     sent: 'Резюме: Аналитик данных. Опыт: Сбор и визуализация метрик продукта в Power BI… Навыки: SQL, Python, Power BI. Вакансия Альфа Лаб: Junior Data Analyst…' },
-  { id: 's2', at: msAgo(3600_000), kind: 'mailCheck', to: { name: 'Gmail' }, removed: [], sent: 'Запрос новых писем от работодателей, только чтение' },
   { id: 's3', at: msAgo(DAY + 4 * 3600_000), kind: 'analyze', to: { name: 'Anthropic', model: 'Claude Haiku 5.5', via: 'callback' }, removed: [], vars: { company: 'Северный код' },
     sent: 'Вакансия Северный код: Аналитик данных. Требования: SQL, Python, A/B-тесты…' },
   { id: 's4', at: msAgo(DAY + 9 * 3600_000), kind: 'license', to: { name: 'Callback' }, removed: [], sent: 'Идентификатор лицензии и тариф. Без данных поиска' },
 ];
 
 
+const REVIEW = [
+  { id: 'r1', company: 'Медиагруппа Восход', role: '', from: 'hr@mg-voskhod.ru', subject: 'Ваш отклик', date: msAgo(DAY), quote: '«Спасибо за интерес к компании. К сожалению, на данный момент мы не готовы пригласить вас на следующий этап»', status: 'rejected' },
+  { id: 'r2', company: 'Агро Цифра', role: '', from: 'jobs@agro-cifra.ru', subject: 'Резюме получено', date: msAgo(2 * DAY), quote: '«Ваше резюме передано руководителю отдела. Мы вернёмся с ответом в течение недели»', status: 'viewed' },
+  { id: 'r3', company: 'Северный код', role: '', from: 'no-reply@hh.ru', subject: 'Приглашение на интервью', date: msAgo(3 * 3600_000), quote: '«Работодатель приглашает вас на интервью в среду. Подтвердите удобное время»', status: 'invited' },
+];
+
 export function seedStored(): [string, unknown][] {
   return [
     ['profile', { roles: ['Аналитик данных', 'Продуктовый аналитик'], level: 'junior', cities: 'Москва', salary: 80000, format: 'hybrid', pace: 'normal', stop: '', employers: ['Ритейл Медиа'], hideEmployers: true }],
-    ['mail', { status: 'connected', address: 'v.dodonov@gmail.com', connectedAt: msAgo(16 * DAY), lastCheck: msAgo(40 * 60_000), background: true }],
+    ['mail', { status: 'connected', address: 'v.dodonov@gmail.com', connectedAt: msAgo(16 * DAY), lastCheck: msAgo(40 * 60_000) }],
+    ['mail-review', { items: REVIEW }],
     ['outbox', { list: OUTBOX }],
       ];
 }

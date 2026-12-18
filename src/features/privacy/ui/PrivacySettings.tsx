@@ -5,7 +5,7 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { readStored, writeStored } from '@/shared/lib/storage';
 import { downloadBlob } from '@/shared/lib/docx';
-import { mailboxName, revoke, useMail } from '@/features/mail/model/store';
+import { disconnect, mailboxName, useMail } from '@/features/mail/model/store';
 import { lastBackup } from '../model/backup';
 import { BackupDialog } from './BackupDialog';
 import { DeleteAllDialog } from './DeleteAllDialog';
@@ -47,7 +47,7 @@ export function PrivacySettings() {
       )}
       <Card title={t('access.title')} gap={8}>
         <div>
-          <InfoRow icon="mail" title={t('access.mail')} text={t('access.mailText', { mailbox: mailboxName(address) })} right={<Button kind="transparent" onClick={() => { revoke(); toast(t('mail:settings.revoked'), { icon: 'lock' }); }}>{t('access.revoke')}</Button>} />
+          <InfoRow icon="mail" title={t('access.mail')} text={t('access.mailText', { mailbox: mailboxName(address) })} right={<Button kind="transparent" onClick={() => void disconnect().then(() => toast(t('mail:settings.disconnected'), { icon: 'lock' }))}>{t('access.revoke')}</Button>} />
           <InfoRow icon="doc" title={t('access.consent')} text={t('access.consentText', { date: f.day(new Date(Date.now() - 16 * 86_400_000)) })} right={<Button kind="transparent" to="/welcome">{t('access.revoke')}</Button>} />
           <InfoRow icon="download" title={t('access.export')} text={t('access.exportText')} right={<Button kind="ghost" onClick={() => { downloadBlob(new Blob([JSON.stringify({ email: 'v.dodonov@gmail.com', plan: 'pro', devices: 2 }, null, 2)], { type: 'application/json' }), 'callback-account.json'); toast(t('access.exported'), { icon: 'download' }); }}>{t('access.exportBtn')}</Button>} />
           <InfoRow icon="trash" title={t('access.del')} text={t('access.delText')} right={<Button kind="negative" onClick={() => setSearch({ delete: true })}>{t('access.delBtn')}</Button>} last />

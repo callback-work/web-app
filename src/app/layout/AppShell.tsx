@@ -63,7 +63,7 @@ function GlobalLines() {
   return (
     <>
       {offline && <StatusLine tone="warning" icon="wifi">{t('shell.offline')}</StatusLine>}
-      {mail === 'expired' && <StatusLine tone="warning" action={{ label: t('shell.confirmAccess'), to: '/mail/consent' }}>{t('shell.mailExpired')}</StatusLine>}
+      {mail === 'expired' && <StatusLine tone="warning" action={{ label: t('shell.confirmAccess'), to: '/mail/connect' }}>{t('shell.mailExpired')}</StatusLine>}
       {demo.newVersion && <StatusLine tone="info" icon="refresh" action={{ label: t('shell.reload'), onClick: () => { setDemo({ newVersion: false }); window.location.reload(); } }}>{t('shell.newVersion')}</StatusLine>}
     </>
   );

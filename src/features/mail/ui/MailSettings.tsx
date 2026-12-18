@@ -1,43 +1,59 @@
 import { useState } from 'react';
-import { Button, Card, Empty, InfoRow, StageBadge, StatusLine, SwitchRow, toast } from '@/shared/ui';
+import { Button, Card, Empty, InfoRow, StageBadge, StatusLine, toast } from '@/shared/ui';
 import { removeRule, sentenceOf, RULES_VERSION, useCorrections } from '@/features/tracker/model/corrections';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useExtension } from '@/features/extension';
-import { mailboxName, markChecked, revoke, setBackground, useMail } from '../model/store';
+import { helper, mailErrorCode } from '../model/helper';
+import { clearReview } from '../model/review';
+import { disconnect, mailboxName, markChecked, setMailStatus, useMail } from '../model/store';
 
 export function MailSettings() {
   const { t } = useT('mail');
   const f = useFormat();
-  const status = useMail((s) => s.status);
   const ext = useExtension().has('mail');
   const mail = useMail((s) => s);
   const [checking, setChecking] = useState(false);
-  if (status === 'none') {
+  if (mail.status === 'none') {
     return <Card title={t('settings.title')}><Empty icon="mail" title={t('settings.none.title')} text={t('settings.none.text')} actions={<Button size="md" to="/mail/connect">{t('settings.none.connect')}</Button>} /></Card>;
   }
-  const check = () => { setChecking(true); setTimeout(() => { setChecking(false); markChecked(); toast(t('settings.checkedNone'), { icon: 'mail' }); }, 1200); };
+  const check = async () => {
+    setChecking(true);
+    try {
+      const n = await helper.check();
+      markChecked();
+      if (mail.status === 'expired') setMailStatus('connected');
+      toast(n ? t('settings.checkedSome', { count: n }) : t('settings.checkedNone'), { icon: 'mail' });
+    } catch (e) {
+      const code = mailErrorCode(e);
+      if (code === 'auth') setMailStatus('expired');
+      toast(t(`errors.${code}`), { tone: 'error' });
+    } finally {
+      setChecking(false);
+    }
+  };
+  const off = async () => {
+    await disconnect();
+    clearReview();
+    toast(t('settings.disconnected'), { icon: 'lock' });
+  };
   return (
     <>
-      {status === 'expired' && <StatusLine tone="warning" action={{ label: t('settings.confirm'), to: '/mail/consent' }}>{t('settings.expired', { mailbox: mailboxName(mail.address) })}</StatusLine>}
+      {mail.status === 'expired' && <StatusLine tone="warning" action={{ label: t('settings.confirm'), to: '/mail/connect' }}>{t('settings.expired', { mailbox: mailboxName(mail.address) })}</StatusLine>}
       <Card title={t('settings.title')} gap={8}>
         <div>
           <InfoRow icon="mail" title={mail.address} text={t('settings.readonly', { mailbox: mailboxName(mail.address), date: f.day(mail.connectedAt ?? new Date()) })}
-            right={<Button kind="transparent" onClick={() => { revoke(); toast(t('settings.revoked'), { icon: 'lock' }); }}>{t('settings.revoke')}</Button>} />
-          <InfoRow icon="clock" title={t('settings.last', { time: f.time(mail.lastCheck) })} text={t('settings.lastText')} last
-            right={<Button kind="ghost" loading={checking} onClick={check}>{checking ? t('settings.checking') : t('settings.checkNow')}</Button>} />
+            right={<Button kind="transparent" onClick={() => void off()}>{t('settings.disconnect')}</Button>} />
+          <InfoRow icon="clock" title={mail.lastCheck ? t('settings.last', { time: f.time(mail.lastCheck) }) : t('settings.lastNever')} text={t('settings.lastText')} last
+            right={ext ? <Button kind="ghost" loading={checking} onClick={() => void check()}>{checking ? t('settings.checking') : t('settings.checkNow')}</Button> : undefined} />
         </div>
       </Card>
       <Card title={t('settings.background')} gap={12}>
         {ext
-          ? <SwitchRow label={t('settings.bgSwitch')} description={t('settings.bgText')} checked={mail.background} onChange={setBackground} />
-          : <StatusLine tone="info" icon="puzzle">{t('settings.noExt')}</StatusLine>}
+          ? <p data-text-style="body-sm" className="muted">{t('settings.bgText')}</p>
+          : <StatusLine tone="info" icon="puzzle" action={{ label: t('settings.addExt'), to: '/extension' }}>{t('settings.noExt')}</StatusLine>}
       </Card>
       <RulesCard />
-      <Card title={t('settings.other')} gap={12}>
-        <p data-text-style="body-sm" className="muted">{t('settings.otherText')}</p>
-        <div className="row"><Button kind="ghost" to="/mail/connect" search={{ forward: 'name@yandex.ru' }}>{t('settings.howForward')}</Button></div>
-      </Card>
     </>
   );
 }

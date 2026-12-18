@@ -1,45 +1,54 @@
-import { logSend } from '@/features/privacy/model/outbox';
 import { createStore, useStore } from '@/shared/lib/store';
 import { readStored } from '@/shared/lib/storage';
+import { helper } from './helper';
 
 export type MailStatus = 'connected' | 'none' | 'expired';
-export interface MailState { status: MailStatus; address: string; connectedAt?: string; lastCheck: string; background: boolean; forwardFrom?: string }
-export const mailStore = createStore<MailState>({ status: 'none', address: '', lastCheck: '', background: true }, 'mail');
+export interface MailState { status: MailStatus; address: string; connectedAt?: string; lastCheck: string }
+export const mailStore = createStore<MailState>({ status: 'none', address: '', lastCheck: '' }, 'mail');
 const before = readStored<{ mail?: MailStatus }>('demo', {}).mail;
 if (before && !readStored<Partial<MailState>>('mail', {}).status) mailStore.set((s) => ({ ...s, status: before }));
 export const useMail = <S,>(select: (s: MailState) => S) => useStore(mailStore, select);
 
-export type MailKind = 'gmail' | 'outlook' | 'forward' | 'unknown';
-export function detect(address: string): MailKind {
-  const d = address.split('@')[1]?.toLowerCase() ?? '';
-  if (!d) return 'unknown';
-  if (/gmail\.com|googlemail\.com/.test(d)) return 'gmail';
-  if (/outlook\.|hotmail\.|live\.|office365/.test(d)) return 'outlook';
-  if (/yandex\.|ya\.ru|mail\.ru|bk\.ru|inbox\.ru|list\.ru|icloud\.com|me\.com|rambler\./.test(d)) return 'forward';
-  return 'gmail';
-}
-export const mailboxName = (address: string) => (detect(address) === 'outlook' ? 'Outlook' : 'Gmail');
-export const accountName = (address: string) => (detect(address) === 'outlook' ? 'Microsoft' : 'Google');
+export type Provider = 'gmail' | 'yandex' | 'mailru' | 'icloud' | 'rambler' | 'yahoo' | 'outlook' | 'other';
 
-export function mailSearchUrl(address: string, q: string): string | undefined {
-  return detect(address) === 'gmail' ? `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(q)}` : undefined;
+const PROVIDERS: [RegExp, Provider][] = [
+  [/^(gmail|googlemail)\.com$/, 'gmail'],
+  [/^(yandex\.[a-z]+|ya\.ru)$/, 'yandex'],
+  [/^(mail|bk|inbox|list|internet)\.ru$/, 'mailru'],
+  [/^(icloud|me|mac)\.com$/, 'icloud'],
+  [/^(rambler|lenta|ro)\.ru$/, 'rambler'],
+  [/^yahoo\.[a-z.]+$/, 'yahoo'],
+  [/^(outlook|hotmail|live|msn)\.[a-z.]+$/, 'outlook'],
+];
+
+export const domainOf = (address: string) => address.split('@')[1]?.trim().toLowerCase() ?? '';
+
+export function providerOf(address: string): Provider {
+  const d = domainOf(address);
+  return PROVIDERS.find(([re]) => re.test(d))?.[1] ?? 'other';
 }
 
-export const providerName = (address: string) => {
-  const d = address.split('@')[1]?.toLowerCase() ?? '';
-  if (/yandex|ya\.ru/.test(d)) return 'Яндекс Почты';
-  if (/mail\.ru|bk\.ru|inbox\.ru|list\.ru/.test(d)) return 'Mail.ru';
-  if (/icloud|me\.com/.test(d)) return 'iCloud';
-  return d;
+const NAMES: Record<Provider, string> = { gmail: 'Gmail', yandex: 'Яндекс Почта', mailru: 'Mail.ru', icloud: 'iCloud', rambler: 'Рамблер', yahoo: 'Yahoo', outlook: 'Outlook', other: '' };
+export const mailboxName = (address: string) => NAMES[providerOf(address)] || domainOf(address);
+
+export const APP_PASSWORD_URL: Partial<Record<Provider, string>> = {
+  gmail: 'https://myaccount.google.com/apppasswords',
+  yandex: 'https://id.yandex.ru/security/app-passwords',
+  mailru: 'https://account.mail.ru/user/2-step-auth/passwords/',
+  icloud: 'https://account.apple.com/account/manage',
+  yahoo: 'https://login.yahoo.com/account/security/app-passwords',
 };
 
 export function connected(address: string) {
-  mailStore.set((s) => ({ ...s, status: 'connected', address, connectedAt: new Date().toISOString(), lastCheck: new Date().toISOString() }));
+  const now = new Date().toISOString();
+  mailStore.set((s) => ({ ...s, status: 'connected', address, connectedAt: now, lastCheck: now }));
 }
-export function revoke() { mailStore.set((s) => ({ ...s, status: 'none' })); }
 export const setMailStatus = (status: MailStatus) => mailStore.set((s) => ({ ...s, status }));
-export const setBackground = (background: boolean) => mailStore.set((s) => ({ ...s, background }));
-export const markChecked = () => {
-  mailStore.set((s) => ({ ...s, lastCheck: new Date().toISOString() }));
-  logSend({ kind: 'mailCheck', to: { name: mailboxName(mailStore.get().address) }, removed: [], sent: 'Запрос новых писем от работодателей, только чтение' });
-};
+export const markChecked = () => mailStore.set((s) => ({ ...s, lastCheck: new Date().toISOString() }));
+
+export async function disconnect() {
+  const { address } = mailStore.get();
+  helper.watch(null);
+  mailStore.set((s) => ({ ...s, status: 'none' }));
+  if (address) await helper.logout(address).catch(() => undefined);
+}

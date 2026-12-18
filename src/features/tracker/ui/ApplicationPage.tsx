@@ -11,6 +11,7 @@ import { reportMistake } from '../model/corrections';
 import { StatusDialog } from './StatusDialog';
 import { ContactCard } from './ContactCard';
 import type { Application } from '../types';
+import { OpenLetterButton } from '@/features/mail/ui/LetterView';
 
 export function ApplicationPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -150,6 +151,7 @@ function PathCard({ a, since }: { a: Application; since: string }) {
                 {t(`card.source.${e.source}`)}{e.source === 'mail' && !(i === 0 && a.needsReview) && ` · ${t(`mail.confidence.${confidenceLevel(e)}`)}`}
               </div>
               {e.quote && <blockquote data-text-style="body-sm" className="cb-quote">{e.quote}</blockquote>}
+              {e.letterId && !(i === 0 && a.needsReview) && <div className="row"><OpenLetterButton id={e.letterId} /></div>}
               {i === 0 && latestFromMail && (
                 <div className="row-wrap">
                   <Button kind="transparent" loading={undo.isPending} onClick={takeBack}>{t('mail.undo')}</Button>

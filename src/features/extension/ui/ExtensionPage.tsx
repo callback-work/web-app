@@ -125,7 +125,7 @@ function Popup({ sc }: { sc: Sc }) {
       <p data-text-style="body-sm" className="muted">{t('syncNote')}</p></>;
   } else if (sc === 'background') {
     body = mailStatus === 'expired'
-      ? <><SwitchRow label={t('bg')} checked={bg} onChange={setBg} /><StatusLine tone="warning" action={{ label: t('confirm'), to: '/mail/consent' }}>{t('bgExpired', { mailbox })}</StatusLine></>
+      ? <><SwitchRow label={t('bg')} checked={bg} onChange={setBg} /><StatusLine tone="warning" action={{ label: t('confirm'), to: '/mail/connect' }}>{t('bgExpired', { mailbox })}</StatusLine></>
       : <><SwitchRow label={t('bg')} description={t('bgText')} checked={bg} onChange={setBg} /><Separator />
         <div className="row"><span data-text-style="body-sm" className="muted" style={{ flex: 1 }}>{t('bgLast', { time: f.time(lastCheck) })}</span><Button kind="ghost">{t('checkNow')}</Button></div></>;
   } else if (sc === 'icon') {

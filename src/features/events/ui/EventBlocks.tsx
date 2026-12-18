@@ -7,7 +7,7 @@ import { useFormat } from '@/shared/lib/intl';
 import { useDebounced } from '@/shared/lib/debounce';
 import type { Application } from '@/shared/model/types';
 import { useApplications, useChangeStatus, useResolveReview, useUpdateApplication } from '@/features/tracker/model/useTracker';
-import { mailSearchUrl, useMail } from '@/features/mail/model/store';
+import { OpenLetterButton } from '@/features/mail/ui/LetterView';
 import { LetterDialog } from './EventDialogs';
 
 export function TestTaskBlock({ app }: { app: Application }) {
@@ -15,8 +15,7 @@ export function TestTaskBlock({ app }: { app: Application }) {
   const f = useFormat();
   const update = useUpdateApplication();
   const [due, setDue] = useState('');
-  const address = useMail((s) => s.address);
-  const letter = mailSearchUrl(address, app.company);
+  const letterId = [...app.history].reverse().find((e) => e.source === 'mail' && e.status === 'test_task')?.letterId;
   const task = app.testTask;
   if (!task?.due) {
     return (
@@ -37,7 +36,7 @@ export function TestTaskBlock({ app }: { app: Application }) {
       <div className="row-wrap">
         <Button kind="ghost" icon="list" to={`/test/${app.id}`}>{t('testHelp.open')}</Button>
         <Button kind="ghost" icon="check" loading={update.isPending} onClick={() => update.mutate({ id: app.id, patch: { next: { kind: 'wait' } } }, { onSuccess: () => toast(t('test.submitted'), { tone: 'success' }) })}>{t('test.done')}</Button>
-        {letter && <Button kind="ghost" href={letter}>{t('banner.openLetter')}</Button>}
+        <OpenLetterButton id={letterId} kind="ghost" />
         <Button kind="transparent" onClick={() => update.mutate({ id: app.id, patch: { next: { kind: 'wait' }, testTask: undefined } })}>{t('test.skip')}</Button>
       </div>
     </Card>
@@ -69,7 +68,8 @@ export function RejectionBlock({ app }: { app: Application }) {
 export function ReviewBlock({ app }: { app: Application }) {
   const { t } = useT('tracker');
   const resolve = useResolveReview();
-  const quote = app.history[app.history.length - 1]?.quote;
+  const last = app.history[app.history.length - 1];
+  const quote = last?.quote;
   return (
     <Card title={t('card.review.title')} tint="amber" gap={14}>
       {quote && <blockquote data-text-style="body" className="cb-quote">{quote}</blockquote>}
@@ -77,6 +77,7 @@ export function ReviewBlock({ app }: { app: Application }) {
       <div className="row-wrap">
         <Button loading={resolve.isPending && resolve.variables?.yes} onClick={() => resolve.mutate({ id: app.id, yes: true })}>{t('card.review.yes')}</Button>
         <Button kind="ghost" loading={resolve.isPending && !resolve.variables?.yes} onClick={() => resolve.mutate({ id: app.id, yes: false })}>{t('card.review.no')}</Button>
+        <OpenLetterButton id={last?.letterId} />
       </div>
     </Card>
   );

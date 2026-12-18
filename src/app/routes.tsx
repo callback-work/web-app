@@ -12,7 +12,7 @@ import { VacanciesPage, VacancyPage } from '@/features/vacancies';
 import { VacancyStep, QuestionsStep, GenerateStep, PackageStep } from '@/features/adaptation';
 import { ModelsSettings } from '@/features/models';
 import { SettingsLayout, LanguageSettings, AppearanceSettings } from '@/features/settings';
-import { MailSettings, ConnectPage, ConsentPage, CollectPage, ReviewPage } from '@/features/mail';
+import { MailSettings, ConnectPage, CollectPage, ReviewPage } from '@/features/mail';
 import { NotificationsSettings } from '@/features/notifications';
 import { PlansPage, PlanSettings, PayPage } from '@/features/billing';
 import { PrivacySettings, LogPage, NoDataPage } from '@/features/privacy';
@@ -85,7 +85,6 @@ export const ROUTES: AppRoute[] = [
   { path: '/check', layout: 'bare', component: CheckPage },
   { path: '/start', layout: 'bare', component: StartPage },
   { path: '/no-data', layout: 'bare', component: NoDataPage },
-  { path: '/mail/consent', layout: 'bare', component: ConsentPage },
   { path: '/mail/collect', layout: 'bare', component: CollectPage },
   { path: '/mail/review', layout: 'bare', component: ReviewPage },
   { path: '/extension', layout: 'bare', component: ExtensionPage },

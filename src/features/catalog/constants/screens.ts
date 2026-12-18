@@ -33,11 +33,9 @@ export const SCREENS: ScreenGroup[] = [
     { id: 'O-04', ru: 'Предложение расширения', en: 'Extension tip', to: '/today', states: [{ ru: 'Расширения нет', en: 'No extension', demo: { extension: false } }] },
   ] },
   { ru: 'Почта', en: 'Mail', items: [
-    { id: 'M-01', ru: 'Выбор почты', en: 'Choose mail', to: '/mail/connect', states: [{ ru: 'Яндекс: пересылка', en: 'Yandex: forwarding', search: { forward: 'v.dodonov@yandex.ru' } }] },
-    { id: 'M-02', ru: 'Экран перед подключением', en: 'Before connecting', to: '/mail/consent', states: [{ ru: 'Доступ не дали', en: 'Denied', search: { state: 'denied' } }] },
+    { id: 'M-01', ru: 'Подключение почты', en: 'Connect mail', to: '/mail/connect' },
     { id: 'M-03', ru: 'Фоновая проверка в расширении', en: 'Background check', to: '/extension', search: { sc: 'background' }, states: [{ ru: 'Доступ истёк', en: 'Expired', demo: { mail: 'expired' } }] },
-    { id: 'M-04', ru: 'Инструкция пересылки', en: 'Forwarding steps', to: '/mail/connect', search: { forward: 'v.dodonov@yandex.ru' } },
-    { id: 'M-05', ru: 'Сбор истории откликов', en: 'History collection', to: '/mail/collect', states: [{ ru: 'Ничего не найдено', en: 'Nothing found', demo: { screen: 'empty' } }, { ru: 'Доступ истёк', en: 'Access expired', demo: { screen: 'error' } }] },
+    { id: 'M-05', ru: 'Сбор истории откликов', en: 'History collection', to: '/mail/collect' },
     { id: 'M-06', ru: '«Проверьте письма»', en: 'Check emails', to: '/mail/review' },
     { id: 'N-01', ru: 'Настройки: Почта', en: 'Settings: Mail', to: '/settings/mail', states: [{ ru: 'Не подключена', en: 'Not connected', demo: { mail: 'none' } }, { ru: 'Доступ истёк', en: 'Expired', demo: { mail: 'expired' } }] },
   ] },

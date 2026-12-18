@@ -1,4 +1,3 @@
-import { anonymize, logSend, modelTarget } from '@/features/privacy/model/outbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { trackerApi } from '../api/tracker.api';
@@ -103,11 +102,7 @@ export function useStatusFromMail() {
   const onError = useErrorToast();
   return useMutation({
     mutationFn: trackerApi.fromMail, onError,
-    onSuccess: (a, m) => {
-      invalidate(a.id);
-      const to = modelTarget('mail');
-      if (to && m.quote) { const x = anonymize(m.quote); logSend({ kind: 'mail', to, removed: x.removed, sent: x.text, vars: { company: m.company } }); }
-    },
+    onSuccess: (a) => invalidate(a.id),
   });
 }
 

@@ -1,76 +1,128 @@
 import { useState } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Badge, Button, Card, Field, ListRow, Modal, PageHeader, StatusLine, TileIcon, toast } from '@/shared/ui';
+import { useNavigate } from '@tanstack/react-router';
+import { Button, Card, ErrorLine, Field, Icon, PageHeader, StatusLine, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useFormat } from '@/shared/lib/intl';
 import { copyText } from '@/features/events';
 import { useConsentGate } from '@/features/onboarding';
-import { detect, markChecked, providerName, useMail } from '../model/store';
+import { inSample } from '@/features/onboarding/model/store';
+import { helper, mailErrorCode, useHelper, type MailErrorCode } from '../model/helper';
+import { APP_PASSWORD_URL, connected, mailboxName, providerOf, useMail } from '../model/store';
+import { useDownload } from '../model/download';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const ICONS = ['shield', 'eye', 'key', 'lock'] as const;
 
 export function ConnectPage() {
   const { t } = useT('mail');
-  const navigate = useNavigate();
-  const search = useSearch({ strict: false }) as { forward?: string };
-  const saved = useMail((s) => s.address);
-  const [address, setAddress] = useState(saved);
-  const kind = detect(address);
-  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address);
-  const hint = !address ? t('connect.unknown') : kind === 'gmail' ? t('connect.gmail') : kind === 'outlook' ? t('connect.outlook') : kind === 'forward' ? t('connect.forward') : t('connect.unknown');
-  const { gate, dialog } = useConsentGate();
-  const go = () => {
-    if (!valid) return;
-    gate(() => {
-      if (kind === 'forward') void navigate({ to: '/mail/connect', search: { forward: address } as never });
-      else void navigate({ to: '/mail/consent', search: { address } as never });
-    });
-  };
+  const h = useHelper();
+  const points = t('connect.points', { returnObjects: true }) as string[];
   return (
     <div className="stack-24">
       <PageHeader title={t('connect.title')} back="/today" />
-      <div className="cb-narrow" style={{ margin: 0 }}>
-        <Card gap={20}>
-          <form onSubmit={(e) => { e.preventDefault(); go(); }}>
-            <Field label={t('connect.address')} type="email" autoComplete="email" inputMode="email" value={address} onChange={(e) => setAddress(e.target.value)}
-              hint={address && !valid ? undefined : hint} error={address && !valid ? t('connect.invalid') : undefined} />
-          </form>
-          <div>
-            <ListRow left={<TileIcon name="mail" />} title={t('connect.providers.gmail')} sub={t('connect.providers.gmailText')} right={kind === 'gmail' && valid ? <Badge variant="success">{t('connect.fits')}</Badge> : undefined} />
-            <ListRow left={<TileIcon name="mail" />} title={t('connect.providers.outlook')} sub={t('connect.providers.outlookText')} right={kind === 'outlook' ? <Badge variant="success">{t('connect.fits')}</Badge> : undefined} />
-            <ListRow left={<TileIcon name="mail" />} title={t('connect.providers.other')} sub={t('connect.providers.otherText')} right={kind === 'forward' ? <Badge variant="success">{t('connect.fits')}</Badge> : undefined} last />
-          </div>
-          {kind === 'forward' && <StatusLine tone="info">{t('connect.forwardNote')}</StatusLine>}
-          <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-            <Button size="md" kind="ghost" to="/today">{t('common:cancel')}</Button>
-            <Button size="md" disabled={!valid} onClick={go}>{kind === 'forward' ? t('connect.setupForward') : t('connect.continue')}</Button>
-          </div>
+      <div className="cb-narrow stack-20" style={{ margin: 0 }}>
+        <Card gap={16}>
+          <p data-text-style="body">{t('connect.lead')}</p>
+          <ul className="clean-list stack">
+            {points.map((p, i) => <li key={p} className="row" style={{ alignItems: 'flex-start', gap: 12 }}><Icon name={ICONS[i] ?? 'check'} size="md" style={{ marginTop: 3 }} /><span data-text-style="body">{p}</span></li>)}
+          </ul>
+          <p data-text-style="body-sm" className="muted">{t('connect.modelNote')}</p>
         </Card>
+        {inSample
+          ? <StatusLine tone="info" icon="info">{t('connect.sample')}</StatusLine>
+          : <>
+            {h.state === 'noExt' && <StatusLine tone="warning" icon="puzzle" action={{ label: t('connect.ext.action'), to: '/extension' }}>{t('connect.ext.missing')}</StatusLine>}
+            {h.state === 'checking' && <StatusLine tone="neutral" busy>{t('connect.helper.checking')}</StatusLine>}
+            {(h.state === 'missing' || h.state === 'broken') && <HelperSetup broken={h.state === 'broken'} />}
+            {h.state === 'ready' && <LoginCard />}
+          </>}
       </div>
-      <ForwardDialog from={search.forward} onClose={() => void navigate({ to: '/mail/connect', search: {} as never, replace: true, resetScroll: false })} />
-      {dialog}
     </div>
   );
 }
 
-export function ForwardDialog({ from, onClose }: { from?: string; onClose: () => void }) {
+function HelperSetup({ broken }: { broken: boolean }) {
   const { t } = useT('mail');
-  const f = useFormat();
-  const main = useMail((s) => s.address);
-  const lastCheck = useMail((s) => s.lastCheck);
-  const steps = t('forward.steps', { returnObjects: true, to: main }) as { t: string; s: string }[];
+  const d = useDownload();
+  const copy = async () => {
+    if (d?.command && await copyText(d.command)) toast(t('common:copied'), { icon: 'copy' });
+  };
   return (
-    <Modal open={!!from} onClose={onClose} title={t('forward.title', { provider: from ? providerName(from) : '' })} sub={t('forward.sub')} width={600}
-      footer={<><Button kind="ghost" size="md" onClick={onClose}>{t('forward.later')}</Button><Button size="md" onClick={() => { markChecked(); toast(t('forward.checked'), { icon: 'mail' }); }}>{t('forward.check')}</Button></>}>
-      <ol className="clean-list">
-        {steps.map((s, i) => (
-          <li key={s.t} className="cb-num-step" data-last={i === steps.length - 1 || undefined}>
-            <span data-text-style="label" className="cb-task-n" style={{ background: 'var(--bg)' }}>{i + 1}</span>
-            <span><span data-text-style="label-lg" style={{ display: 'block' }}>{s.t}</span><span data-text-style="body-sm" className="muted">{s.s}</span>
-              {i === 1 && <span className="row" style={{ marginTop: 8 }}><Button kind="ghost" icon="copy" onClick={async () => { if (await copyText(t('forward.rule'))) toast(t('common:copied'), { icon: 'copy' }); }}>{t('forward.copyRule')}</Button></span>}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <StatusLine tone="info" icon="clock">{t('forward.waiting', { time: f.time(lastCheck) })}</StatusLine>
-    </Modal>
+    <Card title={t('connect.helper.title')} gap={16}>
+      <p data-text-style="body">{t(broken ? 'connect.helper.broken' : 'connect.helper.missing')}</p>
+      {d?.command && (
+        <>
+          <Field label={t(d.os === 'darwin' ? 'connect.helper.mac' : 'connect.helper.linux')} value={d.command} readOnly spellCheck={false} onFocus={(e) => e.currentTarget.select()} />
+          <div className="row-wrap">
+            <Button size="md" icon="copy" onClick={() => void copy()}>{t('connect.helper.copy')}</Button>
+            <Button size="md" kind="transparent" icon="download" href={d.url}>{t('connect.helper.archive')}</Button>
+          </div>
+        </>
+      )}
+      {d && !d.command && (
+        <>
+          <p data-text-style="body-sm" className="muted">{t('connect.helper.windows')}</p>
+          <div className="row"><Button size="md" icon="download" href={d.url}>{t('connect.helper.download')}</Button></div>
+        </>
+      )}
+      <StatusLine tone="neutral" busy>{t('connect.helper.waiting')}</StatusLine>
+    </Card>
+  );
+}
+
+function LoginCard() {
+  const { t } = useT('mail');
+  const navigate = useNavigate();
+  const saved = useMail((s) => s.address);
+  const [address, setAddress] = useState(saved);
+  const [password, setPassword] = useState('');
+  const [host, setHost] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MailErrorCode | null>(null);
+  const { gate, dialog } = useConsentGate();
+  const clean = address.trim();
+  const valid = EMAIL.test(clean);
+  const provider = providerOf(clean);
+  const needHost = valid && provider === 'other';
+  const link = valid ? APP_PASSWORD_URL[provider] : undefined;
+  const ready = valid && !!password && provider !== 'outlook' && (!needHost || !!host.trim());
+
+  const login = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const secret = provider === 'other' ? password : password.replace(/\s+/g, '');
+      const r = await helper.login(clean, secret, needHost ? host.trim() : undefined);
+      setPassword('');
+      connected(r.address);
+      void navigate({ to: '/mail/collect' });
+    } catch (e) {
+      setError(mailErrorCode(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submit = () => {
+    if (ready && !busy) gate(() => void login());
+  };
+
+  return (
+    <Card title={t('connect.login.title')} gap={20}>
+      <form className="stack-20" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <Field label={t('connect.address')} type="email" autoComplete="email" inputMode="email" value={address} onChange={(e) => { setAddress(e.target.value); setError(null); }}
+          error={address && !valid ? t('connect.invalid') : undefined} />
+        {valid && <StatusLine tone={provider === 'outlook' ? 'warning' : 'info'} icon={provider === 'outlook' ? 'alert' : 'info'}>{t(`connect.provider.${provider}`)}</StatusLine>}
+        {needHost && <Field label={t('connect.host')} hint={t('connect.hostHint')} value={host} autoComplete="off" spellCheck={false} onChange={(e) => setHost(e.target.value)} />}
+        {provider !== 'outlook' && (
+          <Field label={t('connect.password')} hint={t('connect.passwordHint')} type="password" autoComplete="off" value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />
+        )}
+        {link && <div className="row"><Button kind="ghost" icon="key" href={link}>{t('connect.passwordLink', { mailbox: mailboxName(clean) })}</Button></div>}
+        {error && <ErrorLine text={t(`errors.${error}`)} />}
+        <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
+          <Button size="md" kind="ghost" to="/today">{t('common:cancel')}</Button>
+          <Button size="md" disabled={!ready} loading={busy} type="submit">{busy ? t('connect.connecting') : t('connect.connect')}</Button>
+        </div>
+      </form>
+      {dialog}
+    </Card>
   );
 }

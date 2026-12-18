@@ -12,7 +12,10 @@ import { incomingResume, type Incoming } from '@/features/resumes/model/incoming
 import { currentReminders } from '@/features/notifications/model/reminders';
 import { notifyPrefs } from '@/features/notifications/model/prefs';
 import type { Vacancy } from '@/shared/model/types';
+import { takeLetters } from '@/features/mail/model/incoming';
+import type { Letter } from '@/features/mail/model/helper';
 import { markPresent, type ExtFeature } from './presence';
+import { settleExtension } from './rpc';
 
 const PROTOCOL = 1;
 const FROM_APP = 'callback-app';
@@ -22,7 +25,9 @@ type FromExt =
   | { from: typeof FROM_EXT; type: 'hello'; v: number; version?: string; features?: ExtFeature[] }
   | { from: typeof FROM_EXT; type: 'vacancy'; qid: string; vacancy: Captured }
   | { from: typeof FROM_EXT; type: 'statuses'; qid: string; items: BoardStatus[]; add: boolean }
-  | { from: typeof FROM_EXT; type: 'resume'; qid: string; resume: Incoming & { title: string } };
+  | { from: typeof FROM_EXT; type: 'resume'; qid: string; resume: Incoming & { title: string } }
+  | { from: typeof FROM_EXT; type: 'mailReply'; qid: string; res: unknown }
+  | { from: typeof FROM_EXT; type: 'letters'; qid: string; address: string; letters: Letter[] };
 
 const post = (m: Record<string, unknown>) => window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
@@ -59,6 +64,19 @@ function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: b
   });
 }
 
+function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter[]) {
+  if (currentSpace() === 'sample') return;
+  takeLetters(address, letters).then((out) => {
+    post({ type: 'lettersAck', qid });
+    if (!out) return;
+    void qc.invalidateQueries();
+    const t = i18next.getFixedT(null, 'mail');
+    if (out.apps.length) toast(t('incoming.updated', { count: out.apps.length }), { icon: 'mail', action: { label: t('incoming.open'), onClick: () => { location.hash = out.apps.length === 1 ? `#/tracker/${out.apps[0]}` : '#/tracker'; } } });
+    if (out.review) toast(t('incoming.review', { count: out.review }), { icon: 'mail', action: { label: t('incoming.check'), onClick: () => { location.hash = '#/mail/review'; } } });
+  }).catch(() => {
+  });
+}
+
 let resumeShown: string | null = null;
 function takeResume(qid: string, r: Incoming) {
   if (currentSpace() === 'sample') {
@@ -80,6 +98,8 @@ export function startBridge(qc: QueryClient) {
       markPresent(m.version, Array.isArray(m.features) ? m.features : ['vacancy']);
       return sendState();
     }
+    if (m.type === 'mailReply') return settleExtension(m.qid, m.res);
+    if (m.type === 'letters') return takeMail(qc, m.qid, m.address, m.letters);
     if (m.type === 'statuses') return takeStatuses(qc, m.qid, m.items, m.add);
     if (m.type === 'resume') return takeResume(m.qid, m.resume);
     if (m.type !== 'vacancy') return;
