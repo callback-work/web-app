@@ -7,8 +7,8 @@ import {
   reportMistake,
   ruleFor,
   sentenceOf,
-  type Correction,
 } from './corrections';
+import type { Correction } from './corrections';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });

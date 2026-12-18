@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { canTransition, STATUS_ORDER, type AppStatus } from './types';
+import { canTransition, STATUS_ORDER } from './types';
+import type { AppStatus } from './types';
 import { CITIES, FIELDS, ROLES, UNIVERSITIES } from './dictionaries';
 
 describe('canTransition', () => {
@@ -20,8 +21,11 @@ describe('canTransition', () => {
 
   it('locks final statuses', () => {
     const all: AppStatus[] = [...STATUS_ORDER, 'rejected', 'closed'];
-    for (const from of ['offer', 'rejected', 'closed'] as const)
-      for (const to of all) expect(canTransition(from, to)).toBe(false);
+    for (const from of ['offer', 'rejected', 'closed'] as const) {
+      for (const to of all) {
+        expect(canTransition(from, to)).toBe(false);
+      }
+    }
   });
 
   it('orders the funnel from saved to offer', () => {

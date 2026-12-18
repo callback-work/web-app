@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { readStored } from '@/shared/lib/storage';
-import { modelsStore, type ModelsState } from '@/features/models/model/store';
-import { anonymize, logSend, modelTarget, outbox, useOutbox, type OutEntry } from './outbox';
+import { modelsStore } from '@/features/models/model/store';
+import type { ModelsState } from '@/features/models/model/store';
+import { anonymize, logSend, modelTarget, outbox, useOutbox } from './outbox';
+import type { OutEntry } from './outbox';
 
 const NOW = new Date('2026-12-18T10:00:00Z');
 const DAY = 86_400_000;

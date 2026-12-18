@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ApiError } from '@/shared/api/client';
 import { outbox } from '@/features/privacy/model/outbox';
-import { ask, type Ask } from './llm';
-import { modelsStore, type ApiKey, type ModelsState } from './store';
+import { ask } from './llm';
+import type { Ask } from './llm';
+import { modelsStore } from './store';
+import type { ApiKey, ModelsState } from './store';
 import { saveSecret } from './secrets';
 
 const EMPTY: ModelsState = { mode: 'keys', keys: [], tasks: {}, fallback: [], autoSwitch: false };
@@ -24,11 +26,13 @@ const base = (p: Partial<Ask> = {}): Ask => ({
   log: { kind: 'analyze' },
   ...p,
 });
-const fetchWith = (...answers: (Response | Error | DOMException)[]) => {
+const fetchWith = (...answers: Array<Response | Error | DOMException>) => {
   const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
   answers.forEach((a) =>
     fn.mockImplementationOnce(async () => {
-      if (!(a instanceof Response)) throw a;
+      if (!(a instanceof Response)) {
+        throw a;
+      }
       return a;
     }),
   );
@@ -40,8 +44,8 @@ const sent = (fn: ReturnType<typeof fetchWith>, n = 0) =>
 const fail = async (p: Promise<unknown>) => {
   try {
     await p;
-  } catch (e) {
-    return e as ApiError;
+  } catch (error) {
+    return error as ApiError;
   }
   throw new Error('no error');
 };
@@ -71,7 +75,7 @@ describe('ask the local model', () => {
 
   it('returns raw text without a schema and adds today to the system prompt', async () => {
     const fn = fetchWith(ollama('Привет'));
-    expect(await ask(base())).toEqual({
+    await expect(ask(base())).resolves.toEqual({
       data: 'Привет',
       model: 'llama3.1:8b',
       ref: 'local:llama3.1:8b',
@@ -229,13 +233,13 @@ describe('fallback chain', () => {
     modelsStore.set({ ...modelsStore.get(), autoSwitch: false });
     const fn = fetchWith(new Response('down', { status: 503 }), ollama('x'));
     expect((await fail(ask(base()))).code).toBe('server');
-    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledOnce();
   });
 
   it('does not switch when a model is picked explicitly', async () => {
     const fn = fetchWith(new Response('down', { status: 503 }), ollama('x'));
     expect((await fail(ask(base({ via: 'key:openai-1' })))).code).toBe('server');
-    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledOnce();
   });
 
   it('stops after an abort', async () => {
@@ -243,6 +247,6 @@ describe('fallback chain', () => {
     stop.abort();
     const fn = fetchWith(new DOMException('stopped', 'AbortError'), ollama('x'));
     expect((await fail(ask(base({ signal: stop.signal })))).code).toBe('timeout');
-    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledOnce();
   });
 });

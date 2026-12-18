@@ -1,16 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useSearch } from '@tanstack/react-router';
-import {
-  Button,
-  Empty,
-  Icon,
-  Logo,
-  StageBadge,
-  StatusLine,
-  TextLink,
-  TileIcon,
-  type IconName,
-} from '@/shared/ui';
+import { Button, Empty, Icon, Logo, StageBadge, StatusLine, TextLink, TileIcon } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { usePhone } from '@/shared/lib/media';
 import { extensionSupported } from '@/features/onboarding';
@@ -20,11 +12,11 @@ export function LandingPage() {
   const phone = usePhone();
   const search = useSearch({ strict: false }) as { state?: 'down'; ref?: string };
   const [okSafari, setOkSafari] = useState(false);
-  const features = t('features', { returnObjects: true }) as {
+  const features = t('features', { returnObjects: true }) as Array<{
     icon: IconName;
     t: string;
     s: string;
-  }[];
+  }>;
   if (search.state === 'down') {
     return (
       <div className="cb-bare-inner">

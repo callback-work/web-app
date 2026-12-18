@@ -35,7 +35,7 @@ export const removeRule = (at: string) =>
 
 export const sentenceOf = (quote: string) =>
   quote
-    .replace(/[«»"“”]/g, '')
+    .replaceAll(/[«»"“”]/g, '')
     .split(/[.!?]/)
     .map((x) => x.trim())
     .sort((a, b) => b.length - a.length)[0]
@@ -46,7 +46,7 @@ export function ruleFor(
   text: string,
   list = correctionsStore.get().list,
 ): (Correction & { now: AppStatus }) | undefined {
-  const t = text.replace(/[«»"“”]/g, '').toLowerCase();
+  const t = text.replaceAll(/[«»"“”]/g, '').toLowerCase();
   return [...list]
     .reverse()
     .find(

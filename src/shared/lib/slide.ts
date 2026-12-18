@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { useReducedMotion } from './media';
 
 interface Spring {
@@ -6,8 +7,8 @@ interface Spring {
   v: number;
   t: number;
 }
-const K = 380,
-  C = 28;
+const K = 380;
+const C = 28;
 const step = (s: Spring, dt: number, c: number) => {
   const a = -K * (s.x - s.t) - c * s.v;
   s.v += a * dt;
@@ -24,17 +25,23 @@ export function useSlidingHighlight(
   const reduce = useReducedMotion();
   const s = useRef<{ x: Spring; y: Spring; w: Spring; h: Spring; raf: number } | null>(null);
   const paint = () => {
-    const e = s.current,
-      el = hl.current;
-    if (!e || !el) return;
+    const e = s.current;
+    const el = hl.current;
+    if (!e || !el) {
+      return;
+    }
     el.style.transform = `translate(${e.x.x.toFixed(2)}px, ${e.y.x.toFixed(2)}px)`;
     el.style.width = `${e.w.x.toFixed(2)}px`;
     el.style.height = `${e.h.x.toFixed(2)}px`;
   };
   const place = (jump: boolean) => {
     const item = nav.current?.querySelector<HTMLElement>(selector);
-    if (hl.current) hl.current.style.opacity = item ? '1' : '0';
-    if (!item) return;
+    if (hl.current) {
+      hl.current.style.opacity = item ? '1' : '0';
+    }
+    if (!item) {
+      return;
+    }
     const to = { x: item.offsetLeft, y: item.offsetTop, w: item.offsetWidth, h: item.offsetHeight };
     if (!s.current || jump || reduce) {
       const at = (v: number): Spring => ({ x: v, v: 0, t: v });
@@ -48,13 +55,17 @@ export function useSlidingHighlight(
     e.y.t = to.y;
     e.w.t = to.w;
     e.h.t = to.h;
-    if (e.raf) return;
+    if (e.raf) {
+      return;
+    }
     let last = performance.now();
     const loop = (now: number) => {
       const dt = Math.min((now - last) / 1000, 1 / 30);
       last = now;
       const all = [e.x, e.y, e.w, e.h];
-      for (let k = 0; k < 4; k++) all.forEach((sp) => step(sp, dt / 4, C));
+      for (let k = 0; k < 4; k++) {
+        all.forEach((sp) => step(sp, dt / 4, C));
+      }
       paint();
       if (all.every(settled)) {
         all.forEach((sp) => {
@@ -72,7 +83,9 @@ export function useSlidingHighlight(
   useLayoutEffect(() => place(!s.current), [key]);
   useEffect(() => {
     const el = nav.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const ro = new ResizeObserver(() => place(true));
     ro.observe(el);
     return () => {

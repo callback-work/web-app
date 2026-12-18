@@ -39,7 +39,9 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
       setSource('hh');
     }
     const board = BOARDS.find((b) => v.includes(b.site));
-    if (board) setSource(board.id);
+    if (board) {
+      setSource(board.id);
+    }
   };
   const reset = () => {
     setCompany('');
@@ -51,7 +53,9 @@ export function AddApplicationDialog({ open, onClose }: { open: boolean; onClose
   };
   const submit = () => {
     setTried(true);
-    if (!company.trim() || !title.trim()) return;
+    if (!company.trim() || !title.trim()) {
+      return;
+    }
     add.mutate(
       { company, title, link, source, status, sentAt: new Date(date || today()).toISOString() },
       {

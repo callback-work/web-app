@@ -19,9 +19,9 @@ const anySearch = (s: Record<string, unknown>) => s;
 const firstRun = () =>
   currentSpace() === 'own' &&
   !onboardingStore.get().consent &&
-  !db.applications.length &&
-  !db.vacancies.length &&
-  !db.resumes.length;
+  db.applications.length === 0 &&
+  db.vacancies.length === 0 &&
+  db.resumes.length === 0;
 
 const root = createRootRoute({
   component: () => (

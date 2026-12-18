@@ -74,8 +74,8 @@ import {
   FrownIcon,
   TrendingUpIcon,
   TargetIcon,
-  type LucideIcon,
 } from '@vega-ui/icons';
+import type { LucideIcon } from '@vega-ui/icons';
 
 export const ICONS = {
   alert: TriangleAlertIcon,

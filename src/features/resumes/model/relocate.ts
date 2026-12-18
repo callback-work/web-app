@@ -107,7 +107,9 @@ export function translit(s: string): string {
     .map((ch) => {
       const low = ch.toLowerCase();
       const r = ICAO[low];
-      if (r === undefined) return ch;
+      if (r === undefined) {
+        return ch;
+      }
       return ch === low ? r : r.charAt(0).toUpperCase() + r.slice(1);
     })
     .join('');
@@ -153,7 +155,9 @@ export interface Line {
 export function translate(r: Resume, lang: Lang, edits: Record<string, string>): Line[] {
   const out: Line[] = [];
   const add = (key: string, source: string, auto?: string) => {
-    if (!source.trim()) return;
+    if (!source.trim()) {
+      return;
+    }
     const known = KNOWN[source]?.[lang] ?? auto ?? (cyrillic(source) ? undefined : source);
     const edit = edits[`${lang}:${key}`];
     out.push({
@@ -200,8 +204,11 @@ export const editLine = (id: string, lang: Lang, key: string, text: string | und
   store.set((s) => {
     const cur = { ...DEFAULTS, ...s[id] };
     const edits = { ...cur.edits };
-    if (text === undefined) delete edits[`${lang}:${key}`];
-    else edits[`${lang}:${key}`] = text;
+    if (text === undefined) {
+      delete edits[`${lang}:${key}`];
+    } else {
+      edits[`${lang}:${key}`] = text;
+    }
     return { ...s, [id]: { ...cur, edits } };
   });
 
@@ -224,7 +231,9 @@ const MONTHS: Record<Lang, string[]> = {
 };
 export function period(from: string, to: string | undefined, c: Country, lang: Lang): string {
   const one = (iso?: string) => {
-    if (!iso) return lang === 'de' ? 'heute' : 'Present';
+    if (!iso) {
+      return lang === 'de' ? 'heute' : 'Present';
+    }
     const d = new Date(iso);
     return FORMAT[c].dates === 'numeric'
       ? `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`

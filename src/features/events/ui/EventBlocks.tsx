@@ -10,9 +10,8 @@ import {
   StatusLine,
   toast,
 } from '@/shared/ui';
-import { addDays } from '@/shared/lib/intl';
+import { addDays, useFormat } from '@/shared/lib/intl';
 import { useT } from '@/shared/i18n';
-import { useFormat } from '@/shared/lib/intl';
 import { useDebounced } from '@/shared/lib/debounce';
 import type { Application } from '@/shared/model/types';
 import {
@@ -206,7 +205,7 @@ export function OfferBlock({ app }: { app: Application }) {
     (a) =>
       !a.archived && a.id !== app.id && ['invited', 'interview', 'test_task'].includes(a.status),
   );
-  const [salary, setSalary] = useState(app.offer?.salary || NaN);
+  const [salary, setSalary] = useState(app.offer?.salary || Number.NaN);
   const [deadline, setDeadline] = useState(app.offer?.deadline?.slice(0, 10) ?? '');
   const [start, setStart] = useState(app.offer?.start?.slice(0, 10) ?? '');
   const [letter, setLetter] = useState(false);
@@ -270,8 +269,9 @@ export function OfferBlock({ app }: { app: Application }) {
         <Button
           disabled={accepted}
           onClick={() => {
-            if (app.status !== 'offer')
+            if (app.status !== 'offer') {
               change.mutate({ id: app.id, status: 'offer', source: 'manual' });
+            }
             update.mutate(
               { id: app.id, patch: { archived: true, archiveNote: t('offer.accepted') } },
               {

@@ -3,7 +3,8 @@ import { ApiError } from '@/shared/api/client';
 import { i18next } from '@/shared/i18n';
 import { toast } from '@/shared/ui';
 import type { Resume, Vacancy } from '@/shared/model/types';
-import { generatePackage, type GenProgress } from './generate';
+import { generatePackage } from './generate';
+import type { GenProgress } from './generate';
 import { getSession, saveSession } from './store';
 
 export interface Run extends GenProgress {
@@ -15,15 +16,20 @@ const stops = new Map<string, AbortController>();
 const set = (id: string, run: Run | null) =>
   runs.set((st) => {
     const next = { ...st };
-    if (run) next[id] = run;
-    else delete next[id];
+    if (run) {
+      next[id] = run;
+    } else {
+      delete next[id];
+    }
     return next;
   });
 
 export const useRun = (vacancyId: string) => useStore(runs, (st) => st[vacancyId]);
 
 export function startGenerate(v: Vacancy, r: Resume, via?: string) {
-  if (stops.has(v.id)) return;
+  if (stops.has(v.id)) {
+    return;
+  }
   const stop = new AbortController();
   stops.set(v.id, stop);
   set(v.id, { step: 0, edits: 0 });
@@ -38,8 +44,9 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
       });
       set(v.id, null);
       const here = location.hash.startsWith(`#/adapt/${v.id}/generate`);
-      if (here) location.hash = `#/adapt/${v.id}/package`;
-      else
+      if (here) {
+        location.hash = `#/adapt/${v.id}/package`;
+      } else {
         toast(i18next.t('adaptation:gen.doneFor', { company: v.company }), {
           action: {
             label: i18next.t('adaptation:gen.open'),
@@ -48,8 +55,9 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
             },
           },
         });
+      }
     })
-    .catch((e) => {
+    .catch((error) => {
       if (stop.signal.aborted) {
         set(v.id, null);
         return;
@@ -57,7 +65,7 @@ export function startGenerate(v: Vacancy, r: Resume, via?: string) {
       set(v.id, {
         step: runs.get()[v.id]?.step ?? 0,
         edits: 0,
-        error: e instanceof ApiError ? e.code : 'server',
+        error: error instanceof ApiError ? error.code : 'server',
       });
     })
     .finally(() => stops.delete(v.id));

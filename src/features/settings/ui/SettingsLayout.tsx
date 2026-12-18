@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useSlidingHighlight } from '@/shared/lib/slide';
-import { ButtonBase, Icon, PageHeader, type IconName } from '@/shared/ui';
+import { ButtonBase, Icon, PageHeader } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 
-const SECTIONS: { id: string; icon: IconName }[] = [
+const SECTIONS: Array<{ id: string; icon: IconName }> = [
   { id: 'mail', icon: 'mail' },
   { id: 'profile', icon: 'user' },
   { id: 'sources', icon: 'puzzle' },

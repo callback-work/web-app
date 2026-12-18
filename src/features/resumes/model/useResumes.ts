@@ -9,7 +9,7 @@ export const resumeKeys = {
 };
 export const useResumes = () => useQuery({ queryKey: resumeKeys.all, queryFn: resumesApi.list });
 export const useResume = (id: string) =>
-  useQuery({ queryKey: resumeKeys.one(id), queryFn: () => resumesApi.get(id) });
+  useQuery({ queryKey: resumeKeys.one(id), queryFn: async () => resumesApi.get(id) });
 export const mainResume = (list: Resume[] | undefined) => list?.find((r) => r.main) ?? list?.[0];
 
 function useInv() {
@@ -36,7 +36,7 @@ export const useParseResume = () => {
 export const useUpdateResume = () => {
   const inv = useInv();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Partial<Resume> }) =>
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Resume> }) =>
       resumesApi.update(id, patch),
     onSuccess: inv,
   });

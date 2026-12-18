@@ -1,16 +1,17 @@
-import { PageHeader, StatusLine, toast, type IconName, type LineTone } from '@/shared/ui';
+import { PageHeader, StatusLine, toast } from '@/shared/ui';
+import type { IconName, LineTone } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { InterviewBanner } from '@/features/events';
 import { useApplications } from '@/features/tracker';
 
 export function StatusLinesPage() {
   const { t } = useT('catalog');
-  const items = t('lines.items', { returnObjects: true }) as {
+  const items = t('lines.items', { returnObjects: true }) as Array<{
     t: string;
     a: string;
     icon: IconName;
     tone: LineTone;
-  }[];
+  }>;
   const app = useApplications().data?.find((a) => a.id === 'pixel');
   return (
     <div className="stack-24">

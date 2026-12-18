@@ -33,7 +33,9 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
   const incoming = useIncomingResume();
   const [fromSite, setFromSite] = useState<string | null>(null);
   useEffect(() => {
-    if (!open || !incoming) return;
+    if (!open || !incoming) {
+      return;
+    }
     setView('text');
     setText(incoming.text);
     setFromSite(t(`common:source.${incoming.source}`));
@@ -93,7 +95,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
         title={t('addDialog.title')}
         width={560}
         footer={
-          view !== 'pick' ? (
+          view === 'pick' ? undefined : (
             <>
               <Button kind="ghost" size="md" onClick={() => setView('pick')}>
                 {t('addDialog.back')}
@@ -113,7 +115,7 @@ export function AddResumeDialog({ open, onClose }: { open: boolean; onClose: () 
                 {parse.isPending ? live : t('addDialog.parse')}
               </Button>
             </>
-          ) : undefined
+          )
         }
       >
         {err === 'scan' && (

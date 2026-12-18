@@ -4,16 +4,18 @@ export function stubNotification(
   permission: NotificationPermission,
   ask: NotificationPermission | Error = permission,
 ) {
-  const shown: {
+  const shown: Array<{
     title: string;
     body?: string;
     tag?: string;
     n: { onclick: null | (() => void); close: () => void };
-  }[] = [];
+  }> = [];
   class FakeNotification {
     static permission = permission;
     static requestPermission = vi.fn(async () => {
-      if (ask instanceof Error) throw ask;
+      if (ask instanceof Error) {
+        throw ask;
+      }
       FakeNotification.permission = ask;
       return ask;
     });

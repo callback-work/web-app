@@ -16,7 +16,8 @@ import {
   toast,
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useFormat, type Format } from '@/shared/lib/intl';
+import { useFormat } from '@/shared/lib/intl';
+import type { Format } from '@/shared/lib/intl';
 import { useDemo } from '@/shared/lib/demo';
 import type { Vacancy } from '@/shared/model/types';
 import type { TFunction } from 'i18next';
@@ -29,8 +30,8 @@ import {
   useHideVacancy,
   useSaveVacancy,
   useVacancies,
-  type VacancyFilter,
 } from '../model/useVacancies';
+import type { VacancyFilter } from '../model/useVacancies';
 import { AddVacancyDialog } from './AddVacancyDialog';
 import { Score } from './Score';
 import { useProfile } from '@/features/profile/model/store';
@@ -158,7 +159,7 @@ export function VacanciesPage() {
       >
         {(list) => {
           const shown = filterVacancies(list, filter, preparing, profile);
-          if (!shown.length) {
+          if (shown.length === 0) {
             const name = t(`filters.${filter}`);
             return (
               <Card>

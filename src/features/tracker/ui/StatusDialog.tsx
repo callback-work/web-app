@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Button, Modal, RadioRows, Segmented, StageBadge, StatusLine } from '@/shared/ui';
+import { Button, Modal, RadioRows, Segmented, StageBadge, StatusLine, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { canTransition, type AppStatus } from '@/shared/model/types';
+import { canTransition } from '@/shared/model/types';
+import type { AppStatus } from '@/shared/model/types';
 import type { AnswerChannel, Application } from '../types';
 import { lastEvent, useChangeStatus } from '../model/useTracker';
-import { toast } from '@/shared/ui';
 
 const ALL: AppStatus[] = ['viewed', 'test_task', 'invited', 'interview', 'offer', 'rejected'];
 
@@ -19,10 +19,14 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
   const [status, setStatus] = useState<AppStatus>(options[0] ?? 'viewed');
   const [channel, setChannel] = useState<AnswerChannel>('mail');
   useEffect(() => {
-    if (app) setStatus(options[0] ?? 'viewed');
+    if (app) {
+      setStatus(options[0] ?? 'viewed');
+    }
   }, [app?.id]);
 
-  if (!app) return null;
+  if (!app) {
+    return null;
+  }
   const ev = lastEvent(app);
   const submit = () =>
     change.mutate(
@@ -47,7 +51,7 @@ export function StatusDialog({ app, onClose }: { app: Application | null; onClos
       sub={`${app.company} · ${app.title}`}
       width={520}
       footer={
-        options.length ? (
+        options.length > 0 ? (
           <>
             <Button kind="ghost" size="md" onClick={onClose}>
               {t('common:cancel')}

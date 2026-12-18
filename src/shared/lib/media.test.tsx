@@ -11,7 +11,9 @@ function fakeMatchMedia(initial: Record<string, boolean>) {
     },
     media: query,
     addEventListener: (_: string, cb: () => void) => {
-      if (!subs.has(query)) subs.set(query, new Set());
+      if (!subs.has(query)) {
+        subs.set(query, new Set());
+      }
       subs.get(query)!.add(cb);
     },
     removeEventListener: (_: string, cb: () => void) => subs.get(query)?.delete(cb),

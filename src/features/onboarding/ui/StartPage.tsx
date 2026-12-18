@@ -94,7 +94,9 @@ export function StartPage() {
         onAccept={() => {
           const n = ask;
           setAsk(null);
-          if (n) go(n);
+          if (n) {
+            go(n);
+          }
         }}
       />
       <BackupDialog open={restore} initial="restore" onClose={() => setRestore(false)} />

@@ -4,7 +4,7 @@ import '@/app/i18n';
 import { i18next } from '@/shared/i18n';
 import { addDays, at, makeFormat, useFormat } from './intl';
 
-const nb = (s: string) => s.replace(/[  ]/g, ' ');
+const nb = (s: string) => s.replaceAll(/[  ]/g, ' ');
 
 describe('makeFormat ru', () => {
   const f = makeFormat('ru-RU');
@@ -22,8 +22,8 @@ describe('makeFormat ru', () => {
   });
 
   it('formats numbers, money, percent, lists and sizes', () => {
-    expect(nb(f.number(1234567))).toBe('1 234 567');
-    expect(nb(f.rub(90000))).toBe('90 000 ₽');
+    expect(nb(f.number(1_234_567))).toBe('1 234 567');
+    expect(nb(f.rub(90_000))).toBe('90 000 ₽');
     expect(nb(f.percent(0.456))).toBe('46 %');
     expect(f.list(['а', 'б', 'в'])).toBe('а, б и в');
     expect(nb(f.gigabytes(1.25))).toMatch(/^1,3 ГБ$/);
@@ -51,11 +51,12 @@ describe('makeFormat ru', () => {
 
 describe('makeFormat en', () => {
   const f = makeFormat('en-GB');
+
   it('uses english rules', () => {
     const d = new Date(2026, 2, 9, 14, 5);
     expect(f.day(d)).toBe('9 March');
     expect(f.list(['a', 'b', 'c'])).toBe('a, b and c');
-    expect(f.number(1234567)).toBe('1,234,567');
+    expect(f.number(1_234_567)).toBe('1,234,567');
     expect(f.relDays(new Date(2026, 2, 8), d)).toBe('yesterday');
   });
 });
@@ -81,10 +82,10 @@ describe('useFormat', () => {
     const { result } = renderHook(() => useFormat());
     expect(result.current.locale).toBe('ru-RU');
     const first = result.current;
-    await act(() => i18next.changeLanguage('en'));
+    await act(async () => i18next.changeLanguage('en'));
     expect(result.current.locale).toBe('en-GB');
     expect(result.current).not.toBe(first);
-    await act(() => i18next.changeLanguage('ru'));
+    await act(async () => i18next.changeLanguage('ru'));
     expect(result.current.locale).toBe('ru-RU');
   });
 });

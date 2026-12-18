@@ -25,7 +25,7 @@ describe('StatsPage', () => {
       },
     ]);
     await r.client.invalidateQueries();
-    expect(await screen.findByText('Статистики пока нет')).toBeInTheDocument();
+    await expect(screen.findByText('Статистики пока нет')).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'К вакансиям' })).toBeInTheDocument();
   });
 
@@ -66,16 +66,16 @@ describe('StatsPage', () => {
       { company: 'D', title: 'x', source: 'site', status: 'viewed', sentAt: daysAgo(1) },
     ]);
     await r.client.invalidateQueries();
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(
         'Мало данных для точных выводов: нужно хотя бы 10 откликов, сейчас 4. Цифры ниже пока ориентир.',
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     const funnel = within(section('Воронка'))
       .getAllByRole('listitem')
       .map((li) =>
         [...li.querySelectorAll('span')]
-          .map((s) => s.textContent!.replace(/\s/g, ''))
+          .map((s) => s.textContent!.replaceAll(/\s/g, ''))
           .filter(Boolean)
           .join(':'),
       );

@@ -60,7 +60,7 @@ export function profileFit(v: Vacancy, p: Profile): { delta: number; reasons: Fi
   if (v.format === 'remote') {
     delta += 3;
     reasons.push('remote');
-  } else if (!cities.length || cities.includes(v.city.toLowerCase())) {
+  } else if (cities.length === 0 || cities.includes(v.city.toLowerCase())) {
     delta += 3;
     reasons.push('city');
   } else if (v.city) {
@@ -77,7 +77,7 @@ export function profileFit(v: Vacancy, p: Profile): { delta: number; reasons: Fi
     delta -= 5;
     reasons.push('format');
   }
-  const said = (Object.keys(LEVELS) as Exclude<Level, 'any'>[]).find((l) =>
+  const said = (Object.keys(LEVELS) as Array<Exclude<Level, 'any'>>).find((l) =>
     LEVELS[l].test(v.title),
   );
   if (p.level !== 'any' && said && said !== p.level) {
@@ -89,7 +89,7 @@ export function profileFit(v: Vacancy, p: Profile): { delta: number; reasons: Fi
     reasons.push('stop');
   }
   if (
-    p.hideEmployers !== false &&
+    p.hideEmployers &&
     (p.employers ?? []).some((c) => v.company.toLowerCase() === c.toLowerCase())
   ) {
     delta -= 40;

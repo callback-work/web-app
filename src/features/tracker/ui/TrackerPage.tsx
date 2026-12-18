@@ -166,7 +166,9 @@ export function TrackerPage() {
 function MailLimitLine({ apps }: { apps: Application[] }) {
   const { t } = useT('billing');
   const n = apps.filter((a) => !a.archived && wasSent(a)).length;
-  if (n <= FREE_MAIL_LIMIT) return null;
+  if (n <= FREE_MAIL_LIMIT) {
+    return null;
+  }
   return (
     <StatusLine tone="info" icon="mail" action={{ label: t('gate.plans'), to: '/plans' }}>
       {t('gate.mail', { n })}

@@ -1,7 +1,8 @@
 import { createStore, useStore } from '@/shared/lib/store';
 import { ApiError } from '@/shared/api/client';
 import { dropSecret, hasSecret, readSecret, saveSecret } from './secrets';
-import { listModels, ProviderError, type FailCode, type ModelInfo } from './providers';
+import { listModels, ProviderError } from './providers';
+import type { FailCode, ModelInfo } from './providers';
 
 export type Provider = 'anthropic' | 'openai' | 'google' | 'xai';
 export type Mode = 'keys' | 'local';
@@ -55,7 +56,7 @@ const set = (patch: Partial<ModelsState> | ((s: ModelsState) => Partial<ModelsSt
 {
   const s = modelsStore.get() as ModelsState & {
     mode: string;
-    keys: (Omit<ApiKey, 'models'> & { models: (ModelInfo | string)[] })[];
+    keys: Array<Omit<ApiKey, 'models'> & { models: Array<ModelInfo | string> }>;
   };
   const old = (v: string) => v.startsWith('callback');
   if (
@@ -85,7 +86,9 @@ export const moveUp = (id: string) =>
   set((s) => {
     const f = [...s.fallback];
     const i = f.indexOf(id);
-    if (i > 0) [f[i - 1], f[i]] = [f[i], f[i - 1]];
+    if (i > 0) {
+      [f[i - 1], f[i]] = [f[i], f[i - 1]];
+    }
     return { fallback: f };
   });
 
@@ -95,7 +98,9 @@ const mask = (k: string) =>
 export const statusOf = (code: FailCode): ApiKey['status'] | null =>
   code === 'invalid' ? 'invalid' : code === 'limit' ? 'limit' : null;
 const toApi = (e: unknown) => {
-  if (!(e instanceof ProviderError)) return new ApiError('server');
+  if (!(e instanceof ProviderError)) {
+    return new ApiError('server');
+  }
   return new ApiError(
     (
       {
@@ -112,12 +117,14 @@ const toApi = (e: unknown) => {
 
 export async function checkKey(provider: Provider, key: string) {
   const k = key.trim();
-  if (k.length < 8) throw new ApiError('invalid');
+  if (k.length < 8) {
+    throw new ApiError('invalid');
+  }
   try {
     const models = await listModels(provider, k, AbortSignal.timeout(15_000));
     return { masked: mask(k), models };
-  } catch (e) {
-    throw toApi(e);
+  } catch (error) {
+    throw toApi(error);
   }
 }
 
@@ -189,26 +196,32 @@ export async function recheckKey(id: string) {
   const k = modelsStore.get().keys.find((x) => x.id === id);
   const secret = k && (await readSecret(id));
   if (!k || !secret) {
-    if (k) markKey(id, { status: 'invalid' });
+    if (k) {
+      markKey(id, { status: 'invalid' });
+    }
     throw new ApiError('invalid');
   }
   try {
     const models = await listModels(k.provider, secret, AbortSignal.timeout(15_000));
     markKey(id, { status: 'ok', models, lastUsed: new Date().toISOString() });
-  } catch (e) {
-    const status = e instanceof ProviderError ? statusOf(e.code) : null;
-    if (status) markKey(id, { status });
-    throw toApi(e);
+  } catch (error) {
+    const status = error instanceof ProviderError ? statusOf(error.code) : null;
+    if (status) {
+      markKey(id, { status });
+    }
+    throw toApi(error);
   }
   return modelsStore.get().keys.find((x) => x.id === id);
 }
 
-export async function findLocalModels(url: string): Promise<{ name: string; size: number }[]> {
+export async function findLocalModels(url: string): Promise<Array<{ name: string; size: number }>> {
   const res = await fetch(`${url.replace(/\/$/, '')}/api/tags`, {
     signal: AbortSignal.timeout(3000),
   });
-  if (!res.ok) throw new Error('bad status');
-  const data = (await res.json()) as { models?: { name: string; size: number }[] };
+  if (!res.ok) {
+    throw new Error('bad status');
+  }
+  const data = (await res.json()) as { models?: Array<{ name: string; size: number }> };
   return data.models ?? [];
 }
 
@@ -231,12 +244,18 @@ export function disconnectLocal() {
 
 export function routeFor(task: TaskId, s = modelsStore.get()): string | null {
   const usable = (ref?: string) => {
-    if (!ref) return false;
-    if (ref.startsWith('local:')) return !!s.local;
+    if (!ref) {
+      return false;
+    }
+    if (ref.startsWith('local:')) {
+      return !!s.local;
+    }
     const k = s.keys.find((x) => ref.startsWith(`key:${x.id}`));
     return !!k && k.status !== 'invalid';
   };
-  if (usable(s.tasks[task])) return s.tasks[task]!;
+  if (usable(s.tasks[task])) {
+    return s.tasks[task]!;
+  }
   const key = s.keys.find((k) => k.status !== 'invalid');
   const keyRef = key ? `key:${key.id}:${defaultModel(key, task)}` : null;
   const localRef = s.local ? `local:${s.local.model}` : null;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createElement, type ReactNode } from 'react';
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { markPresent, presenceStore } from '@/features/extension/model/presence';
@@ -12,9 +13,13 @@ const sent: Req[] = [];
 
 function onMessage(e: MessageEvent) {
   const m = e.data as Req;
-  if (m?.from !== 'callback-app') return;
+  if (m?.from !== 'callback-app') {
+    return;
+  }
   sent.push(m);
-  if (typeof m.qid === 'string') settleExtension(m.qid, reply(m));
+  if (typeof m.qid === 'string') {
+    settleExtension(m.qid, reply(m));
+  }
 }
 
 beforeEach(() => {
@@ -74,7 +79,7 @@ describe('helper calls', () => {
   it('turns an error reply into MailError with detail', async () => {
     markPresent('2.0.0', ['mail']);
     reply = () => ({ error: 'auth', detail: 'Invalid credentials (Failure)' });
-    const e = await helper.ping().catch((x: unknown) => x);
+    const e = await helper.ping().catch((error: unknown) => error);
     expect(e).toBeInstanceOf(MailError);
     expect(e).toMatchObject({ code: 'auth', detail: 'Invalid credentials (Failure)' });
   });
@@ -120,9 +125,9 @@ describe('helper calls', () => {
     window.removeEventListener('message', onMessage);
     vi.useFakeTimers();
     markPresent('2.0.0', ['mail']);
-    const p = helper.logout('a@b.example').catch((x: unknown) => x);
+    const p = helper.logout('a@b.example').catch((error: unknown) => error);
     await vi.advanceTimersByTimeAsync(15_000);
-    expect(await p).toMatchObject({ code: 'timeout' });
+    await expect(p).resolves.toMatchObject({ code: 'timeout' });
   });
 
   it('posts watch messages without waiting for an answer', async () => {

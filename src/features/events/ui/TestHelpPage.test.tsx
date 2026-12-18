@@ -40,7 +40,7 @@ beforeEach(async () => {
 describe('TestHelpPage', () => {
   it('shows not found for an unknown application', async () => {
     await openAt('/test/nope');
-    expect(await screen.findByText('Отклик не найден')).toBeInTheDocument();
+    await expect(screen.findByText('Отклик не найден')).resolves.toBeInTheDocument();
   });
 
   it('is a Pro feature', async () => {
@@ -101,7 +101,7 @@ describe('TestHelpPage', () => {
     );
     expect(within(section('Объём')).getByText('На рабочий день')).toBeInTheDocument();
     await user.click(within(section('Задание')).getByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByText('Задание сохранено')).toBeInTheDocument();
+    await expect(screen.findByText('Задание сохранено')).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(db.applications.find((a) => a.id === id)!.testTask!.brief).toBe(
         'Дашборд по продажам; презентация для команды',

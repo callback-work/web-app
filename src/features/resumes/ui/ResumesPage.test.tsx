@@ -34,7 +34,9 @@ describe('ResumesPage', () => {
     const { user } = await renderApp('/resumes');
     await screen.findByText('Продуктовый аналитик');
     await pick(user, 'Продуктовый аналитик', 'Сделать основой');
-    expect(await screen.findByText('Продуктовый аналитик теперь основа')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Продуктовый аналитик теперь основа'),
+    ).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(within(row('Продуктовый аналитик')).getByText('Основа')).toBeInTheDocument(),
     );
@@ -45,18 +47,20 @@ describe('ResumesPage', () => {
     const { user } = await renderApp('/resumes');
     await screen.findByText('Продуктовый аналитик');
     await pick(user, 'Продуктовый аналитик', 'Сделать копию');
-    expect(await screen.findByText('Продуктовый аналитик (копия)')).toBeInTheDocument();
+    await expect(screen.findByText('Продуктовый аналитик (копия)')).resolves.toBeInTheDocument();
     await pick(user, 'Продуктовый аналитик (копия)', 'Удалить');
     await waitFor(() =>
       expect(
         screen.queryByText('Продуктовый аналитик (копия)', { selector: 'li *, [role=listitem] *' }),
       ).not.toBeInTheDocument(),
     );
-    expect(await screen.findByText('Продуктовый аналитик (копия): удалено')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Продуктовый аналитик (копия): удалено'),
+    ).resolves.toBeInTheDocument();
     await user.click(screen.getByText('Отменить'));
-    expect(
-      await screen.findByText('Продуктовый аналитик (копия)', { selector: '[role=listitem] *' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Продуктовый аналитик (копия)', { selector: '[role=listitem] *' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('opens a resume for review', async () => {
@@ -65,9 +69,9 @@ describe('ResumesPage', () => {
       within(await waitFor(() => row('Аналитик данных'))).getByRole('link', { name: 'Открыть' }),
     );
     await waitFor(() => expect(router.state.location.pathname).toBe('/resumes/r-main'));
-    expect(
-      await screen.findByRole('heading', { name: 'Проверьте разбор резюме' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Проверьте разбор резюме' }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'О чём спросят на собеседовании' }),
     ).toBeInTheDocument();

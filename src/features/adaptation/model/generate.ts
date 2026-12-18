@@ -22,35 +22,46 @@ const VERB =
   /(руководил\p{L}*|возглав\p{L}*|внедрил\p{L}*|запустил\p{L}*|создал\p{L}* с нуля|отвечал\p{L}* за|увеличил\p{L}*|ускорил\p{L}*|led|managed|launched|increased)/giu;
 
 const has = (text: string, word: string) => text.toLowerCase().includes(word.toLowerCase());
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const escape = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`);
 
 export function findMadeUp(rawAfter: string, rawSources: string, v: Vacancy): Dropped['issues'] {
   const after = joinDigits(rawAfter);
   const sources = joinDigits(rawSources);
   const issues: Dropped['issues'] = [];
   const add = (kind: IssueKind, word: string) => {
-    if (!has(sources, word) && !issues.some((i) => i.word === word)) issues.push({ kind, word });
+    if (!has(sources, word) && !issues.some((i) => i.word === word)) {
+      issues.push({ kind, word });
+    }
   };
-  for (const m of after.matchAll(/\d+(?:[.,]\d+)?\s?%?/g))
+  for (const m of after.matchAll(/\d+(?:[.,]\d+)?\s?%?/g)) {
     add(/^(19|20)\d\d$/.test(m[0]) ? 'date' : 'number', m[0].trim());
-  for (const skill of new Set([...SKILLS, ...v.matched, ...v.gaps.map((g) => g.text)])) {
-    if (new RegExp(`(^|[^\\p{L}])${escape(skill)}($|[^\\p{L}])`, 'iu').test(after))
-      add('skill', skill);
   }
-  for (const m of after.matchAll(ROLE)) add('role', m[0]);
-  for (const m of after.matchAll(VERB)) add('verb', m[0]);
+  for (const skill of new Set([...SKILLS, ...v.matched, ...v.gaps.map((g) => g.text)])) {
+    if (new RegExp(`(^|[^\\p{L}])${escape(skill)}($|[^\\p{L}])`, 'iu').test(after)) {
+      add('skill', skill);
+    }
+  }
+  for (const m of after.matchAll(ROLE)) {
+    add('role', m[0]);
+  }
+  for (const m of after.matchAll(VERB)) {
+    add('verb', m[0]);
+  }
   return issues;
 }
 
-const joinDigits = (s: string) => s.replace(/(\d)[\s\u00a0\u202f]+(?=\d{3}(?!\d))/g, '$1');
+const joinDigits = (s: string) => s.replaceAll(/(\d)[\s\u00A0\u202F]+(?=\d{3}(?!\d))/g, '$1');
 
 export function genderOf(r: Resume): 'm' | 'f' | null {
   let m = 0;
   let f = 0;
   for (const b of r.experience.flatMap((x) => x.bullets)) {
     const w = b.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
-    if (/^[а-яё]{3,}(ла|лась)$/.test(w)) f++;
-    else if (/^[а-яё]{3,}(л|лся)$/.test(w)) m++;
+    if (/^[а-яё]{3,}(ла|лась)$/.test(w)) {
+      f++;
+    } else if (/^[а-яё]{3,}(л|лся)$/.test(w)) {
+      m++;
+    }
   }
   return m > f ? 'm' : f > m ? 'f' : null;
 }
@@ -130,26 +141,26 @@ const SYSTEM = `Ты помогаешь кандидату откликнуть�
 Пиши на языке резюме.`;
 
 export interface Raw {
-  edits: {
+  edits: Array<{
     section: string;
     line: number;
     job: number;
     answer: number;
     after: string;
     tell: string;
-  }[];
+  }>;
   skills: string[];
   cover: string;
   message: string;
   about: string;
-  qa: { q: string; a: string }[];
+  qa: Array<{ q: string; a: string }>;
 }
 
 export interface GenProgress {
   step: number;
   edits: number;
 }
-const STAGES: [string, number][] = [
+const STAGES: Array<[string, number]> = [
   ['"edits"', 1],
   ['"skills"', 1],
   ['"cover"', 2],
@@ -170,7 +181,10 @@ function progressOf(soFar: string): GenProgress {
   return { step, edits: (soFar.match(/"after"/g) ?? []).length };
 }
 
-type Line = { job: number; text: string };
+interface Line {
+  job: number;
+  text: string;
+}
 function linesOf(r: Resume): Line[] {
   return r.experience.flatMap((x, job) => x.bullets.map((text) => ({ job, text })));
 }
@@ -199,8 +213,8 @@ function prompt(v: Vacancy, r: Resume, s: Session): string {
     ),
     `Навыки: ${r.skills.join(', ')}`,
     r.education && `Образование: ${r.education}`,
-    answers.length ? `\nОТВЕТЫ КАНДИДАТА:\n${answers.join('\n')}` : '\nОтветов о пробелах нет.',
-    no.length ? `Опыта нет: ${no.join(', ')}. Не приписывай его.` : '',
+    answers.length > 0 ? `\nОТВЕТЫ КАНДИДАТА:\n${answers.join('\n')}` : '\nОтветов о пробелах нет.',
+    no.length > 0 ? `Опыта нет: ${no.join(', ')}. Не приписывай его.` : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -216,12 +230,15 @@ function cleanText(text: string, sources: string, v: Vacancy, dropped: Dropped[]
     const issues = findMadeUp(part, sources, v).filter(
       (x) => x.kind !== 'skill' || !NEGATION.test(part),
     );
-    if (issues.length) dropped.push({ after: part.trim(), issues });
-    else kept.push(part);
+    if (issues.length > 0) {
+      dropped.push({ after: part.trim(), issues });
+    } else {
+      kept.push(part);
+    }
   }
   return kept
     .join('')
-    .replace(/[ \t]+\n/g, '\n')
+    .replaceAll(/[ \t]+\n/g, '\n')
     .trim();
 }
 
@@ -232,16 +249,18 @@ const stems = (t: string) =>
 const same = (a: string, b: string) =>
   a
     .toLowerCase()
-    .replace(/ё/g, 'е')
-    .replace(/[^\p{L}\d]+/gu, '') ===
+    .replaceAll('ё', 'е')
+    .replaceAll(/[^\p{L}\d]+/gu, '') ===
   b
     .toLowerCase()
-    .replace(/ё/g, 'е')
-    .replace(/[^\p{L}\d]+/gu, '');
+    .replaceAll('ё', 'е')
+    .replaceAll(/[^\p{L}\d]+/gu, '');
 const likeness = (a: string, b: string) => {
   const x = stems(a);
   const y = stems(b);
-  if (!x.size) return 0;
+  if (x.size === 0) {
+    return 0;
+  }
   return [...x].filter((w) => y.has(w)).length / x.size;
 };
 
@@ -257,16 +276,20 @@ export function settle(
   const textSources = `${sources}\n${v.title}\n${v.company}`;
   const edits: Edit[] = [];
   const dropped: Dropped[] = [];
-  const bare = !lines.some((l) => /\.$/.test(l.text));
+  const bare = !lines.some((l) => l.text.endsWith('.'));
   (Array.isArray(raw?.edits) ? raw.edits : []).forEach((x, i) => {
     const after =
       bare && x?.section !== 'summary' ? str(x?.after).replace(/\.$/, '') : str(x?.after);
-    if (!after) return;
+    if (!after) {
+      return;
+    }
     const answer = Number.isInteger(x.answer) && x.answer >= 1 ? answers[x.answer - 1] : undefined;
     const line = Number.isInteger(x.line) && x.line >= 1 ? lines[x.line - 1] : undefined;
     let e: Edit;
     if (x.section === 'summary') {
-      if (!r.summary || same(after, r.summary)) return;
+      if (!r.summary || same(after, r.summary)) {
+        return;
+      }
       e = {
         id: `m${i}`,
         section: 'summary',
@@ -283,10 +306,14 @@ export function settle(
       );
       if (likeness(best.text, after) < 0.34) {
         const issues = findMadeUp(after, sources, v);
-        if (issues.length) dropped.push({ after, issues });
+        if (issues.length > 0) {
+          dropped.push({ after, issues });
+        }
         return;
       }
-      if (same(after, best.text) || edits.some((y) => y.before === best.text)) return;
+      if (same(after, best.text) || edits.some((y) => y.before === best.text)) {
+        return;
+      }
       const job = r.experience[best.job];
       e = answer
         ? {
@@ -320,12 +347,19 @@ export function settle(
         sourceNote: answer[0],
         state: 'pending',
       };
-    } else return;
+    } else {
+      return;
+    }
     const tell = str(x.tell);
-    if (tell) e.tell = tell;
+    if (tell) {
+      e.tell = tell;
+    }
     const issues = findMadeUp(after, `${e.before}\n${sources}`, v);
-    if (issues.length) dropped.push({ after, issues });
-    else edits.push(e);
+    if (issues.length > 0) {
+      dropped.push({ after, issues });
+    } else {
+      edits.push(e);
+    }
   });
   const own = new Map(r.skills.map((k) => [k.toLowerCase(), k]));
   const ordered = [
@@ -336,7 +370,7 @@ export function settle(
     ),
   ];
   const skills = [...ordered, ...r.skills.filter((k) => !ordered.includes(k))];
-  if (skills.join() !== r.skills.join())
+  if (skills.join(',') !== r.skills.join(',')) {
     edits.push({
       id: 'sk',
       section: 'skills',
@@ -346,6 +380,7 @@ export function settle(
       sourceNote: r.title,
       state: 'pending',
     });
+  }
   const qa = (Array.isArray(raw?.qa) ? raw.qa : [])
     .map((x) => ({ q: str(x?.q), a: cleanText(str(x?.a), textSources, v, dropped) }))
     .filter((x) => x.q && x.a);
@@ -383,23 +418,29 @@ export async function generatePackage(
   return settle(data, v, r, s);
 }
 
-export type CoverLink = {
+export interface CoverLink {
   req: string;
   fact?: string;
   where?: string;
   source: 'resume' | 'answer' | 'skills' | 'none';
-};
+}
 
 export function coverLinks(v: Vacancy, doc: Resume, s: Session): CoverLink[] {
   const matched = v.matched.map((req): CoverLink => {
     const seen = v.evidence?.[req];
-    if (seen) return { req, fact: seen, source: 'resume' };
+    if (seen) {
+      return { req, fact: seen, source: 'resume' };
+    }
     for (const x of doc.experience) {
       const bullet = x.bullets.find((b) => has(b, req));
-      if (bullet) return { req, fact: bullet, where: `${x.role}, ${x.company}`, source: 'resume' };
+      if (bullet) {
+        return { req, fact: bullet, where: `${x.role}, ${x.company}`, source: 'resume' };
+      }
     }
     const answer = Object.entries(s.answers).find(([q, a]) => has(q, req) && a.kind === 'yes');
-    if (answer && answer[1].kind === 'yes') return { req, fact: answer[1].text, source: 'answer' };
+    if (answer && answer[1].kind === 'yes') {
+      return { req, fact: answer[1].text, source: 'answer' };
+    }
     return { req, source: doc.skills.some((k) => has(k, req)) ? 'skills' : 'none' };
   });
   const gaps = v.gaps.map((g): CoverLink => {
@@ -423,7 +464,9 @@ export async function rephrase(e: Edit, v: Vacancy, r: Resume, s: Session): Prom
     log: { kind: 'adapt', vars: { company: v.company } },
   });
   const after = str(data?.after);
-  if (!after || after === e.after || findMadeUp(after, sources, v).length) return null;
+  if (!after || after === e.after || findMadeUp(after, sources, v).length > 0) {
+    return null;
+  }
   return { ...e, after, state: 'pending' };
 }
 

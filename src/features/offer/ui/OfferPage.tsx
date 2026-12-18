@@ -28,8 +28,8 @@ import {
   Tabs,
   TextAreaField,
   toast,
-  type IconName,
 } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useDebounced } from '@/shared/lib/debounce';
@@ -52,9 +52,8 @@ import {
   setCurrent,
   useOfferPrefs,
   FIELDS,
-  type Ask,
-  type OfferTerms,
 } from '../model/offer';
+import type { Ask, OfferTerms } from '../model/offer';
 
 type OfferTab = 'terms' | 'compare' | 'talk';
 const ASK_ICON: Record<Ask, IconName> = {
@@ -79,7 +78,7 @@ export function OfferPage() {
   const { t } = useT('offer');
   const app = useApplication(id);
   const a = app.data;
-  if (app.isError)
+  if (app.isError) {
     return (
       <Empty
         icon="search"
@@ -92,6 +91,7 @@ export function OfferPage() {
         }
       />
     );
+  }
   const tab = search.tab ?? 'terms';
   return (
     <div className="stack-24">
@@ -101,11 +101,7 @@ export function OfferPage() {
         sub={a ? `${a.company} · ${a.title}` : undefined}
       />
       <ProGate feature="offer">
-        {!a ? (
-          <Card>
-            <SkeletonRows n={4} avatar={false} />
-          </Card>
-        ) : (
+        {a ? (
           <Tabs<OfferTab>
             value={tab}
             onChange={(x) =>
@@ -134,6 +130,10 @@ export function OfferPage() {
               <Talk a={a} />
             </TabPanel>
           </Tabs>
+        ) : (
+          <Card>
+            <SkeletonRows n={4} avatar={false} />
+          </Card>
         )}
       </ProGate>
     </div>
@@ -195,7 +195,7 @@ function Terms({ a }: { a: Application }) {
           <div className="split split-even">
             <NumberInput
               label={t('fields.salary')}
-              value={o.salary || NaN}
+              value={o.salary || Number.NaN}
               onChange={(v) => save({ salary: v || 0 })}
             />
             <SelectField<'gross' | 'net'>
@@ -212,14 +212,14 @@ function Terms({ a }: { a: Application }) {
             <NumberInput
               label={t('fields.bonus')}
               hint={t('fields.bonusHint')}
-              value={o.bonus !== undefined ? Math.round(o.bonus * 100) : NaN}
+              value={o.bonus === undefined ? Number.NaN : Math.round(o.bonus * 100)}
               max={300}
               onChange={(v) => save({ bonus: v ? v / 100 : undefined })}
             />
             <NumberInput
               label={t('fields.probation')}
               hint={t('fields.months')}
-              value={o.probation ?? NaN}
+              value={o.probation ?? Number.NaN}
               max={12}
               onChange={(v) => save({ probation: Number.isNaN(v) ? undefined : v })}
             />
@@ -254,7 +254,7 @@ function Terms({ a }: { a: Application }) {
             <NumberInput
               label={t('fields.vacation')}
               hint={t('fields.days')}
-              value={o.vacation ?? NaN}
+              value={o.vacation ?? Number.NaN}
               max={60}
               onChange={(v) => save({ vacation: Number.isNaN(v) ? undefined : v })}
             />
@@ -308,7 +308,7 @@ function Terms({ a }: { a: Application }) {
             )}
           </Card>
           <Card title={t('ask.title')} gap={8}>
-            {asks.length ? (
+            {asks.length > 0 ? (
               <>
                 <div>
                   {asks.map((k, i) => (
@@ -421,7 +421,9 @@ function Compare({ a }: { a: Application }) {
     { key: 'deadline', get: (o) => (o.deadline ? f.day(o.deadline) : undefined) },
   ];
   const best = (r: Row) => {
-    if (!r.score || cols.length < 2) return new Set<string>();
+    if (!r.score || cols.length < 2) {
+      return new Set<string>();
+    }
     const vals = cols
       .map((c) => ({
         id: c.id,
@@ -430,8 +432,10 @@ function Compare({ a }: { a: Application }) {
             ? undefined
             : r.score!(c.o, c.net, c.year),
       }))
-      .filter((x) => x.v !== undefined) as { id: string; v: number }[];
-    if (vals.length < 2) return new Set<string>();
+      .filter((x) => x.v !== undefined) as Array<{ id: string; v: number }>;
+    if (vals.length < 2) {
+      return new Set<string>();
+    }
     const top = Math.max(...vals.map((x) => x.v));
     return vals.every((x) => x.v === top)
       ? new Set<string>()
@@ -497,7 +501,7 @@ function Compare({ a }: { a: Application }) {
           <NumberInput
             label={t('compare.currentLabel')}
             hint={t('compare.currentHint')}
-            value={prefs.current ?? NaN}
+            value={prefs.current ?? Number.NaN}
             onChange={(v) => setCurrent(v || undefined)}
           />
         </div>
@@ -506,7 +510,7 @@ function Compare({ a }: { a: Application }) {
         <p data-text-style="body" className="muted">
           {deadline ? t('sync.textBy', { date: f.day(deadline) }) : t('sync.text')}
         </p>
-        {open.length ? (
+        {open.length > 0 ? (
           <div>
             {open.map((x, i) => (
               <InfoRow
@@ -587,7 +591,7 @@ function Talk({ a }: { a: Application }) {
   return (
     <div className="split">
       <Card title={t('talk.anchors')} gap={8}>
-        {anchors.length ? (
+        {anchors.length > 0 ? (
           <div>
             {anchors.map((x, i) => (
               <InfoRow
@@ -617,9 +621,9 @@ function Talk({ a }: { a: Application }) {
           <p data-text-style="body" className="muted">
             {ask
               ? t(`talk.basis.${ask.basis}`, { sum: f.rub(ask.sum) })
-              : !o.salary
-                ? t('talk.noSalary')
-                : t('talk.above')}
+              : o.salary
+                ? t('talk.above')
+                : t('talk.noSalary')}
           </p>
           {o.salary ? (
             <blockquote

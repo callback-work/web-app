@@ -6,21 +6,21 @@ describe('permission', () => {
   it('is unsupported without the Notification API', async () => {
     vi.stubGlobal('Notification', undefined);
     expect(permission()).toBe('unsupported');
-    expect(await requestPermission()).toBe('unsupported');
+    await expect(requestPermission()).resolves.toBe('unsupported');
     expect(notify('a', 'b')).toBe(false);
   });
 
   it('reads and requests the browser permission', async () => {
     const { Notification } = stubNotification('default', 'granted');
     expect(permission()).toBe('default');
-    expect(await requestPermission()).toBe('granted');
+    await expect(requestPermission()).resolves.toBe('granted');
     expect(Notification.requestPermission).toHaveBeenCalledOnce();
     expect(permission()).toBe('granted');
   });
 
   it('treats a failing request as denied', async () => {
     stubNotification('default', new Error('blocked'));
-    expect(await requestPermission()).toBe('denied');
+    await expect(requestPermission()).resolves.toBe('denied');
   });
 });
 
@@ -37,9 +37,9 @@ describe('notify', () => {
     expect(notify('Собеседование', 'в 15:00', '/tracker/a')).toBe(true);
     expect(shown[0]).toMatchObject({ title: 'Собеседование', body: 'в 15:00', tag: '/tracker/a' });
     shown[0].n.onclick?.();
-    expect(focus).toHaveBeenCalled();
+    expect(focus).toHaveBeenCalledWith();
     expect(location.hash).toBe('#/tracker/a');
-    expect(shown[0].n.close).toHaveBeenCalled();
+    expect(shown[0].n.close).toHaveBeenCalledWith();
   });
 
   it('uses a default tag and no click handler without a path', () => {
@@ -53,7 +53,7 @@ describe('notify', () => {
     vi.stubGlobal(
       'Notification',
       Object.assign(
-        function Broken() {
+        () => {
           throw new Error('nope');
         },
         { permission: 'granted' },

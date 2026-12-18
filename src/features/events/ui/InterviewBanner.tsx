@@ -1,11 +1,10 @@
-import { Button, Icon } from '@/shared/ui';
+import { Button, Icon, toast } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { toast } from '@/shared/ui';
 import type { Application } from '@/shared/model/types';
 import { copyText, downloadIcs } from '../model/calendar';
 
-const SERVICES: [RegExp, string][] = [
+const SERVICES: Array<[RegExp, string]> = [
   [/telemost\.yandex/, 'Яндекс Телемост'],
   [/meet\.google/, 'Google Meet'],
   [/zoom\.us/, 'Zoom'],
@@ -34,15 +33,18 @@ export function InterviewBanner({ app, onReply }: { app: Application; onReply?: 
       : t('banner.noLink');
   const today = !!iv?.at && new Date(iv.at).toDateString() === new Date().toDateString();
   const addToCalendar = () => {
-    if (!iv?.at) return;
+    if (!iv?.at) {
+      return;
+    }
     const ok = downloadIcs({
       title: t('banner.title', { company: app.company }),
       start: iv.at,
       url: iv.link,
       description: app.title,
     });
-    if (ok) toast(t('banner.icsSaved'), { icon: 'calendar' });
-    else
+    if (ok) {
+      toast(t('banner.icsSaved'), { icon: 'calendar' });
+    } else {
       toast(t('banner.icsFailed'), {
         tone: 'error',
         action: {
@@ -50,6 +52,7 @@ export function InterviewBanner({ app, onReply }: { app: Application; onReply?: 
           onClick: () => void copyText(`${f.dayTime(iv.at!)} ${iv.link ?? ''}`),
         },
       });
+    }
   };
   return (
     <section

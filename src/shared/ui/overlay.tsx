@@ -1,4 +1,5 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Dialog,
@@ -29,12 +30,15 @@ import type { IconName } from './icons';
 
 export function useReleaseScroll(open: boolean) {
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     return () => {
       setTimeout(() => {
-        if (!document.querySelector(':modal'))
-          document.documentElement.removeAttribute('data-modal-open');
-      });
+        if (!document.querySelector(':modal')) {
+          delete document.documentElement.dataset.modalOpen;
+        }
+      }, 0);
     };
   }, [open]);
 }

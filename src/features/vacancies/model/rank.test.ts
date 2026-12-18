@@ -23,7 +23,7 @@ const P: Profile = {
   roles: ['Аналитик данных'],
   level: 'junior',
   cities: 'Москва, Казань',
-  salary: 100000,
+  salary: 100_000,
   format: 'any',
   pace: 'normal',
   stop: '',
@@ -89,13 +89,13 @@ describe('profileFit', () => {
 
   it('looks at salary', () => {
     expect(
-      profileFit(vac({ title: 'x', city: '', salaryFrom: 60000, salaryTo: 80000 }), P),
+      profileFit(vac({ title: 'x', city: '', salaryFrom: 60_000, salaryTo: 80_000 }), P),
     ).toEqual({ delta: -10, reasons: ['salaryLow'] });
-    expect(profileFit(vac({ title: 'x', city: '', salaryFrom: 120000 }), P)).toEqual({
+    expect(profileFit(vac({ title: 'x', city: '', salaryFrom: 120_000 }), P)).toEqual({
       delta: 2,
       reasons: ['salary'],
     });
-    expect(profileFit(vac({ title: 'x', city: '', salaryTo: 90000 }), P)).toEqual({
+    expect(profileFit(vac({ title: 'x', city: '', salaryTo: 90_000 }), P)).toEqual({
       delta: 0,
       reasons: [],
     });

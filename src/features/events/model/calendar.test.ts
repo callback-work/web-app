@@ -47,9 +47,9 @@ describe('downloadIcs', () => {
     expect(lines).toContain('DTSTART:20261220T120000Z');
     expect(lines).toContain('DTEND:20261220T133000Z');
     expect(lines).toContain('DTSTAMP:20261218T100000Z');
-    expect(lines).toContain('SUMMARY:Собеседование\\, Acme\\; этап');
+    expect(lines).toContain(String.raw`SUMMARY:Собеседование\, Acme\; этап`);
     expect(lines).toContain('URL:https://meet.google.com/x');
-    expect(lines).toContain('DESCRIPTION:Строка 1\\nСтрока 2');
+    expect(lines).toContain(String.raw`DESCRIPTION:Строка 1\nСтрока 2`);
     expect(lines).toContain('TRIGGER:-P1D');
     expect(lines.at(-1)).toBe('END:VCALENDAR');
     expect(blobs[0].type).toBe('text/calendar');
@@ -76,7 +76,7 @@ describe('copyText', () => {
   it('writes to the clipboard', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    expect(await copyText('hi')).toBe(true);
+    await expect(copyText('hi')).resolves.toBe(true);
     expect(writeText).toHaveBeenCalledWith('hi');
   });
 
@@ -85,7 +85,7 @@ describe('copyText', () => {
       ...navigator,
       clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
     });
-    expect(await copyText('hi')).toBe(false);
+    await expect(copyText('hi')).resolves.toBe(false);
   });
 });
 

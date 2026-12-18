@@ -32,16 +32,17 @@ const sent = (company: string, days: number, path: AppStatus[] = [], extra = {})
   source: 'hh' as const,
   status: 'sent' as const,
   sentAt: daysAgo(days),
-  patch: path.length
-    ? {
-        status: path[path.length - 1],
-        history: [
-          { status: 'sent' as const, at: daysAgo(days), source: 'manual' as const },
-          ...path.map((status) => ({ status, at: daysAgo(days - 0.5), source: 'mail' as const })),
-        ],
-        ...extra,
-      }
-    : extra,
+  patch:
+    path.length > 0
+      ? {
+          status: path[path.length - 1],
+          history: [
+            { status: 'sent' as const, at: daysAgo(days), source: 'manual' as const },
+            ...path.map((status) => ({ status, at: daysAgo(days - 0.5), source: 'mail' as const })),
+          ],
+          ...extra,
+        }
+      : extra,
 });
 
 beforeEach(async () => {
@@ -122,10 +123,10 @@ describe('WeekPage', () => {
         .map((li) => li.textContent!.replace(/^.*?\.(?=\d|[А-Я])/, '')),
     ).toEqual(['1 отклик', '1 отклик', '1 отклик', 'Без откликов', 'Итоги и план']);
     await user.click(screen.getByRole('button', { name: 'Принять план' }));
-    expect(await screen.findByText('План на неделю принят')).toBeInTheDocument();
+    await expect(screen.findByText('План на неделю принят')).resolves.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'План принят' })).toBeDisabled();
     await user.click(within(plan).getByRole('radio', { name: 'Много, 10' }));
-    expect(await screen.findByRole('button', { name: 'Принять план' })).toBeEnabled();
+    await expect(screen.findByRole('button', { name: 'Принять план' })).resolves.toBeEnabled();
   });
 
   it('diagnoses unseen resumes and runs a week-long experiment', async () => {
@@ -135,7 +136,7 @@ describe('WeekPage', () => {
     expect(within(nav).getByText('Резюме не открывают')).toBeInTheDocument();
     expect(within(nav).getByText('Открыли 0 из 6 откликов старше недели.')).toBeInTheDocument();
     await user.click(within(nav).getByRole('button', { name: 'Попробовать неделю' }));
-    expect(await screen.findByText('Эксперимент начат')).toBeInTheDocument();
+    await expect(screen.findByText('Эксперимент начат')).resolves.toBeInTheDocument();
     const exp = section('Эксперимент недели');
     expect(within(exp).getByText('Каждый отклик с резюме под вакансию')).toBeInTheDocument();
     expect(within(exp).getByText('День 1 из 7')).toBeInTheDocument();
@@ -158,12 +159,14 @@ describe('WeekPage', () => {
       within(exp).getByText('Похоже, помогло: доля выросла заметно. Оставьте это привычкой.'),
     ).toBeInTheDocument();
     await user.click(within(exp).getByRole('button', { name: 'Оставить привычкой' }));
-    expect(await screen.findByText('Итог сохранён')).toBeInTheDocument();
+    await expect(screen.findByText('Итог сохранён')).resolves.toBeInTheDocument();
     expect(within(section('Эксперимент недели')).getByText(/помогло$/)).toBeInTheDocument();
   });
 
   it('notes tuned advice and resets it', async () => {
-    for (let i = 0; i < 3; i++) recordAdvice('few', 'skip');
+    for (let i = 0; i < 3; i++) {
+      recordAdvice('few', 'skip');
+    }
     const { user } = await openWeek([sent('Альфа', 1)]);
     const note = screen.getByText(
       'Вы несколько раз откладывали советы «про темп», Штурман пока показывает их реже.',
@@ -173,7 +176,9 @@ describe('WeekPage', () => {
         name: 'Сбросить',
       }),
     );
-    expect(await screen.findByText('Штурман снова показывает все советы')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Штурман снова показывает все советы'),
+    ).resolves.toBeInTheDocument();
     expect(screen.queryByText(/откладывали советы/)).not.toBeInTheDocument();
   });
 

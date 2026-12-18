@@ -28,7 +28,7 @@ describe('startGenerate', () => {
     saveSession({ ...getSession('v1', 'r1'), answers: { SQL: { kind: 'no' } } });
     let progress!: (p: { step: number; edits: number }) => void;
     let finish!: (x: typeof MADE) => void;
-    gen.mockImplementation((_, __, ___, opts) => {
+    gen.mockImplementation(async (_, __, ___, opts) => {
       progress = opts!.onProgress!;
       return new Promise((ok) => {
         finish = ok;
@@ -68,7 +68,7 @@ describe('startGenerate', () => {
     gen.mockReturnValue(new Promise(() => {}));
     act(() => startGenerate(V, R));
     act(() => startGenerate(V, R));
-    expect(gen).toHaveBeenCalledTimes(1);
+    expect(gen).toHaveBeenCalledOnce();
     act(() => stopGenerate('v1'));
   });
 
@@ -88,7 +88,7 @@ describe('startGenerate', () => {
 
   it('stops quietly', async () => {
     gen.mockImplementationOnce(
-      (_, __, ___, opts) =>
+      async (_, __, ___, opts) =>
         new Promise((_, fail) =>
           opts!.signal!.addEventListener('abort', () => fail(new ApiError('timeout'))),
         ),

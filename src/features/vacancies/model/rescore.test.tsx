@@ -61,7 +61,7 @@ beforeEach(() => {
   askMock.mockReset();
   Object.defineProperty(navigator, 'locks', {
     configurable: true,
-    value: { request: (_: string, __: object, run: () => Promise<void>) => run() },
+    value: { request: async (_: string, __: object, run: () => Promise<void>) => run() },
   });
 });
 
@@ -127,7 +127,7 @@ describe('useRescoreAll', () => {
     );
     await waitFor(() => expect(result.current?.failed).toBe(true), { timeout: 6000 });
     expect(result.current).toMatchObject({ key: scoredKey(r), total: 2, done: 0, running: false });
-    expect(askMock).toHaveBeenCalledTimes(1);
+    expect(askMock).toHaveBeenCalledOnce();
     act(() => stopRescore());
     expect(result.current).toMatchObject({ stopped: true, running: false });
     askMock.mockResolvedValue({ data: answer, model: 'm', ref: 'local:llama', local: true });

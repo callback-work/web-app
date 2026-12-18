@@ -1,5 +1,6 @@
 import { createStore } from '@/shared/lib/store';
-import { currentReminders, type Reminder } from './reminders';
+import { currentReminders } from './reminders';
+import type { Reminder } from './reminders';
 import { notify } from './notify';
 
 const fired = createStore<{ ids: string[] }>({ ids: [] }, 'notify-fired');
@@ -20,8 +21,12 @@ export function startReminders() {
         Date.parse(r.at) >= opened &&
         now < Date.parse(r.until),
     );
-    for (const r of due) notify(r.title, r.body, r.path);
-    if (due.length) markFired(due.map((r) => r.id));
+    for (const r of due) {
+      notify(r.title, r.body, r.path);
+    }
+    if (due.length > 0) {
+      markFired(due.map((r) => r.id));
+    }
     known = currentReminders(new Date(opened));
   };
   setInterval(tick, 30_000);

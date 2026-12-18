@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Modal, RadioRows, type RadioItem } from '@/shared/ui';
+import { Button, Modal, RadioRows } from '@/shared/ui';
+import type { RadioItem } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { defaultModel, PROVIDER_NAME, useModels } from '../model/store';
 
@@ -23,7 +24,7 @@ export function OtherModelDialog({
         title: `${t('other.key', { provider: PROVIDER_NAME[k.provider] })}, ${k.models.find((m) => m.id === defaultModel(k, 'adapt'))?.name ?? ''}`,
         text: t('other.keyText', { provider: PROVIDER_NAME[k.provider] }),
       })),
-    ...(keys.length
+    ...(keys.length > 0
       ? []
       : [{ value: 'nokey', title: t('other.noKey'), text: t('other.noKeyText'), disabled: true }]),
     ...(local

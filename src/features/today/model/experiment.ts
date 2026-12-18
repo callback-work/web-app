@@ -3,7 +3,8 @@ import type { Application, Vacancy } from '@/shared/model/types';
 import { firstSent, wasSent } from '@/features/tracker/model/useTracker';
 import type { Session } from '@/features/adaptation/model/store';
 import type { Debrief } from '@/features/events/model/debrief';
-import { called, interviewed, seen, type DiagKind } from './diagnosis';
+import { called, interviewed, seen } from './diagnosis';
+import type { DiagKind } from './diagnosis';
 
 export type ExpKind = 'adaptAll' | 'topFit' | 'prepEach' | 'closeGap';
 export const EXPERIMENT_FOR: Record<DiagKind, ExpKind> = {
@@ -81,8 +82,9 @@ const sentIn = (apps: Application[], from: number, to: number) =>
 
 export function rate(diag: DiagKind, apps: Application[]): Rate {
   switch (diag) {
-    case 'unseen':
+    case 'unseen': {
       return { n: apps.filter(seen).length, of: apps.length };
+    }
     case 'noInvite': {
       const s = apps.filter(seen);
       return { n: s.filter(called).length, of: s.length };
@@ -91,8 +93,9 @@ export function rate(diag: DiagKind, apps: Application[]): Rate {
       const i = apps.filter(interviewed);
       return { n: i.filter((a) => a.status !== 'rejected').length, of: i.length };
     }
-    case 'gap':
+    case 'gap': {
       return { n: 0, of: 0 };
+    }
   }
 }
 
@@ -104,17 +107,19 @@ export function adherence(
   const from = new Date(e.startedAt).getTime();
   const during = sentIn(apps, from, endsAt(e));
   switch (e.kind) {
-    case 'adaptAll':
+    case 'adaptAll': {
       return {
         n: during.filter((a) => a.vacancyId && ctx.sessions[a.vacancyId]?.exportedAt).length,
         of: during.length,
       };
-    case 'topFit':
+    }
+    case 'topFit': {
       return {
         n: during.filter((a) => (ctx.vacancies.find((v) => v.id === a.vacancyId)?.score ?? 0) >= 70)
           .length,
         of: during.length,
       };
+    }
     case 'prepEach': {
       const inter = apps.filter(
         (a) =>
@@ -127,8 +132,9 @@ export function adherence(
         of: inter.length,
       };
     }
-    case 'closeGap':
+    case 'closeGap': {
       return { n: 0, of: 0 };
+    }
   }
 }
 
@@ -146,10 +152,15 @@ export function outcome(
   const from = new Date(e.startedAt).getTime();
   const before = rate(e.diag, sentIn(apps, from - 28 * DAY, from));
   const during = rate(e.diag, sentIn(apps, from, endsAt(e)));
-  if (e.kind === 'closeGap')
+  if (e.kind === 'closeGap') {
     return { before, during, verdict: gapClosed ? 'done' : now >= endsAt(e) ? 'same' : 'notYet' };
-  if (now < endsAt(e)) return { before, during, verdict: 'notYet' };
-  if (during.of < 4) return { before, during, verdict: 'few' };
+  }
+  if (now < endsAt(e)) {
+    return { before, during, verdict: 'notYet' };
+  }
+  if (during.of < 4) {
+    return { before, during, verdict: 'few' };
+  }
   const a = before.of ? before.n / before.of : 0;
   const b = during.n / during.of;
   return { before, during, verdict: b - a >= 0.1 ? 'better' : a - b >= 0.1 ? 'worse' : 'same' };

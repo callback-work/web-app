@@ -16,9 +16,8 @@ import {
   Skeleton,
   StatusLine,
   toast,
-  type IconName,
-  type MenuAction,
 } from '@/shared/ui';
+import type { IconName, MenuAction } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { query } from '@/shared/api/client';
@@ -37,7 +36,8 @@ import {
 import { NoModelLine, useModelReady } from '@/features/models';
 import { politeness } from '../model/politeness';
 import { scoredKey, textOf } from '../api/vacancies.api';
-import { profileFit, type FitReason } from '../model/rank';
+import { profileFit } from '../model/rank';
+import type { FitReason } from '../model/rank';
 import { useProfile } from '@/features/profile/model/store';
 import { placeLine } from './VacanciesPage';
 import { Score } from './Score';
@@ -50,7 +50,7 @@ export function VacancyPage() {
   const q = useVacancy(id);
   const resumes = useQuery({
     queryKey: ['resumes'],
-    queryFn: () => query(() => db.resumes, { empty: () => [] }),
+    queryFn: async () => query(() => db.resumes, { empty: () => [] }),
   });
   const save = useSaveVacancy();
   const hide = useHideVacancy();
@@ -58,7 +58,9 @@ export function VacancyPage() {
   const analyze = useAnalyzeVacancy();
   const v0 = q.data;
   useEffect(() => {
-    if (v0?.quick && textOf(v0) && ready && analyze.isIdle) analyze.mutate(v0.id);
+    if (v0?.quick && textOf(v0) && ready && analyze.isIdle) {
+      analyze.mutate(v0.id);
+    }
   }, [v0?.id, v0?.quick, ready]);
 
   if (q.isError) {
@@ -73,7 +75,7 @@ export function VacancyPage() {
               <Button size="md" to="/vacancies">
                 {t('detail.notFound.back')}
               </Button>
-              <Button size="md" kind="ghost" onClick={() => q.refetch()}>
+              <Button size="md" kind="ghost" onClick={async () => q.refetch()}>
                 {t('common:retry')}
               </Button>
             </>
@@ -199,35 +201,37 @@ export function VacancyPage() {
       <div className="split">
         <div className="stack-24">
           <Card gap={14} id="verdict">
-            {!v ? (
+            {v ? (
+              noResume ? (
+                <Empty
+                  icon="doc"
+                  title={t('detail.noResume.title')}
+                  text={t('detail.noResume.text')}
+                  actions={
+                    <>
+                      <Button size="md" to="/resumes" search={{ add: true }}>
+                        {t('detail.noResume.add')}
+                      </Button>
+                      <Button
+                        size="md"
+                        kind="ghost"
+                        onClick={() => save.mutate({ id: v.id, saved: true })}
+                      >
+                        {t('detail.noResume.saveNoScore')}
+                      </Button>
+                    </>
+                  }
+                />
+              ) : (
+                <Verdict v={v} approx={!!v.quick} />
+              )
+            ) : (
               <>
                 <Skeleton w={120} h={48} />
                 <Skeleton w="70%" />
                 <Skeleton w="90%" h={12} />
                 <Skeleton w="60%" h={12} />
               </>
-            ) : noResume ? (
-              <Empty
-                icon="doc"
-                title={t('detail.noResume.title')}
-                text={t('detail.noResume.text')}
-                actions={
-                  <>
-                    <Button size="md" to="/resumes" search={{ add: true }}>
-                      {t('detail.noResume.add')}
-                    </Button>
-                    <Button
-                      size="md"
-                      kind="ghost"
-                      onClick={() => save.mutate({ id: v.id, saved: true })}
-                    >
-                      {t('detail.noResume.saveNoScore')}
-                    </Button>
-                  </>
-                }
-              />
-            ) : (
-              <Verdict v={v} approx={!!v.quick} />
             )}
           </Card>
           <Card
@@ -245,18 +249,20 @@ export function VacancyPage() {
               )
             }
           >
-            {!v ? (
+            {v ? (
+              noResume ? (
+                <p data-text-style="body" className="muted">
+                  {t('detail.reqCount', { n: v.requirements.length })}
+                </p>
+              ) : (
+                <Requirements v={v} />
+              )
+            ) : (
               <>
                 <Skeleton />
                 <Skeleton mt={12} />
                 <Skeleton mt={12} />
               </>
-            ) : noResume ? (
-              <p data-text-style="body" className="muted">
-                {t('detail.reqCount', { n: v.requirements.length })}
-              </p>
-            ) : (
-              <Requirements v={v} />
             )}
           </Card>
           {v && v.duties.length > 0 && (
@@ -310,11 +316,11 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
     .filter((a) => a.company === v.company && a.id !== v.applicationId && a.vacancyId !== v.id)
     .sort((x, y) => lastEvent(y).at.localeCompare(lastEvent(x).at));
   const last = before[0] && lastEvent(before[0]);
-  const reasons: { key: string; text: string }[] = [
-    ...(level === 'mid' && toClose.length
+  const reasons: Array<{ key: string; text: string }> = [
+    ...(level === 'mid' && toClose.length > 0
       ? [{ key: 'close', text: t('detail.reasons.close', { list: f.list(toClose) }) }]
       : []),
-    ...(misfit.length
+    ...(misfit.length > 0
       ? [
           {
             key: 'profile',
@@ -324,16 +330,16 @@ function Verdict({ v, approx }: { v: Vacancy; approx: boolean }) {
           },
         ]
       : []),
-    ...(level !== 'mid'
-      ? [
+    ...(level === 'mid'
+      ? []
+      : [
           {
             key: 'critical',
             text: critical
               ? t('detail.reasons.critical', { gap: critical.text })
               : t('detail.reasons.noCritical'),
           },
-        ]
-      : []),
+        ]),
     ...(fresh
       ? [{ key: 'fresh', text: t(`detail.reasons.${fresh}`, { when: f.relDays(v.postedAt) }) }]
       : []),
@@ -496,7 +502,7 @@ function About({ v }: { v: Vacancy }) {
   const { t } = useT('vacancies');
   const f = useFormat();
   const salary = placeLine({ ...v, city: '' }, t, f);
-  const facts: { icon: IconName; label: string; value: string }[] = [
+  const facts: Array<{ icon: IconName; label: string; value: string }> = [
     { icon: 'wallet', label: t('detail.facts.salary'), value: salary },
     ...(v.city
       ? [

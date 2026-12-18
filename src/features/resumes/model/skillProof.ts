@@ -45,7 +45,7 @@ export async function proveSkills(
   skills: string[],
   name?: string,
 ): Promise<Proofs> {
-  const { data } = await ask<{ skills: { skill: string; status: string; line: number }[] }>({
+  const { data } = await ask<{ skills: Array<{ skill: string; status: string; line: number }> }>({
     task: 'analyze',
     system: SYSTEM,
     prompt: `СТРОКИ:\n${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}\n\nНАВЫКИ:\n${skills.join('\n')}`,
@@ -62,7 +62,9 @@ export async function proveSkills(
         .trim()
         .toLowerCase(),
     );
-    if (!skill || !['shown', 'vague', 'none'].includes(x.status)) continue;
+    if (!skill || !['shown', 'vague', 'none'].includes(x.status)) {
+      continue;
+    }
     const line =
       Number.isInteger(x.line) && x.line >= 1 ? lines[x.line - 1]?.replace(/[.;]$/, '') : undefined;
     out[skill] =
@@ -73,8 +75,9 @@ export async function proveSkills(
 
 function keyOf(lines: string[], skills: string[]): string {
   let h = 5381;
-  for (const ch of `${lines.join('\n')}\n--\n${skills.join('\n')}`)
+  for (const ch of `${lines.join('\n')}\n--\n${skills.join('\n')}`) {
     h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  }
   return (h >>> 0).toString(36);
 }
 
@@ -92,7 +95,9 @@ export function useSkillProof(r: Resume, enabled: boolean) {
     retry: false,
     queryFn: async () => {
       const kept = readStored<Kept>('skillProof', {});
-      if (kept[r.id]?.key === key) return kept[r.id].proofs;
+      if (kept[r.id]?.key === key) {
+        return kept[r.id].proofs;
+      }
       const proofs = await proveSkills(lines, skills, r.name);
       writeStored<Kept>('skillProof', {
         ...readStored<Kept>('skillProof', {}),

@@ -52,7 +52,7 @@ describe('Button', () => {
     const b = screen.getByRole('button', { name: 'Сохранить' });
     expect(b).toHaveAttribute('type', 'button');
     await userEvent.click(b);
-    expect(click).toHaveBeenCalledTimes(1);
+    expect(click).toHaveBeenCalledOnce();
   });
 
   it('is disabled and busy while loading', async () => {
@@ -107,7 +107,7 @@ describe('Button', () => {
   it('navigates with to', async () => {
     const router = await inRouter(<Button to="/other">Дальше</Button>);
     await userEvent.click(await screen.findByRole('link', { name: 'Дальше' }));
-    expect(await screen.findByText('other page')).toBeInTheDocument();
+    await expect(screen.findByText('other page')).resolves.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/other');
   });
 });
@@ -126,7 +126,7 @@ describe('CloseButton', () => {
 });
 
 describe('badges', () => {
-  it('StageBadge shows the stage name, or review', () => {
+  it('stageBadge shows the stage name, or review', () => {
     render(
       <>
         <StageBadge status="offer" />
@@ -138,7 +138,7 @@ describe('badges', () => {
     expect(STAGE_TONE.offer).toBe('success');
   });
 
-  it('Badge and Avatar render', () => {
+  it('badge and Avatar render', () => {
     const { container } = render(
       <>
         <Badge variant="warning">Новое</Badge>

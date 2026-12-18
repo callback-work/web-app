@@ -19,7 +19,8 @@ import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { useApplications } from '@/features/tracker/model/useTracker';
 import { companyPath } from '@/features/company/model/company';
 import { useSuggest } from '@/features/vacancies/model/suggest';
-import { addTarget, isDue, useTargets, type Target, type Tier } from '../model/targets';
+import { addTarget, isDue, useTargets } from '../model/targets';
+import type { Target, Tier } from '../model/targets';
 
 const TIERS: Tier[] = ['dream', 'good', 'backup'];
 
@@ -43,7 +44,7 @@ export function TargetsPage() {
       <PageHeader
         title={t('title')}
         sub={
-          targets.length
+          targets.length > 0
             ? t('sub', { count: targets.length }) + (due ? ` · ${t('dueSub', { count: due })}` : '')
             : t('subEmpty')
         }
@@ -54,7 +55,7 @@ export function TargetsPage() {
         }
       />
       <ProGate feature="targets">
-        {!targets.length && (
+        {targets.length === 0 && (
           <Card>
             <Empty
               icon="star"
@@ -132,8 +133,8 @@ function TargetRow({ x, last }: { x: Target; last: boolean }) {
   const app = (useApplications().data ?? []).find((a) => a.company === x.company && !a.archived);
   const written = x.people.filter((p) => p.writtenAt).length;
   const sub = [
-    vacancies.length ? t('row.jobs', { count: vacancies.length }) : t('row.noJobs'),
-    x.people.length
+    vacancies.length > 0 ? t('row.jobs', { count: vacancies.length }) : t('row.noJobs'),
+    x.people.length > 0
       ? t('row.people', { count: x.people.length }) +
         (written ? ` · ${t('row.written', { count: written })}` : '')
       : t('row.noPeople'),
@@ -161,7 +162,9 @@ function AddDialog({ company, onClose }: { company: string; onClose: () => void 
   const suggest = useSuggest();
   const [tier, setTier] = useState<Tier>('good');
   const save = () => {
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      return;
+    }
     const x = addTarget(name, tier);
     onClose();
     void navigate({ to: companyPath(x.company) });

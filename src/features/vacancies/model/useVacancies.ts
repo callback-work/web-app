@@ -13,7 +13,7 @@ export const vacancyKeys = {
 export const useVacancies = () =>
   useQuery({ queryKey: vacancyKeys.all, queryFn: vacanciesApi.list });
 export const useVacancy = (id: string) =>
-  useQuery({ queryKey: vacancyKeys.one(id), queryFn: () => vacanciesApi.get(id) });
+  useQuery({ queryKey: vacancyKeys.one(id), queryFn: async () => vacanciesApi.get(id) });
 
 function useInvalidate() {
   const qc = useQueryClient();
@@ -34,11 +34,12 @@ export const useAddVacancy = () => {
 
 const running = new Map<string, Promise<Vacancy>>();
 export function analyzeOnce(id: string) {
-  if (!running.has(id))
+  if (!running.has(id)) {
     running.set(
       id,
       vacanciesApi.analyze(id).finally(() => running.delete(id)),
     );
+  }
   return running.get(id)!;
 }
 export const isAnalyzing = (id: string) => running.has(id);
@@ -57,14 +58,15 @@ export const useAnalyzeVacancy = () => {
 export const useSaveVacancy = () => {
   const inv = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, saved }: { id: string; saved: boolean }) => vacanciesApi.setSaved(id, saved),
+    mutationFn: async ({ id, saved }: { id: string; saved: boolean }) =>
+      vacanciesApi.setSaved(id, saved),
     onSuccess: inv,
   });
 };
 export const useHideVacancy = () => {
   const inv = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) =>
+    mutationFn: async ({ id, hidden }: { id: string; hidden: boolean }) =>
       vacanciesApi.setHidden(id, hidden),
     onSuccess: inv,
   });
@@ -72,7 +74,8 @@ export const useHideVacancy = () => {
 export const useLinkVacancy = () => {
   const inv = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, appId }: { id: string; appId: string }) => vacanciesApi.link(id, appId),
+    mutationFn: async ({ id, appId }: { id: string; appId: string }) =>
+      vacanciesApi.link(id, appId),
     onSuccess: inv,
   });
 };
@@ -91,8 +94,12 @@ export function filterVacancies(
   const sorted = [...list]
     .filter((v) => v.applicationId || !excluded(v, profile))
     .sort((a, b) => Number(!!a.closed) - Number(!!b.closed) || rank(b, profile) - rank(a, profile));
-  if (f === 'saved') return sorted.filter((v) => v.saved);
-  if (f === 'prep') return sorted.filter((v) => preparing.includes(v.id) && !v.applicationId);
+  if (f === 'saved') {
+    return sorted.filter((v) => v.saved);
+  }
+  if (f === 'prep') {
+    return sorted.filter((v) => preparing.includes(v.id) && !v.applicationId);
+  }
   return sorted.filter((v) => !v.applicationId);
 }
 

@@ -28,11 +28,8 @@ import {
   removePerson,
   updatePerson,
   updateTarget,
-  type Channel,
-  type Kind,
-  type Person,
-  type Target,
 } from '../model/targets';
+import type { Channel, Kind, Person, Target } from '../model/targets';
 import { draftMessage } from '../model/draft';
 
 const CHANNELS: Channel[] = ['telegram', 'linkedin', 'mail', 'friend'];
@@ -215,7 +212,9 @@ function DraftDialog({ x, p, onClose }: { x: Target; p: Person; onClose: () => v
             size="md"
             icon="copy"
             onClick={async () => {
-              if (await copyText(text)) toast(t('common:copied'), { icon: 'copy' });
+              if (await copyText(text)) {
+                toast(t('common:copied'), { icon: 'copy' });
+              }
             }}
           >
             {t('draft.copy')}

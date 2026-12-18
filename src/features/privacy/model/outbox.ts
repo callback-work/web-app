@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store';
-import { modelsStore, PROVIDER_NAME, routeFor, type TaskId } from '@/features/models/model/store';
+import { modelsStore, PROVIDER_NAME, routeFor } from '@/features/models/model/store';
+import type { TaskId } from '@/features/models/model/store';
 
 export type OutKind =
   | 'analyze'
@@ -15,7 +16,7 @@ export interface OutEntry {
   at: string;
   kind: OutKind;
   to: { name: string; model?: string; via?: 'callback' | 'key' };
-  removed: ('name' | 'email' | 'phone' | 'links')[];
+  removed: Array<'name' | 'email' | 'phone' | 'links'>;
   sent: string;
   vars?: Record<string, string | number>;
 }
@@ -39,7 +40,9 @@ export function logSend(e: Omit<OutEntry, 'id' | 'at'>) {
 export function modelTarget(task: TaskId): OutEntry['to'] | null {
   const m = modelsStore.get();
   const ref = routeFor(task, m);
-  if (!ref || ref.startsWith('local')) return null;
+  if (!ref || ref.startsWith('local')) {
+    return null;
+  }
   const [, id, ...rest] = ref.split(':');
   const key = m.keys.find((k) => k.id === id);
   const model = rest.join(':');
@@ -59,7 +62,7 @@ export function anonymize(text: string, name?: string) {
   const removed = new Set<OutEntry['removed'][number]>();
   let out = text;
   const cut = (re: RegExp, tag: OutEntry['removed'][number], with_: string) => {
-    if (out.match(re)) {
+    if (re.test(out)) {
       removed.add(tag);
       out = out.replace(re, with_);
     }
@@ -67,7 +70,8 @@ export function anonymize(text: string, name?: string) {
   cut(EMAIL, 'email', '[почта]');
   cut(PHONE, 'phone', '[телефон]');
   cut(LINK, 'links', '[ссылка]');
-  for (const part of (name ?? '').split(/\s+/).filter((p) => p.length > 2))
+  for (const part of (name ?? '').split(/\s+/).filter((p) => p.length > 2)) {
     cut(new RegExp(part, 'gi'), 'name', '[имя]');
-  return { text: out.replace(/\[имя\](?:\s+\[имя\])+/g, '[имя]'), removed: [...removed] };
+  }
+  return { text: out.replaceAll(/\[имя\](?:\s+\[имя\])+/g, '[имя]'), removed: [...removed] };
 }

@@ -12,7 +12,7 @@ export interface HonestyFinding {
   hits: HonestyHit[];
 }
 
-const RULES: [HonestyKind, RegExp][] = [
+const RULES: Array<[HonestyKind, RegExp]> = [
   ['number', /(\d+(?:[.,]\d+)?\s?(?:%|процент\p{L}*|раз\p{L}*|x\b|×|млн|тыс\p{L}*|₽|руб\p{L}*))/iu],
   ['role', /(руководител\p{L}*|тимлид\p{L}*|ведущ\p{L}+|старш\p{L}+|senior|lead|head of)/iu],
   [
@@ -38,23 +38,27 @@ const ALIASES: string[][] = [
 ];
 function spellings(skill: string): string[] {
   const inner = skill.match(/\(([^)]+)\)/)?.[1].split(/[,/]/) ?? [];
-  if (inner.length)
+  if (inner.length > 0) {
     return [...new Set([skill.replace(/\([^)]*\)/, ''), ...inner].flatMap(spellings))];
+  }
   const s = skill.trim().toLowerCase();
   const bare = s.replace(/\.?js$/, '');
   const one = /[a-z]{3,}s$/.test(bare) ? bare.slice(0, -1) : bare;
   const out = new Set([s, bare, one]);
-  for (const group of ALIASES)
-    if (group.includes(s) || group.includes(bare)) group.forEach((g) => out.add(g));
+  for (const group of ALIASES) {
+    if (group.includes(s) || group.includes(bare)) {
+      group.forEach((g) => out.add(g));
+    }
+  }
   return [...out].filter((x) => x.length > 0);
 }
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const esc = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 const mentions = (text: string, skill: string) =>
   spellings(skill).some((w) =>
     new RegExp(`(?<![\\p{L}\\p{N}])${esc(w)}s?(?![\\p{L}\\p{N}])`, 'iu').test(text),
   );
 
-const IMPLIED: [RegExp, RegExp][] = [
+const IMPLIED: Array<[RegExp, RegExp]> = [
   [
     /^(html5?|css3?)$/i,
     /front-?end|фронтенд|web|веб|сайт|лендинг|вёрст|верст|интерфейс|\bui\b|react|vue|angular|svelte|next\.?js|nuxt/iu,
@@ -101,16 +105,22 @@ export function checkHonesty(
     const hits = RULES.flatMap(([kind, re]) =>
       [...line.matchAll(new RegExp(re.source, 'giu'))].map((m) => ({ word: m[1], kind })),
     );
-    if (hits.length) out.push({ line, hits });
+    if (hits.length > 0) {
+      out.push({ line, hits });
+    }
   }
   for (const s of unnamed([...clean, ...context], skills)) {
-    if (proofs === 'pending') continue;
+    if (proofs === 'pending') {
+      continue;
+    }
     if (!proofs) {
       out.push({ line: s, hits: [{ word: s, kind: 'unchecked' }] });
       continue;
     }
     const p = proofs[s];
-    if (!p || p.status === 'shown') continue;
+    if (!p || p.status === 'shown') {
+      continue;
+    }
     out.push({
       line: s,
       hits: [

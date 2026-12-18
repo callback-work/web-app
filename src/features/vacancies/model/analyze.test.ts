@@ -1,14 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Resume } from '@/shared/model/types';
 import { ask } from '@/features/models/model/llm';
-import {
-  analyzeText,
-  coverage,
-  quickAnalyze,
-  resumeText,
-  scoreOf,
-  type Requirement,
-} from './analyze';
+import { analyzeText, coverage, quickAnalyze, resumeText, scoreOf } from './analyze';
+import type { Requirement } from './analyze';
 
 vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
 const askMock = vi.mocked(ask);
@@ -154,7 +148,7 @@ describe('analyzeText', () => {
       company: 'Альфа Лаб',
       city: '',
       format: 'remote',
-      salaryFrom: 90000.4,
+      salaryFrom: 90_000.4,
       salaryTo: 0,
       duties: [' Отчёты ', ''],
       requirements: [
@@ -171,7 +165,7 @@ describe('analyzeText', () => {
       company: 'Альфа Лаб',
       city: '',
       format: 'remote',
-      salaryFrom: 90000,
+      salaryFrom: 90_000,
       salaryTo: null,
       duties: ['Отчёты'],
       requirements: [
@@ -198,7 +192,7 @@ describe('analyzeText', () => {
 
   it('survives an empty reply', async () => {
     reply({});
-    expect(await analyzeText('text', R)).toEqual({
+    await expect(analyzeText('text', R)).resolves.toEqual({
       title: '',
       company: '',
       city: '',

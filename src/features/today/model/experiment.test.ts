@@ -16,8 +16,8 @@ import {
   startExperiment,
   useExperiment,
   usePastExperiments,
-  type Experiment,
 } from './experiment';
+import type { Experiment } from './experiment';
 
 const DAY = 86_400_000;
 const START = new Date('2026-12-10T12:00:00.000Z');
@@ -107,11 +107,12 @@ describe('experiment store', () => {
   });
 
   it('keeps the last ten past experiments', () => {
-    for (let i = 0; i < 12; i++)
+    for (let i = 0; i < 12; i++) {
       act(() => {
         startExperiment('unseen');
         endExperiment('same');
       });
+    }
     expect(renderHook(() => usePastExperiments()).result.current).toHaveLength(10);
   });
 });
@@ -136,6 +137,7 @@ describe('rate', () => {
     app('d', 0, ['interview', 'rejected']),
     app('e', 0, ['interview']),
   ];
+
   it('measures the share for each diagnosis', () => {
     expect(rate('unseen', apps)).toEqual({ n: 4, of: 5 });
     expect(rate('noInvite', apps)).toEqual({ n: 3, of: 4 });

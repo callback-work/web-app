@@ -5,17 +5,21 @@ import { currentSpace } from '@/shared/lib/idb';
 import { i18next } from '@/shared/i18n';
 import { toast } from '@/shared/ui';
 import { resumeText } from '@/features/vacancies/model/analyze';
-import { vacanciesApi, type Captured } from '@/features/vacancies/api/vacancies.api';
+import { vacanciesApi } from '@/features/vacancies/api/vacancies.api';
+import type { Captured } from '@/features/vacancies/api/vacancies.api';
 import { adaptationStore, packageTexts } from '@/features/adaptation';
-import { trackerApi, type BoardStatus } from '@/features/tracker/api/tracker.api';
+import { trackerApi } from '@/features/tracker/api/tracker.api';
+import type { BoardStatus } from '@/features/tracker/api/tracker.api';
 import { groupApplications } from '@/features/tracker/model/useTracker';
-import { incomingResume, type Incoming } from '@/features/resumes/model/incoming';
+import { incomingResume } from '@/features/resumes/model/incoming';
+import type { Incoming } from '@/features/resumes/model/incoming';
 import { currentReminders } from '@/features/notifications/model/reminders';
 import { notifyPrefs } from '@/features/notifications/model/prefs';
 import type { Vacancy } from '@/shared/model/types';
 import { takeLetters } from '@/features/mail/model/incoming';
 import type { Letter } from '@/features/mail/model/helper';
-import { markPresent, type ExtFeature } from './presence';
+import { markPresent } from './presence';
+import type { ExtFeature } from './presence';
 import { settleExtension } from './rpc';
 
 const PROTOCOL = 1;
@@ -36,7 +40,9 @@ const post = (m: Record<string, unknown>) =>
 function letterOf(v: Vacancy): string | undefined {
   const s = adaptationStore.get().sessions[v.id];
   const r = db.resumes.find((x) => x.id === s?.resumeId);
-  if (!s?.generatedAt || !r) return undefined;
+  if (!s?.generatedAt || !r) {
+    return undefined;
+  }
   const list = new Intl.ListFormat(i18next.language, { style: 'long', type: 'conjunction' });
   return packageTexts(v, r, s, i18next.getFixedT(null, 'adaptation'), (x) => list.format(x)).cover;
 }
@@ -73,13 +79,15 @@ function sendState(ask = false) {
 }
 
 function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: boolean) {
-  if (currentSpace() === 'sample' || !Array.isArray(items)) return;
+  if (currentSpace() === 'sample' || !Array.isArray(items)) {
+    return;
+  }
   trackerApi
     .fromBoard({ items, add })
     .then(({ changed, added }) => {
       post({ type: 'statusAck', qid, changed, added });
       void qc.invalidateQueries();
-      if (changed + added > 0)
+      if (changed + added > 0) {
         toast(i18next.t('extension:statuses', { changed, added }), {
           action: {
             label: i18next.t('extension:openTracker'),
@@ -88,19 +96,24 @@ function takeStatuses(qc: QueryClient, qid: string, items: BoardStatus[], add: b
             },
           },
         });
+      }
     })
     .catch(() => {});
 }
 
 function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter[]) {
-  if (currentSpace() === 'sample') return;
+  if (currentSpace() === 'sample') {
+    return;
+  }
   takeLetters(address, letters)
     .then((out) => {
       post({ type: 'lettersAck', qid });
-      if (!out) return;
+      if (!out) {
+        return;
+      }
       void qc.invalidateQueries();
       const t = i18next.getFixedT(null, 'mail');
-      if (out.apps.length)
+      if (out.apps.length > 0) {
         toast(t('incoming.updated', { count: out.apps.length }), {
           icon: 'mail',
           action: {
@@ -110,7 +123,8 @@ function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter
             },
           },
         });
-      if (out.review)
+      }
+      if (out.review) {
         toast(t('incoming.review', { count: out.review }), {
           icon: 'mail',
           action: {
@@ -120,6 +134,7 @@ function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter
             },
           },
         });
+      }
     })
     .catch(() => {});
 }
@@ -127,11 +142,15 @@ function takeMail(qc: QueryClient, qid: string, address: string, letters: Letter
 let resumeShown: string | null = null;
 function takeResume(qid: string, r: Incoming) {
   if (currentSpace() === 'sample') {
-    if (resumeShown !== qid) toast(i18next.t('extension:resumeDemo'));
+    if (resumeShown !== qid) {
+      toast(i18next.t('extension:resumeDemo'));
+    }
     resumeShown = qid;
     return;
   }
-  if (typeof r?.text !== 'string') return;
+  if (typeof r?.text !== 'string') {
+    return;
+  }
   incomingResume.set(() => ({ source: r.source, url: r.url, text: r.text }));
   post({ type: 'resumeAck', qid });
   location.hash = '#/resumes?add=true';
@@ -139,24 +158,44 @@ function takeResume(qid: string, r: Incoming) {
 
 export function startBridge(qc: QueryClient) {
   window.addEventListener('message', (e: MessageEvent<FromExt>) => {
-    if (e.source !== window || e.origin !== location.origin || e.data?.from !== FROM_EXT) return;
+    if (e.source !== window || e.origin !== location.origin || e.data?.from !== FROM_EXT) {
+      return;
+    }
     const m = e.data;
     if (m.type === 'hello') {
       markPresent(m.version, Array.isArray(m.features) ? m.features : ['vacancy']);
-      return sendState();
+      sendState();
+      return;
     }
-    if (m.type === 'mailReply') return settleExtension(m.qid, m.res);
-    if (m.type === 'letters') return takeMail(qc, m.qid, m.address, m.letters);
-    if (m.type === 'statuses') return takeStatuses(qc, m.qid, m.items, m.add);
-    if (m.type === 'resume') return takeResume(m.qid, m.resume);
-    if (m.type !== 'vacancy') return;
-    if (currentSpace() === 'sample') return post({ type: 'refuse', qid: m.qid, reason: 'demo' });
+    if (m.type === 'mailReply') {
+      settleExtension(m.qid, m.res);
+      return;
+    }
+    if (m.type === 'letters') {
+      takeMail(qc, m.qid, m.address, m.letters);
+      return;
+    }
+    if (m.type === 'statuses') {
+      takeStatuses(qc, m.qid, m.items, m.add);
+      return;
+    }
+    if (m.type === 'resume') {
+      takeResume(m.qid, m.resume);
+      return;
+    }
+    if (m.type !== 'vacancy') {
+      return;
+    }
+    if (currentSpace() === 'sample') {
+      post({ type: 'refuse', qid: m.qid, reason: 'demo' });
+      return;
+    }
     vacanciesApi
       .capture(m.vacancy)
       .then(({ v, existed }) => {
         post({ type: 'ack', qid: m.qid, id: v.id, score: v.score, existed });
         void qc.invalidateQueries();
-        if (!existed)
+        if (!existed) {
           toast(i18next.t('extension:got', { title: v.title }), {
             action: {
               label: i18next.t('extension:open'),
@@ -165,10 +204,12 @@ export function startBridge(qc: QueryClient) {
               },
             },
           });
+        }
       })
-      .catch((err: unknown) => {
-        if (err instanceof ApiError && err.code === 'invalid')
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.code === 'invalid') {
           post({ type: 'refuse', qid: m.qid, reason: 'invalid' });
+        }
       });
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -177,8 +218,9 @@ export function startBridge(qc: QueryClient) {
     if (
       ev.type !== 'updated' ||
       (key !== 'resumes' && key !== 'vacancies' && key !== 'applications')
-    )
+    ) {
       return;
+    }
     clearTimeout(timer);
     timer = setTimeout(() => sendState(), 300);
   });

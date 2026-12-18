@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
   BareFrame,
@@ -10,21 +11,17 @@ import {
   StatusLine,
   TileIcon,
   toast,
-  type IconName,
 } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { copyText } from '@/features/events';
 import { useConsentGate } from '@/features/onboarding';
 import { inSample } from '@/features/onboarding/model/store';
 import { presenceStore, useExtension } from '@/features/extension/model/presence';
-import {
-  helper,
-  mailErrorCode,
-  mailErrorDetail,
-  useHelper,
-  type MailErrorCode,
-} from '../model/helper';
-import { connected, providerOf, useMail, type Provider } from '../model/store';
+import { helper, mailErrorCode, mailErrorDetail, useHelper } from '../model/helper';
+import type { MailErrorCode } from '../model/helper';
+import { connected, providerOf, useMail } from '../model/store';
+import type { Provider } from '../model/store';
 import { useDownload } from '../model/download';
 
 type Step = 'intro' | 'extension' | 'helper' | 'address' | 'password' | 'done';
@@ -39,7 +36,7 @@ const ICON: Record<Step, IconName> = {
 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-const LINKS: Partial<Record<Provider, (string | undefined)[]>> = {
+const LINKS: Partial<Record<Provider, Array<string | undefined>>> = {
   gmail: [
     'https://myaccount.google.com/signinoptions/twosv',
     'https://myaccount.google.com/apppasswords',
@@ -103,7 +100,7 @@ function Frame({
   const n = COUNTED.indexOf(step);
   return (
     <BareFrame width={600}>
-      {n >= 0 && (
+      {n !== -1 && (
         <div className="stack-8">
           <span data-text-style="body-sm" className="muted">
             {t('step', { n: n + 1, total: COUNTED.length })}
@@ -147,15 +144,16 @@ export function ConnectPage() {
   const [step, setStep] = useState<Step>('intro');
   const [address, setAddress] = useState(useMail((s) => s.address));
   const firstOpen = (): Step =>
-    !extReady ? 'extension' : h.state !== 'ready' ? 'helper' : 'address';
+    extReady ? (h.state === 'ready' ? 'address' : 'helper') : 'extension';
   const go = (s: Step) => {
     setStep(s);
     window.scrollTo({ top: 0 });
   };
   switch (step) {
-    case 'intro':
+    case 'intro': {
       return <Intro onStart={() => go(firstOpen())} />;
-    case 'extension':
+    }
+    case 'extension': {
       return (
         <ExtensionStep
           ready={extReady}
@@ -165,7 +163,8 @@ export function ConnectPage() {
           next={() => go(h.state === 'ready' ? 'address' : 'helper')}
         />
       );
-    case 'helper':
+    }
+    case 'helper': {
       return (
         <HelperStep
           state={h.state}
@@ -174,7 +173,8 @@ export function ConnectPage() {
           next={() => go('address')}
         />
       );
-    case 'address':
+    }
+    case 'address': {
       return (
         <AddressStep
           address={address}
@@ -183,12 +183,15 @@ export function ConnectPage() {
           next={() => go('password')}
         />
       );
-    case 'password':
+    }
+    case 'password': {
       return (
         <PasswordStep address={address.trim()} back={() => go('address')} done={() => go('done')} />
       );
-    default:
+    }
+    default: {
       return <DoneStep />;
+    }
   }
 }
 
@@ -331,10 +334,14 @@ function HelperStep({
     ? (t(`helper.${d.os === 'darwin' ? 'mac' : d.os}`, { returnObjects: true }) as NumStep[])
     : [];
   const copy = async () => {
-    if (d?.command && (await copyText(d.command))) toast(t('common:copied'), { icon: 'copy' });
+    if (d?.command && (await copyText(d.command))) {
+      toast(t('common:copied'), { icon: 'copy' });
+    }
   };
   const extra = (i: number) => {
-    if (!d) return null;
+    if (!d) {
+      return null;
+    }
     if (d.command && i === 1) {
       return (
         <>
@@ -353,7 +360,7 @@ function HelperStep({
         </>
       );
     }
-    if (!d.command && i === 0)
+    if (!d.command && i === 0) {
       return (
         <div className="row">
           <Button icon="download" href={d.url}>
@@ -361,6 +368,7 @@ function HelperStep({
           </Button>
         </div>
       );
+    }
     return null;
   };
   return (
@@ -430,7 +438,9 @@ function AddressStep({
         className="stack-12"
         onSubmit={(e) => {
           e.preventDefault();
-          if (ok) next();
+          if (ok) {
+            next();
+          }
         }}
       >
         <Field
@@ -480,17 +490,19 @@ function PasswordStep({
   const links = LINKS[provider] ?? [];
   const ready = !!password && (!needHost || !!host.trim());
   const login = async () => {
-    if (!ready || busy) return;
+    if (!ready || busy) {
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const secret = needHost || plain ? password : password.replace(/\s+/g, '');
+      const secret = needHost || plain ? password : password.replaceAll(/\s+/g, '');
       const r = await helper.login(address, secret, needHost ? host.trim() : undefined);
       setPassword('');
       connected(r.address);
       done();
-    } catch (e) {
-      setError({ code: mailErrorCode(e), detail: mailErrorDetail(e) });
+    } catch (error_) {
+      setError({ code: mailErrorCode(error_), detail: mailErrorDetail(error_) });
     } finally {
       setBusy(false);
     }

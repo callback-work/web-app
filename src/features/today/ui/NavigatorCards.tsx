@@ -5,7 +5,8 @@ import type { Application, Vacancy } from '@/shared/model/types';
 import { useAdaptation } from '@/features/adaptation';
 import { useDebriefs } from '@/features/events/model/debrief';
 import { factsFor, useFacts } from '@/features/memory';
-import { diagnose, type Diagnosis } from '../model/diagnosis';
+import { diagnose } from '../model/diagnosis';
+import type { Diagnosis } from '../model/diagnosis';
 import {
   adherence,
   dayOf,
@@ -16,8 +17,8 @@ import {
   startExperiment,
   useExperiment,
   usePastExperiments,
-  type Rate,
 } from '../model/experiment';
+import type { Rate } from '../model/experiment';
 import { resetAdviceTally, resting, useAdviceTally, weight } from '../model/weights';
 
 const ICON = { unseen: 'eye', noInvite: 'mail', afterInterview: 'chat', gap: 'flag' } as const;
@@ -40,7 +41,7 @@ export function DiagnosisCard({ apps, vacancies }: { apps: Application[]; vacanc
       <p data-text-style="body" className="muted">
         {t('nav2.text')}
       </p>
-      {found.length ? (
+      {found.length > 0 ? (
         <div>
           {found.map((d, i) => (
             <InfoRow
@@ -93,7 +94,7 @@ export function ExperimentCard({ apps, vacancies }: { apps: Application[]; vacan
   const debriefs = useDebriefs();
   const { facts } = useFacts();
   if (!exp) {
-    return past.length ? (
+    return past.length > 0 ? (
       <Card title={t('exp.title')} gap={8}>
         <p data-text-style="body" className="muted">
           {t('exp.idle')}
@@ -230,7 +231,9 @@ export function TuningNote() {
   const liked = Object.entries(kinds)
     .filter(([, v]) => v.done >= 2 && weight(v) >= 0.6)
     .map(([k]) => k);
-  if (!rest.length && !liked.length) return null;
+  if (rest.length === 0 && liked.length === 0) {
+    return null;
+  }
   const names = (ks: string[]) => ks.map((k) => `«${t(`advice.${k}.short`)}»`).join(', ');
   return (
     <StatusLine

@@ -11,7 +11,9 @@ class Toggle extends Event {
 }
 
 const toggle = (el: HTMLElement, open: boolean) => {
-  if (el.hasAttribute('data-popover-open') === open) return;
+  if (Object.hasOwn(el.dataset, 'popoverOpen') === open) {
+    return;
+  }
   el.toggleAttribute('data-popover-open', open);
   el.dispatchEvent(
     new Toggle('toggle', {
@@ -38,7 +40,7 @@ export function stubPopover() {
     this: HTMLElement,
     force?: unknown,
   ) {
-    const open = typeof force === 'boolean' ? force : !this.hasAttribute('data-popover-open');
+    const open = typeof force === 'boolean' ? force : !Object.hasOwn(this.dataset, 'popoverOpen');
     toggle(this, open);
     return open;
   });

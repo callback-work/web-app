@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { companyPath } from '@/features/company/model/company';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import {
@@ -58,7 +59,7 @@ export function ApplicationPage() {
   const remove = useRemove();
   const [statusOpen, setStatusOpen] = useState(false);
 
-  if (q.isPending)
+  if (q.isPending) {
     return (
       <div className="stack-24">
         <PageHeader
@@ -70,6 +71,7 @@ export function ApplicationPage() {
         </Card>
       </div>
     );
+  }
   if (q.isError || !q.data) {
     return (
       <Card>
@@ -158,11 +160,15 @@ function NextMove({ a }: { a: Application }) {
   const close = () => setDialog(null);
   let block: ReactNode = null;
 
-  if (a.needsReview) block = <ReviewBlock app={a} />;
-  else if (a.status === 'rejected') block = <RejectionBlock app={a} />;
-  else if (a.status === 'offer' || a.next?.kind === 'offer') block = <OfferBlock app={a} />;
-  else if (a.next?.kind === 'test') block = <TestTaskBlock app={a} />;
-  else if (a.next?.kind === 'choose_time' && a.interview?.options) {
+  if (a.needsReview) {
+    block = <ReviewBlock app={a} />;
+  } else if (a.status === 'rejected') {
+    block = <RejectionBlock app={a} />;
+  } else if (a.status === 'offer' || a.next?.kind === 'offer') {
+    block = <OfferBlock app={a} />;
+  } else if (a.next?.kind === 'test') {
+    block = <TestTaskBlock app={a} />;
+  } else if (a.next?.kind === 'choose_time' && a.interview?.options) {
     block = (
       <Card title={t('card.choose.title')} tint="amber" gap={14}>
         <p data-text-style="body">
@@ -450,7 +456,9 @@ function QuickStatus({ a, onOther }: { a: Application; onOther: () => void }) {
   const change = useChangeStatus();
   const update = useUpdateApplication();
   const options = a.archived ? [] : (QUICK[a.status] ?? []);
-  if (!options.length) return null;
+  if (options.length === 0) {
+    return null;
+  }
   const set = (status: AppStatus) => {
     const before = {
       status: a.status,

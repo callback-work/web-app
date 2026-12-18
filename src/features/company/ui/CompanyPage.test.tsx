@@ -5,7 +5,9 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string, sample = false) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  if (sample) window.localStorage.setItem('callback:space', 'sample');
+  if (sample) {
+    window.localStorage.setItem('callback:space', 'sample');
+  }
   await (await import('@/app/data')).openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
@@ -16,14 +18,14 @@ const path = (name: string) => `/company/${encodeURIComponent(name)}`;
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.reject(new Error('offline'))),
+    vi.fn(async () => Promise.reject(new Error('offline'))),
   );
 });
 
 describe('CompanyPage', () => {
   it('shows a not found state for an unknown company', async () => {
     const { user, router } = await open(path('Нет Такой'));
-    expect(await screen.findByText('Нет Такой: ничего нет')).toBeInTheDocument();
+    await expect(screen.findByText('Нет Такой: ничего нет')).resolves.toBeInTheDocument();
     expect(
       screen.getByText('В Callback нет ни вакансий, ни откликов, ни цели с этой компанией.'),
     ).toBeInTheDocument();
@@ -33,9 +35,9 @@ describe('CompanyPage', () => {
 
   it('summarises applications, vacancies and history of a sample company', async () => {
     await open(path('Финтех Плюс'), true);
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('Всё, что было с компанией')).toBeInTheDocument();
     const summary = await screen.findByRole('region', { name: 'Коротко' });
     await waitFor(() =>
@@ -57,9 +59,9 @@ describe('CompanyPage', () => {
 
   it('matches the company name case-insensitively', async () => {
     await open(path('финтех плюс'), true);
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Финтех Плюс' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('turns a company into a target with a chosen tier and removes it again', async () => {
@@ -67,21 +69,21 @@ describe('CompanyPage', () => {
     const card = await screen.findByRole('region', { name: 'Цель' });
     await user.click(within(card).getByRole('radio', { name: /Мечта/ }));
     await user.click(within(card).getByRole('button', { name: 'Добавить в цели' }));
-    expect(await screen.findByText('Компания в целях')).toBeInTheDocument();
-    expect(await screen.findByText('В целях: Мечта')).toBeInTheDocument();
+    await expect(screen.findByText('Компания в целях')).resolves.toBeInTheDocument();
+    await expect(screen.findByText('В целях: Мечта')).resolves.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Люди внутри' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Следующий шаг' })).toBeInTheDocument();
     const tier = within(screen.getByRole('region', { name: 'Цель' })).getByRole('radiogroup', {
       name: 'Уровень',
     });
     await user.click(within(tier).getByRole('radio', { name: 'Запасной' }));
-    expect(await screen.findByText('В целях: Запасной вариант')).toBeInTheDocument();
+    await expect(screen.findByText('В целях: Запасной вариант')).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ещё: Северный код' }));
     await user.click(
       await screen.findByRole('menuitem', { name: 'Убрать из целей', hidden: true }),
     );
-    expect(await screen.findByText('Северный код больше не в целях')).toBeInTheDocument();
-    expect(await screen.findByText('Всё, что было с компанией')).toBeInTheDocument();
+    await expect(screen.findByText('Северный код больше не в целях')).resolves.toBeInTheDocument();
+    await expect(screen.findByText('Всё, что было с компанией')).resolves.toBeInTheDocument();
   });
 
   it('saves the careers page of a target on blur', async () => {

@@ -3,9 +3,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { renderApp } from '@/test/app';
 import { db } from '@/shared/api/db';
 import { correctionsStore } from '@/features/tracker/model/corrections';
-import { reviewStore, type ReviewItem } from '../model/review';
+import { reviewStore } from '../model/review';
+import type { ReviewItem } from '../model/review';
 import { mailStore } from '../model/store';
-import { fakeExtension, type FakeExtension } from '../test/fakeExtension';
+import { fakeExtension } from '../test/fakeExtension';
+import type { FakeExtension } from '../test/fakeExtension';
 import { stubPopover } from '../test/popover';
 
 const item = (id: string, p: Partial<ReviewItem> = {}): ReviewItem => ({
@@ -43,7 +45,7 @@ describe('ReviewPage', () => {
   it('says everything is checked when the queue is empty', async () => {
     reviewStore.set({ items: [] });
     await renderApp('/mail/review');
-    expect(await screen.findByText('Все письма разобраны')).toBeInTheDocument();
+    await expect(screen.findByText('Все письма разобраны')).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Перейти к Сегодня' })).toBeInTheDocument();
   });
 
@@ -59,18 +61,18 @@ describe('ReviewPage', () => {
       ],
     });
     const { user } = await renderApp('/mail/review');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Проверьте письма' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Проверьте письма' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('1 из 2')).toBeInTheDocument();
     expect(screen.getByText('Альфа Лаб')).toBeInTheDocument();
     expect(screen.getByText('Мы получили ваш отклик и скоро ответим.')).toBeInTheDocument();
     expect(screen.getByText('Ваш отклик')).toBeInTheDocument();
     expect(screen.getByText('Callback понял это как')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Верно' }));
-    expect(await screen.findByText('2 из 2')).toBeInTheDocument();
+    await expect(screen.findByText('2 из 2')).resolves.toBeInTheDocument();
     expect(screen.getByText('Север')).toBeInTheDocument();
-    expect(await screen.findByText('Новый статус')).toBeInTheDocument();
+    await expect(screen.findByText('Новый статус')).resolves.toBeInTheDocument();
     const app = db.applications.find((a) => a.company === 'Альфа Лаб');
     expect(app).toMatchObject({ status: 'viewed', title: 'Аналитик данных' });
     expect(app!.history.at(-1)).toMatchObject({ source: 'mail', checked: true, letterId: 'r1' });
@@ -88,7 +90,7 @@ describe('ReviewPage', () => {
     await user.click(screen.getByRole('option', { hidden: true, name: 'Пригласили' }));
     expect(screen.getByRole('combobox', { name: 'Статус' })).toHaveTextContent('Пригласили');
     await user.click(screen.getByRole('button', { name: 'Сохранить статус' }));
-    expect(await screen.findByText('Все письма разобраны')).toBeInTheDocument();
+    await expect(screen.findByText('Все письма разобраны')).resolves.toBeInTheDocument();
     expect(correctionsStore.get().list).toEqual([
       expect.objectContaining({
         company: 'Город Сервис',
@@ -110,7 +112,7 @@ describe('ReviewPage', () => {
     });
     const { user } = await renderApp('/mail/review');
     await user.click(await screen.findByRole('button', { name: 'Не про отклик' }));
-    expect(await screen.findByText('Все письма разобраны')).toBeInTheDocument();
+    await expect(screen.findByText('Все письма разобраны')).resolves.toBeInTheDocument();
     expect(correctionsStore.get().list[0]).toMatchObject({
       company: 'Пицца',
       was: 'viewed',
@@ -133,9 +135,9 @@ describe('ReviewPage', () => {
     });
     reviewStore.set({ items: [item('u1')] });
     await renderApp('/mail/review');
-    expect(
-      await screen.findByText(/Прочитали по вашему правилу: похожее письмо вы поправили/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Прочитали по вашему правилу: похожее письмо вы поправили/),
+    ).resolves.toBeInTheDocument();
     expect(screen.getAllByText('Тестовое').length).toBeGreaterThan(0);
   });
 
@@ -155,7 +157,7 @@ describe('ReviewPage', () => {
     const { user } = await renderApp('/mail/review');
     await user.click(await screen.findByRole('button', { name: 'Открыть письмо' }));
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('Полный текст письма')).toBeInTheDocument();
+    await expect(within(dialog).findByText('Полный текст письма')).resolves.toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'Ваш отклик' })).toBeInTheDocument();
     expect(within(dialog).getByText('Ирина <hr@alfa.example>')).toBeInTheDocument();
     expect(ext.calls.find((c) => c.type === 'get')).toMatchObject({

@@ -20,7 +20,7 @@ describe('parseOffer', () => {
       'Оклад 150 000 рублей до вычета НДФЛ. Годовая премия до 20% от оклада. Испытательный срок 3 месяца. Ежегодный оплачиваемый отпуск 28 календарных дней. ДМС со стоматологией. Гибридный формат работы. Оформление по трудовому договору. Выход на работу 15.01.2027. Просим дать ответ до 25.12.2026.';
     expect(parseOffer(text)).toEqual({
       text,
-      salary: 150000,
+      salary: 150_000,
       gross: true,
       bonus: 0.2,
       probation: 3,
@@ -38,7 +38,7 @@ describe('parseOffer', () => {
       'Зарплата 120 тыс. на руки, работа удалённо, оформление как самозанятый. Отпуск 14 дней.',
     );
     expect(o).toMatchObject({
-      salary: 120000,
+      salary: 120_000,
       gross: false,
       format: 'remote',
       contract: 'self',
@@ -83,8 +83,8 @@ describe('netOf', () => {
   });
 
   it('keeps net salary as is', () => {
-    expect(netOf({ salary: 100000, gross: false, bonus: 0.1 })).toEqual({
-      month: 100000,
+    expect(netOf({ salary: 100_000, gross: false, bonus: 0.1 })).toEqual({
+      month: 100_000,
       year: 1_320_000,
       bonusNet: 120_000,
       taxRate: 0,
@@ -93,27 +93,30 @@ describe('netOf', () => {
   });
 
   it('subtracts the progressive tax from gross salary', () => {
-    expect(netOf({ salary: 100000 })).toEqual({
-      month: 87000,
+    expect(netOf({ salary: 100_000 })).toEqual({
+      month: 87_000,
       year: 1_044_000,
       bonusNet: 0,
       taxRate: 0.13,
       flat: false,
     });
-    const n = netOf({ salary: 200000, bonus: 0.5 })!;
+    const n = netOf({ salary: 200_000, bonus: 0.5 })!;
     expect(n.year).toBe(3_108_000);
     expect(n.month).toBe(172_667);
     expect(n.bonusNet).toBe(1_036_000);
   });
 
   it('uses the flat rate for self-employment and ИП', () => {
-    expect(netOf({ salary: 100000, contract: 'self' })).toMatchObject({
-      month: 94000,
+    expect(netOf({ salary: 100_000, contract: 'self' })).toMatchObject({
+      month: 94_000,
       flat: true,
       taxRate: 0.06,
     });
-    expect(netOf({ salary: 100000, contract: 'ip' })).toMatchObject({ month: 94000, flat: true });
-    expect(netOf({ salary: 100000, contract: 'gph' })).toMatchObject({ month: 87000, flat: false });
+    expect(netOf({ salary: 100_000, contract: 'ip' })).toMatchObject({ month: 94_000, flat: true });
+    expect(netOf({ salary: 100_000, contract: 'gph' })).toMatchObject({
+      month: 87_000,
+      flat: false,
+    });
   });
 });
 
@@ -167,24 +170,24 @@ describe('counterAsk', () => {
   });
 
   it('prefers floor, then other offers, then range', () => {
-    expect(counterAsk({ salary: 100000 }, { floor: 123001, otherBest: 200000 })).toEqual({
-      sum: 125000,
+    expect(counterAsk({ salary: 100_000 }, { floor: 123_001, otherBest: 200_000 })).toEqual({
+      sum: 125_000,
       basis: 'floor',
     });
-    expect(counterAsk({ salary: 100000 }, { floor: 90000, otherBest: 112000 })).toEqual({
-      sum: 115000,
+    expect(counterAsk({ salary: 100_000 }, { floor: 90_000, otherBest: 112_000 })).toEqual({
+      sum: 115_000,
       basis: 'other',
     });
-    expect(counterAsk({ salary: 100000 }, { rangeTop: 200000 })).toEqual({
-      sum: 115000,
+    expect(counterAsk({ salary: 100_000 }, { rangeTop: 200_000 })).toEqual({
+      sum: 115_000,
       basis: 'range',
     });
-    expect(counterAsk({ salary: 100000 }, { rangeTop: 104000 })).toEqual({
-      sum: 105000,
+    expect(counterAsk({ salary: 100_000 }, { rangeTop: 104_000 })).toEqual({
+      sum: 105_000,
       basis: 'range',
     });
     expect(
-      counterAsk({ salary: 100000 }, { floor: 90000, otherBest: 100000, rangeTop: 100000 }),
+      counterAsk({ salary: 100_000 }, { floor: 90_000, otherBest: 100_000, rangeTop: 100_000 }),
     ).toBeUndefined();
   });
 });
@@ -193,9 +196,9 @@ describe('offer prefs', () => {
   it('stores the current salary', () => {
     const { result } = renderHook(() => useOfferPrefs());
     expect(result.current.current).toBeUndefined();
-    act(() => setCurrent(90000));
-    expect(result.current.current).toBe(90000);
-    expect(readStored('offerPrefs', {})).toEqual({ current: 90000 });
+    act(() => setCurrent(90_000));
+    expect(result.current.current).toBe(90_000);
+    expect(readStored('offerPrefs', {})).toEqual({ current: 90_000 });
     act(() => setCurrent(undefined));
     expect(result.current.current).toBeUndefined();
   });

@@ -5,7 +5,7 @@ import { politeness } from './politeness';
 const NOW = Date.parse('2026-12-18T12:00:00Z');
 const DAY = 86_400_000;
 const app = (company: string, statuses: AppStatus[], daysAgo: number): Application => ({
-  id: `${company}-${statuses.join()}-${daysAgo}`,
+  id: `${company}-${statuses.join(',')}-${daysAgo}`,
   company,
   title: 't',
   city: '',

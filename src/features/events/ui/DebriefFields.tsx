@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Button, ChoiceTiles, Chips, Field, TextAreaField } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import type { Vacancy } from '@/shared/model/types';
-import { lines, type How } from '../model/debrief';
+import { lines } from '../model/debrief';
+import type { How } from '../model/debrief';
 
 export interface DebriefDraft {
   how?: How;
@@ -44,7 +45,9 @@ export function DebriefFields({
   const set = (patch: Partial<DebriefDraft>) => onChange({ ...value, ...patch });
   const add = () => {
     const x = own.trim();
-    if (x) set({ asked: [...new Set([...value.asked, x])] });
+    if (x) {
+      set({ asked: [...new Set([...value.asked, x])] });
+    }
     setOwn('');
   };
   return (
@@ -105,7 +108,7 @@ export function DebriefFields({
           <h3 id="db-stuck" data-text-style="label-lg">
             {t('debrief.stuck')}
           </h3>
-          {value.asked.length ? (
+          {value.asked.length > 0 ? (
             <>
               <Chips
                 label={t('debrief.stuck')}

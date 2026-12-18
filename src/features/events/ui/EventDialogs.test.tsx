@@ -62,7 +62,7 @@ describe('InvitedDialog', () => {
     );
     await user.type(within(dialog).getByLabelText('Заметка'), 'Взять портфолио');
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByText('Напомним за день.')).toBeInTheDocument();
+    await expect(screen.findByText('Напомним за день.')).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(stored(id)).toMatchObject({
         status: 'interview',
@@ -195,9 +195,11 @@ describe('SilenceDialog', () => {
     await user.type(body, 'Мой текст');
     await user.click(within(dialog).getByRole('button', { name: 'Скопировать' }));
     expect(writeText).toHaveBeenCalledWith('Мой текст');
-    expect(await screen.findByText('Текст письма скопирован')).toBeInTheDocument();
+    await expect(screen.findByText('Текст письма скопирован')).resolves.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Не напоминать' }));
-    expect(await screen.findByText('Больше не напоминаем про Пиксель')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Больше не напоминаем про Пиксель'),
+    ).resolves.toBeInTheDocument();
     await waitFor(() => expect(stored(id).quiet).toBe(true));
   });
 });
@@ -211,7 +213,9 @@ describe('TestTaskBlock', () => {
     await user.click(within(card).getByRole('button', { name: 'Сохранить' }));
     await waitFor(() => expect(stored(id).testTask?.due).toBeDefined());
     expect(new Date(stored(id).testTask!.due).getDate()).toBe(new Date(due).getDate());
-    expect(await screen.findByRole('heading', { name: 'Тестовое задание' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Тестовое задание' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('marks the test task as done', async () => {
@@ -257,9 +261,9 @@ describe('OfferBlock', () => {
     ]);
     await client.invalidateQueries();
     const card = section('Пиксель прислала оффер');
-    expect(
-      await within(card).findByText('Ещё 1 в работе: Другая. Можно попросить время на ответ.'),
-    ).toBeInTheDocument();
+    await expect(
+      within(card).findByText('Ещё 1 в работе: Другая. Можно попросить время на ответ.'),
+    ).resolves.toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Принять оффер' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/finish'));
     expect(router.state.location.search).toMatchObject({ company: 'Пиксель' });
@@ -267,9 +271,9 @@ describe('OfferBlock', () => {
       archived: true,
       archiveNote: 'Поздравляем! Отметили оффер принятым.',
     });
-    expect(
-      await screen.findByText('Поздравляем с новой работой в компании Пиксель', { exact: false }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Поздравляем с новой работой в компании Пиксель', { exact: false }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('declines an offer', async () => {
@@ -306,7 +310,9 @@ describe('InterviewBanner', () => {
     const banner = screen.getByRole('region', { name: 'Собеседование в компании Пиксель' });
     expect(within(banner).getByText('Ссылка на встречу в письме от Ольга')).toBeInTheDocument();
     await user.click(within(banner).getByRole('button', { name: 'Добавить в календарь' }));
-    expect(await screen.findByText('Файл встречи скачан', { exact: false })).toBeInTheDocument();
-    expect(await created[0].text()).toContain('SUMMARY:Собеседование в компании Пиксель');
+    await expect(
+      screen.findByText('Файл встречи скачан', { exact: false }),
+    ).resolves.toBeInTheDocument();
+    await expect(created[0].text()).resolves.toContain('SUMMARY:Собеседование в компании Пиксель');
   });
 });

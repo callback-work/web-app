@@ -17,7 +17,10 @@ export function AutosearchCard() {
   ]
     .filter(Boolean)
     .join(', ');
-  const steps = t('autosearch.steps', { returnObjects: true, query }) as { t: string; s: string }[];
+  const steps = t('autosearch.steps', { returnObjects: true, query }) as Array<{
+    t: string;
+    s: string;
+  }>;
   const url = `https://hh.ru/search/vacancy?text=${encodeURIComponent(p.roles[0] ?? '')}${p.salary ? `&salary=${p.salary}` : ''}`;
   return (
     <>

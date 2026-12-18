@@ -7,7 +7,9 @@ export const educationLine = (list: Education[]) =>
     .join('; ');
 
 export function educationsOf(r: Pick<Resume, 'education' | 'educations'>): Education[] {
-  if (r.educations) return r.educations;
+  if (r.educations) {
+    return r.educations;
+  }
   return r.education
     .split(';')
     .map((s) => s.trim())

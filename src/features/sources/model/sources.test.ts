@@ -18,7 +18,9 @@ import {
 describe('boards', () => {
   it('describes every board once with its setup', () => {
     expect(new Set(BOARDS.map((b) => b.id)).size).toBe(BOARDS.length);
-    for (const b of BOARDS) expect(SETUP[b.id]).toBeDefined();
+    for (const b of BOARDS) {
+      expect(SETUP[b.id]).toBeDefined();
+    }
     expect(boardOf('hh')?.site).toBe('hh.ru');
     expect(boardOf('nope')).toBeUndefined();
   });

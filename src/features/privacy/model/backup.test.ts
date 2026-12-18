@@ -45,8 +45,8 @@ describe('makeBackup / readBackup', () => {
       iv: expect.any(String),
       data: expect.any(String),
     });
-    expect(await readBackup(text)).toEqual({ ok: false, reason: 'password' });
-    expect(await readBackup(text, 'wrong')).toEqual({ ok: false, reason: 'wrong' });
+    await expect(readBackup(text)).resolves.toEqual({ ok: false, reason: 'password' });
+    await expect(readBackup(text, 'wrong')).resolves.toEqual({ ok: false, reason: 'wrong' });
     const r = await readBackup(text, 'secret');
     expect(r.ok).toBe(true);
     if (r.ok) {
@@ -58,13 +58,13 @@ describe('makeBackup / readBackup', () => {
   });
 
   it('rejects broken files', async () => {
-    expect(await readBackup('not json')).toEqual({ ok: false, reason: 'broken' });
-    expect(await readBackup('null')).toEqual({ ok: false, reason: 'broken' });
-    expect(await readBackup(JSON.stringify({ app: 'other', db: {} }))).toEqual({
+    await expect(readBackup('not json')).resolves.toEqual({ ok: false, reason: 'broken' });
+    await expect(readBackup('null')).resolves.toEqual({ ok: false, reason: 'broken' });
+    await expect(readBackup(JSON.stringify({ app: 'other', db: {} }))).resolves.toEqual({
       ok: false,
       reason: 'broken',
     });
-    expect(await readBackup(JSON.stringify({ app: 'callback', stores: {} }))).toEqual({
+    await expect(readBackup(JSON.stringify({ app: 'callback', stores: {} }))).resolves.toEqual({
       ok: false,
       reason: 'broken',
     });
@@ -74,7 +74,9 @@ describe('makeBackup / readBackup', () => {
 describe('applyBackup', () => {
   it('restores rows and stores, skipping service keys and empty values', async () => {
     const r = await readBackup(await (await makeBackup()).text());
-    if (!r.ok) throw new Error('backup');
+    if (!r.ok) {
+      throw new Error('backup');
+    }
     replaceDb({ version: 3, applications: [], vacancies: [], resumes: [] });
     writeStored('profile', { roles: [] });
     applyBackup({

@@ -31,7 +31,7 @@ describe('useConsentGate', () => {
       '#/help',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledOnce();
     expect(onboardingStore.get().consent).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Действие' }));
     expect(run).toHaveBeenCalledTimes(2);

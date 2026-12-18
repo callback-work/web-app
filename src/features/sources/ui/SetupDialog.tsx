@@ -16,7 +16,8 @@ import { useExtension } from '@/features/extension';
 import { CITIES } from '@/shared/model/dictionaries';
 import type { Board } from '@/shared/model/types';
 import { useProfile } from '@/features/profile';
-import { boardOf, connect, INDEED_SITES, SETUP, useSetup, type Import } from '../model/sources';
+import { boardOf, connect, INDEED_SITES, SETUP, useSetup } from '../model/sources';
+import type { Import } from '../model/sources';
 import { SourceIcon } from './SourceIcon';
 
 type Step = 'login' | 'what' | 'done';
@@ -66,12 +67,14 @@ export function SetupDialog({ id, onClose }: { id: Board; onClose: () => void })
       .trim()
       .replace(/^(?:https?:\/\/)?t\.me\//, '@')
       .replace(/^(?!@)/, '@');
-    if (c.length > 1 && !channels.includes(c)) setChannels([...channels, c]);
+    if (c.length > 1 && !channels.includes(c)) {
+      setChannels([...channels, c]);
+    }
     setChannel('');
   };
   const ready =
     step !== 'what' ||
-    (spec.channels ? channels.length > 0 : imports.length > 0 || !spec.imports.length);
+    (spec.channels ? channels.length > 0 : imports.length > 0 || spec.imports.length === 0);
   const finish = () => {
     connect(id, {
       imports,

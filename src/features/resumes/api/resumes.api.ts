@@ -2,11 +2,14 @@ import { db, nowIso, persist, uid } from '@/shared/api/db';
 import { ApiError, mutate, query } from '@/shared/api/client';
 import type { Resume } from '@/shared/model/types';
 import { readResumeFile, ReadError } from '../model/read';
-import { parseResume, type ParseProgress } from '../model/parse';
+import { parseResume } from '../model/parse';
+import type { ParseProgress } from '../model/parse';
 
 const find = (id: string) => {
   const r = db.resumes.find((x) => x.id === id);
-  if (!r) throw new ApiError('invalid', 'not found');
+  if (!r) {
+    throw new ApiError('invalid', 'not found');
+  }
   return r;
 };
 
@@ -18,17 +21,19 @@ export type ParseInput = (
 ) & { onProgress?: (p: ParseProgress) => void };
 
 export const resumesApi = {
-  list: () => query(() => db.resumes, { empty: () => [] }),
-  get: (id: string) => query(() => find(id)),
+  list: async () => query(() => db.resumes, { empty: () => [] }),
+  get: async (id: string) => query(() => find(id)),
 
   parse: async (input: ParseInput) => {
-    if (input.kind === 'link') throw new ApiError('invalid', 'notHh');
+    if (input.kind === 'link') {
+      throw new ApiError('invalid', 'notHh');
+    }
     let text: string;
     try {
       input.onProgress?.({ step: 'read', jobs: 0 });
       text = input.kind === 'file' ? await readResumeFile(input.file) : input.text.trim();
-    } catch (e) {
-      throw new ApiError('invalid', e instanceof ReadError ? e.code : 'broken');
+    } catch (error) {
+      throw new ApiError('invalid', error instanceof ReadError ? error.code : 'broken');
     }
     const parsed = await parseResume(
       text,
@@ -51,7 +56,7 @@ export const resumesApi = {
     return structuredClone(r);
   },
 
-  update: (id: string, patch: Partial<Resume>) =>
+  update: async (id: string, patch: Partial<Resume>) =>
     mutate(
       () => {
         const r = find(id);
@@ -61,7 +66,7 @@ export const resumesApi = {
       },
       { offlineOk: true },
     ),
-  copy: (id: string) =>
+  copy: async (id: string) =>
     mutate(
       () => {
         const r = structuredClone(find(id));
@@ -74,7 +79,7 @@ export const resumesApi = {
       },
       { offlineOk: true },
     ),
-  remove: (id: string) =>
+  remove: async (id: string) =>
     mutate(
       () => {
         const [r] = db.resumes.splice(db.resumes.indexOf(find(id)), 1);
@@ -83,7 +88,7 @@ export const resumesApi = {
       },
       { offlineOk: true },
     ),
-  restore: (r: Resume) =>
+  restore: async (r: Resume) =>
     mutate(
       () => {
         db.resumes.push(r);

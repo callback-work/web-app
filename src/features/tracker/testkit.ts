@@ -33,7 +33,7 @@ export async function goTo(
   await waitFor(() => expect(router.state.location.pathname).toBe(to));
 }
 
-export async function seedApps(apps: (NewApplication & { patch?: Partial<Application> })[]) {
+export async function seedApps(apps: Array<NewApplication & { patch?: Partial<Application> }>) {
   const out: Application[] = [];
   for (const { patch, ...a } of apps) {
     const added = await trackerApi.add(a);

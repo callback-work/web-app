@@ -11,7 +11,9 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
   const [left, setLeft] = useState(0);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
-    if (!left) return;
+    if (!left) {
+      return;
+    }
     const id = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(id);
   }, [left]);
@@ -22,8 +24,10 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
     setCode('');
   };
   const submit = () => {
-    const digits = code.replace(/\D/g, '');
-    if (digits.length !== 6) return;
+    const digits = code.replaceAll(/\D/g, '');
+    if (digits.length !== 6) {
+      return;
+    }
     if (digits === '000000') {
       setExpired(true);
       setLeft(42);
@@ -46,7 +50,7 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
             {t('common:cancel')}
           </Button>
           {sent ? (
-            <Button size="md" disabled={code.replace(/\D/g, '').length !== 6} onClick={submit}>
+            <Button size="md" disabled={code.replaceAll(/\D/g, '').length !== 6} onClick={submit}>
               {t('login.submit')}
             </Button>
           ) : (
@@ -61,8 +65,11 @@ export function LoginDialog({ open, onClose }: { open: boolean; onClose: () => v
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
-          if (sent) submit();
-          else send();
+          if (sent) {
+            submit();
+          } else {
+            send();
+          }
         }}
       >
         <Field

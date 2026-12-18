@@ -1,6 +1,7 @@
 import { createStore, useStore } from '@/shared/lib/store';
 import { readStored } from '@/shared/lib/storage';
-import { helper, type Cursor } from './helper';
+import { helper } from './helper';
+import type { Cursor } from './helper';
 
 export type MailStatus = 'connected' | 'none' | 'expired';
 export type History = 'none' | 'partial' | 'done';
@@ -29,8 +30,9 @@ if (
   mailStore.set((s) => ({ ...s, history: 'done', historyAt: s.lastCheck }));
 }
 const before = readStored<{ mail?: MailStatus }>('demo', {}).mail;
-if (before && !readStored<Partial<MailState>>('mail', {}).status)
+if (before && !readStored<Partial<MailState>>('mail', {}).status) {
   mailStore.set((s) => ({ ...s, status: before }));
+}
 export const useMail = <S>(select: (s: MailState) => S) => useStore(mailStore, select);
 
 export type Provider =
@@ -43,7 +45,7 @@ export type Provider =
   | 'outlook'
   | 'other';
 
-const PROVIDERS: [RegExp, Provider][] = [
+const PROVIDERS: Array<[RegExp, Provider]> = [
   [/^(gmail|googlemail)\.com$/, 'gmail'],
   [/^(yandex\.[a-z]+|ya\.ru)$/, 'yandex'],
   [/^(mail|bk|inbox|list|internet)\.ru$/, 'mailru'],
@@ -104,5 +106,7 @@ export async function disconnect() {
     historyCursor: undefined,
     historyAt: undefined,
   }));
-  if (address) await helper.logout(address).catch(() => undefined);
+  if (address) {
+    await helper.logout(address).catch(() => {});
+  }
 }

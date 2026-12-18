@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { complete, completeLocal, listModels, ProviderError, type Call } from './providers';
+import { complete, completeLocal, listModels, ProviderError } from './providers';
+import type { Call } from './providers';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -14,11 +15,13 @@ const stream = (lines: string[]) =>
     }),
     { status: 200 },
   );
-const mockFetch = (...answers: (Response | Error | DOMException)[]) => {
+const mockFetch = (...answers: Array<Response | Error | DOMException>) => {
   const fn = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
   answers.forEach((a) =>
     fn.mockImplementationOnce(async () => {
-      if (!(a instanceof Response)) throw a;
+      if (!(a instanceof Response)) {
+        throw a;
+      }
       return a;
     }),
   );
@@ -39,8 +42,8 @@ const headers = (fn: ReturnType<typeof mockFetch>, n = 0) =>
 const failOf = async (p: Promise<unknown>) => {
   try {
     await p;
-  } catch (e) {
-    return e as ProviderError;
+  } catch (error) {
+    return error as ProviderError;
   }
   throw new Error('no error');
 };
@@ -50,7 +53,7 @@ describe('listModels', () => {
     const fn = mockFetch(
       json({ data: [{ id: 'claude-x', display_name: 'Claude X' }, { id: 'claude-y' }] }),
     );
-    expect(await listModels('anthropic', 'sk-ant-test-0000')).toEqual([
+    await expect(listModels('anthropic', 'sk-ant-test-0000')).resolves.toEqual([
       { id: 'claude-x', name: 'Claude X' },
       { id: 'claude-y', name: 'claude-y' },
     ]);
@@ -77,7 +80,7 @@ describe('listModels', () => {
         ],
       }),
     );
-    expect(await listModels('google', 'AIza-test')).toEqual([
+    await expect(listModels('google', 'AIza-test')).resolves.toEqual([
       { id: 'gemini-2.5-flash', name: 'Gemini Flash' },
     ]);
     expect(fn.mock.calls[0][0]).toBe(
@@ -88,7 +91,7 @@ describe('listModels', () => {
 
   it('handles an empty Google list', async () => {
     mockFetch(json({}));
-    expect(await listModels('google', 'AIza-test')).toEqual([]);
+    await expect(listModels('google', 'AIza-test')).resolves.toEqual([]);
   });
 
   it('filters and sorts OpenAI chat models', async () => {
@@ -117,13 +120,15 @@ describe('listModels', () => {
     const fn = mockFetch(
       json({ data: [{ id: 'grok-4' }, { id: 'grok-2-image' }, { id: 'other' }] }),
     );
-    expect(await listModels('xai', 'xai-test')).toEqual([{ id: 'grok-4', name: 'grok-4' }]);
+    await expect(listModels('xai', 'xai-test')).resolves.toEqual([
+      { id: 'grok-4', name: 'grok-4' },
+    ]);
     expect(fn.mock.calls[0][0]).toBe('https://api.x.ai/v1/models');
   });
 });
 
 describe('http errors', () => {
-  const cases: [number, string, string][] = [
+  const cases: Array<[number, string, string]> = [
     [401, 'unauthorized', 'invalid'],
     [403, 'forbidden', 'invalid'],
     [402, 'pay', 'limit'],
@@ -134,6 +139,7 @@ describe('http errors', () => {
     [503, 'busy', 'server'],
     [404, 'no such model', 'bad'],
   ];
+
   it.each(cases)('maps status %i (%s) to %s', async (status, text, code) => {
     mockFetch(new Response(text, { status }));
     const e = await failOf(listModels('openai', 'sk-test-0000'));
@@ -161,7 +167,7 @@ describe('complete', () => {
   it('returns the tool input from Anthropic when a schema is given', async () => {
     const fn = mockFetch(json({ content: [{ type: 'tool_use', input: { ok: true } }] }));
     const schema = { type: 'object' };
-    expect(await complete('anthropic', 'sk-ant', call({ schema }))).toEqual({ ok: true });
+    await expect(complete('anthropic', 'sk-ant', call({ schema }))).resolves.toEqual({ ok: true });
     expect(fn.mock.calls[0][0]).toBe('https://api.anthropic.com/v1/messages');
     expect(body(fn)).toMatchObject({
       model: 'm1',
@@ -182,7 +188,7 @@ describe('complete', () => {
         ],
       }),
     );
-    expect(await complete('anthropic', 'k', call())).toBe('Hello');
+    await expect(complete('anthropic', 'k', call())).resolves.toBe('Hello');
     expect(body(fn).tools).toBeUndefined();
   });
 
@@ -196,7 +202,7 @@ describe('complete', () => {
       ]),
     );
     const seen: string[] = [];
-    expect(await complete('anthropic', 'k', call({ onText: (s) => seen.push(s) }))).toBe(
+    await expect(complete('anthropic', 'k', call({ onText: (s) => seen.push(s) }))).resolves.toBe(
       'Hi there',
     );
     expect(seen).toEqual(['Hi', 'Hi there']);
@@ -215,9 +221,9 @@ describe('complete', () => {
     const fn = mockFetch(
       json({ candidates: [{ content: { parts: [{ text: '{"a":' }, { text: '1}' }] } }] }),
     );
-    expect(
-      await complete('google', 'AIza', call({ model: 'gemini-x', schema: { type: 'object' } })),
-    ).toBe('{"a":1}');
+    await expect(
+      complete('google', 'AIza', call({ model: 'gemini-x', schema: { type: 'object' } })),
+    ).resolves.toBe('{"a":1}');
     expect(fn.mock.calls[0][0]).toBe(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-x:generateContent',
     );
@@ -231,7 +237,7 @@ describe('complete', () => {
 
   it('returns an empty string when Google has no candidates', async () => {
     mockFetch(json({}));
-    expect(await complete('google', 'AIza', call())).toBe('');
+    await expect(complete('google', 'AIza', call())).resolves.toBe('');
   });
 
   it('streams Google over SSE', async () => {
@@ -240,7 +246,9 @@ describe('complete', () => {
         'data: {"candidates":[{"content":{"parts":[{"text":"a"}]}}]}\n\ndata: {"candidates":[{"content":{"parts":[{"text":"b"}]}}]}',
       ]),
     );
-    expect(await complete('google', 'AIza', call({ model: 'g', onText: () => {} }))).toBe('ab');
+    await expect(complete('google', 'AIza', call({ model: 'g', onText: () => {} }))).resolves.toBe(
+      'ab',
+    );
     expect(fn.mock.calls[0][0]).toBe(
       'https://generativelanguage.googleapis.com/v1beta/models/g:streamGenerateContent?alt=sse',
     );
@@ -251,8 +259,10 @@ describe('complete', () => {
       json({ choices: [{ message: { content: 'yo' } }] }),
       json({ choices: [{ message: { content: null } }] }),
     );
-    expect(await complete('openai', 'sk', call({ schema: { type: 'object' } }))).toBe('yo');
-    expect(await complete('xai', 'xai', call())).toBe('');
+    await expect(complete('openai', 'sk', call({ schema: { type: 'object' } }))).resolves.toBe(
+      'yo',
+    );
+    await expect(complete('xai', 'xai', call())).resolves.toBe('');
     expect(fn.mock.calls[0][0]).toBe('https://api.openai.com/v1/chat/completions');
     expect(fn.mock.calls[1][0]).toBe('https://api.x.ai/v1/chat/completions');
     expect(body(fn, 0)).toMatchObject({
@@ -273,19 +283,19 @@ describe('complete', () => {
         'data: [DONE]\n',
       ]),
     );
-    expect(await complete('openai', 'sk', call({ onText: () => {} }))).toBe('ok');
+    await expect(complete('openai', 'sk', call({ onText: () => {} }))).resolves.toBe('ok');
   });
 });
 
 describe('completeLocal', () => {
   it('posts to Ollama /api/chat without thinking', async () => {
     const fn = mockFetch(json({ message: { content: 'local answer' } }));
-    expect(
-      await completeLocal(
+    await expect(
+      completeLocal(
         'http://localhost:11434/',
         call({ model: 'llama3.1:8b', schema: { type: 'object' } }),
       ),
-    ).toBe('local answer');
+    ).resolves.toBe('local answer');
     expect(fn.mock.calls[0][0]).toBe('http://localhost:11434/api/chat');
     expect(body(fn)).toMatchObject({
       model: 'llama3.1:8b',
@@ -301,7 +311,7 @@ describe('completeLocal', () => {
       new Response('"llama" does not support think', { status: 400 }),
       json({ message: { content: 'ok' } }),
     );
-    expect(await completeLocal('http://127.0.0.1:11434', call())).toBe('ok');
+    await expect(completeLocal('http://127.0.0.1:11434', call())).resolves.toBe('ok');
     expect(body(fn, 0).think).toBe(false);
     expect('think' in body(fn, 1)).toBe(false);
   });
@@ -309,7 +319,7 @@ describe('completeLocal', () => {
   it('does not retry on other errors', async () => {
     const fn = mockFetch(new TypeError('Failed to fetch'));
     expect((await failOf(completeLocal('http://localhost:11434', call()))).code).toBe('network');
-    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledOnce();
   });
 
   it('streams newline-delimited JSON', async () => {
@@ -317,9 +327,9 @@ describe('completeLocal', () => {
       stream(['{"message":{"content":"a"}}\n{"message":{"content":"b"}}\n', '{"done":true}']),
     );
     const seen: string[] = [];
-    expect(
-      await completeLocal('http://localhost:11434', call({ onText: (s) => seen.push(s) })),
-    ).toBe('ab');
+    await expect(
+      completeLocal('http://localhost:11434', call({ onText: (s) => seen.push(s) })),
+    ).resolves.toBe('ab');
     expect(seen).toEqual(['a', 'ab']);
   });
 });

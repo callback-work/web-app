@@ -8,12 +8,13 @@ import {
   TableHead,
   TableHeading,
   TableRow,
-  type BadgeVariant,
 } from '@/shared/ui';
+import type { BadgeVariant } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useProfile } from '@/features/profile';
-import { competition, REPORT_DATE, type Level } from '../model/competition';
+import { competition, REPORT_DATE } from '../model/competition';
+import type { Level } from '../model/competition';
 
 const TONE: Record<Level, BadgeVariant> = {
   low: 'success',
@@ -28,7 +29,7 @@ export function CompetitionCard() {
   const roles = useProfile((p) => p.roles);
   const cities = useProfile((p) => p.cities);
   const rows = competition(roles, cities);
-  if (!rows.length) {
+  if (rows.length === 0) {
     return (
       <Card title={t('market.title')} gap={12}>
         <p data-text-style="body" className="muted">

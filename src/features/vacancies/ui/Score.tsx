@@ -10,12 +10,13 @@ export function Score({
   size?: 'sm' | 'lg';
 }) {
   const { t } = useT('vacancies');
-  if (value == null && size === 'lg')
+  if (value == null && size === 'lg') {
     return (
       <span data-text-style="body-sm" className="muted" style={{ whiteSpace: 'nowrap' }}>
         {t('noScore')}
       </span>
     );
+  }
   if (value == null) {
     return (
       <span className="cb-score" aria-label={t('noScore')}>

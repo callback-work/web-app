@@ -17,5 +17,5 @@ export function draftMessage(
     role: d.role,
     fact: d.fact ? t('draft.fact', { fact: midSentence(d.fact.replace(/[.\s]+$/, '')) }) : '',
     ask: d.job ? t('draft.askJob', { job: d.job }) : t('draft.askAny'),
-  }).replace(/\n{3,}/g, '\n\n');
+  }).replaceAll(/\n{3,}/g, '\n\n');
 }

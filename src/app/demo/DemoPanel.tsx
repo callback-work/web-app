@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button, Hint, Icon, Modal, Segmented, SelectField, SwitchRow } from '@/shared/ui';
-import { setDemo, useDemo, type Plan, type ScreenState } from '@/shared/lib/demo';
+import { setDemo, useDemo } from '@/shared/lib/demo';
+import type { Plan, ScreenState } from '@/shared/lib/demo';
 import { clearStored } from '@/shared/lib/storage';
-import { setMailStatus, useMail, type MailStatus } from '@/features/mail/model/store';
+import { setMailStatus, useMail } from '@/features/mail/model/store';
+import type { MailStatus } from '@/features/mail/model/store';
 import { inSample, leaveSample, startSample } from '@/features/onboarding/model/store';
-import { setLocale, type Locale } from '@/shared/i18n';
+import { setLocale } from '@/shared/i18n';
+import type { Locale } from '@/shared/i18n';
 
 export function DemoPanel({ variant = 'fab' }: { variant?: 'fab' | 'icon' }) {
   const { t, i18n } = useTranslation('common');
@@ -46,12 +49,14 @@ export function DemoPanel({ variant = 'fab' }: { variant?: 'fab' | 'icon' }) {
               kind="transparent"
               size="md"
               onClick={() => {
-                if (inSample) leaveSample('#/welcome');
-                else
+                if (inSample) {
+                  leaveSample('#/welcome');
+                } else {
                   void clearStored().then(() => {
                     window.location.hash = '#/welcome';
                     window.location.reload();
                   });
+                }
               }}
             >
               {inSample ? t('demo.own') : t('demo.firstRun')}

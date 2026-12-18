@@ -11,7 +11,7 @@ function unzip(buf: Uint8Array): { entries: Entry[]; count: number } {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const entries: Entry[] = [];
   let p = 0;
-  while (v.getUint32(p, true) === 0x04034b50) {
+  while (v.getUint32(p, true) === 0x04_03_4b_50) {
     const crc = v.getUint32(p + 14, true);
     const size = v.getUint32(p + 18, true);
     const nameLen = v.getUint16(p + 26, true);
@@ -21,18 +21,20 @@ function unzip(buf: Uint8Array): { entries: Entry[]; count: number } {
     p += 30 + nameLen + size;
   }
   const end = buf.length - 22;
-  expect(v.getUint32(end, true)).toBe(0x06054b50);
+  expect(v.getUint32(end, true)).toBe(0x06_05_4b_50);
   expect(v.getUint32(end + 16, true)).toBe(p);
   return { entries, count: v.getUint16(end + 10, true) };
 }
 
 function crc32(b: Uint8Array) {
-  let c = 0xffffffff;
+  let c = 0xff_ff_ff_ff;
   for (const x of b) {
     c ^= x;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
+    }
   }
-  return (c ^ 0xffffffff) >>> 0;
+  return (c ^ 0xff_ff_ff_ff) >>> 0;
 }
 
 const read = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
@@ -99,7 +101,7 @@ describe('downloadBlob', () => {
     const blob = new Blob(['x']);
     downloadBlob(blob, 'cv.docx');
     expect(create).toHaveBeenCalledWith(blob);
-    expect(click).toHaveBeenCalledTimes(1);
+    expect(click).toHaveBeenCalledOnce();
     expect(revoke).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1000);
     expect(revoke).toHaveBeenCalledWith('blob:x');

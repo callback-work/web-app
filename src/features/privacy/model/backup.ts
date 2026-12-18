@@ -1,4 +1,5 @@
-import { db, migrateDb, replaceDb, type SavedDb } from '@/shared/api/db';
+import { db, migrateDb, replaceDb } from '@/shared/api/db';
+import type { SavedDb } from '@/shared/api/db';
 import { readStored, storedKeys, writeStored } from '@/shared/lib/storage';
 
 const SKIP = /^(demo|supportDraft|lastBackup|dbVersion|db\.v\d+|deviceKey|secrets)$/;
@@ -46,7 +47,9 @@ export async function makeBackup(password?: string): Promise<Blob> {
   );
   if (!password) {
     const models = stores.models as { keys?: unknown[] } | null;
-    if (models) stores.models = { ...models, keys: [] };
+    if (models) {
+      stores.models = { ...models, keys: [] };
+    }
   }
   const plain: Plain = {
     app: 'callback',
@@ -55,7 +58,9 @@ export async function makeBackup(password?: string): Promise<Blob> {
     db,
     stores,
   };
-  if (!password) return new Blob([JSON.stringify(plain, null, 2)], { type: 'application/json' });
+  if (!password) {
+    return new Blob([JSON.stringify(plain, null, 2)], { type: 'application/json' });
+  }
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = await crypto.subtle.encrypt(
@@ -83,9 +88,13 @@ export async function readBackup(text: string, password?: string): Promise<ReadR
   } catch {
     return { ok: false, reason: 'broken' };
   }
-  if (parsed?.app !== 'callback') return { ok: false, reason: 'broken' };
+  if (parsed?.app !== 'callback') {
+    return { ok: false, reason: 'broken' };
+  }
   if ('sealed' in parsed) {
-    if (!password) return { ok: false, reason: 'password' };
+    if (!password) {
+      return { ok: false, reason: 'password' };
+    }
     try {
       const s = parsed.sealed;
       const plain = await crypto.subtle.decrypt(
@@ -103,7 +112,11 @@ export async function readBackup(text: string, password?: string): Promise<ReadR
 
 export function applyBackup(b: Plain) {
   replaceDb(migrateDb(b.db as SavedDb));
-  for (const [k, v] of Object.entries(b.stores)) if (v != null && !SKIP.test(k)) writeStored(k, v);
+  for (const [k, v] of Object.entries(b.stores)) {
+    if (v != null && !SKIP.test(k)) {
+      writeStored(k, v);
+    }
+  }
 }
 
 export const backupName = () => `callback-${new Date().toISOString().slice(0, 10)}.json`;

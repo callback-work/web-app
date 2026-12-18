@@ -77,7 +77,7 @@ export function VacancyStep() {
                     title={t('vacancy.matched', { n: v.matched.length, total })}
                     text={f.list(v.matched)}
                   />
-                  {v.gaps.length ? (
+                  {v.gaps.length > 0 ? (
                     <InfoRow
                       icon="help"
                       title={t('vacancy.ask', { n: v.gaps.length })}
@@ -136,7 +136,7 @@ export function VacancyStep() {
                 onClick={() => {
                   saveSession(s);
                   void navigate({
-                    to: v.gaps.length ? `/adapt/${v.id}/questions` : `/adapt/${v.id}/generate`,
+                    to: v.gaps.length > 0 ? `/adapt/${v.id}/questions` : `/adapt/${v.id}/generate`,
                   });
                 }}
               >

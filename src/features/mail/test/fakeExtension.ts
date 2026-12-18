@@ -1,4 +1,5 @@
-import { markPresent, presenceStore, type ExtFeature } from '@/features/extension/model/presence';
+import { markPresent, presenceStore } from '@/features/extension/model/presence';
+import type { ExtFeature } from '@/features/extension/model/presence';
 import { settleExtension } from '@/features/extension/model/rpc';
 
 type Req = Record<string, unknown>;
@@ -20,11 +21,15 @@ export function fakeExtension(
   markPresent(version, features);
   const on = (e: MessageEvent) => {
     const m = e.data as Req;
-    if (m?.from !== 'callback-app' || typeof m.qid !== 'string') return;
+    if (m?.from !== 'callback-app' || typeof m.qid !== 'string') {
+      return;
+    }
     const req = (m.type === 'mail' ? m.req : m) as Req;
     calls.push(req);
     const h = all[String(req.type)];
-    if (!h) return;
+    if (!h) {
+      return;
+    }
     void Promise.resolve(h(req)).then((res) => settleExtension(m.qid as string, res));
   };
   window.addEventListener('message', on);

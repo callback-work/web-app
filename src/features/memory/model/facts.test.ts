@@ -12,8 +12,8 @@ import {
   removeFact,
   skillsIn,
   useOwnFacts,
-  type Fact,
 } from './facts';
+import type { Fact } from './facts';
 
 const resume = {
   id: 'r',

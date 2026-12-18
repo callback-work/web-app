@@ -20,8 +20,12 @@ export const STATUS_ORDER: AppStatus[] = [
 ];
 
 export function canTransition(from: AppStatus, to: AppStatus): boolean {
-  if (from === 'offer' || from === 'rejected' || from === 'closed') return false;
-  if (to === 'rejected' || to === 'closed') return true;
+  if (from === 'offer' || from === 'rejected' || from === 'closed') {
+    return false;
+  }
+  if (to === 'rejected' || to === 'closed') {
+    return true;
+  }
   return STATUS_ORDER.indexOf(to) > STATUS_ORDER.indexOf(from);
 }
 
@@ -175,11 +179,11 @@ export interface Resume {
   city: string;
   email: string;
   phone?: string;
-  links?: { label: string; url: string }[];
+  links?: Array<{ label: string; url: string }>;
   summary?: string;
   experience: ResumeExperience[];
   projects?: ResumeProject[];
-  extra?: { label: string; text: string }[];
+  extra?: Array<{ label: string; text: string }>;
   skills: string[];
   education: string;
   educations?: Education[];

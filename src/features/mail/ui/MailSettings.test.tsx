@@ -3,9 +3,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { renderApp } from '@/test/app';
 import { correctionsStore } from '@/features/tracker/model/corrections';
 import { collectStore } from '../model/collect';
-import { mailStore, type MailState } from '../model/store';
+import { mailStore } from '../model/store';
+import type { MailState } from '../model/store';
 import { reviewStore } from '../model/review';
-import { fakeExtension, type FakeExtension } from '../test/fakeExtension';
+import { fakeExtension } from '../test/fakeExtension';
+import type { FakeExtension } from '../test/fakeExtension';
 
 const ADDRESS = 'test.person@gmail.com';
 const connected = (p: Partial<MailState> = {}): MailState => ({
@@ -19,7 +21,7 @@ const connected = (p: Partial<MailState> = {}): MailState => ({
 });
 let ext: FakeExtension | null = null;
 
-const mailCard = () => screen.findByRole('region', { name: 'Почта' });
+const mailCard = async () => screen.findByRole('region', { name: 'Почта' });
 
 beforeEach(() => {
   mailStore.set(connected());
@@ -38,7 +40,7 @@ describe('MailSettings', () => {
   it('offers to connect mail when there is none', async () => {
     mailStore.set({ status: 'none', address: '', lastCheck: '', history: 'none' });
     await renderApp('/settings/mail');
-    expect(await screen.findByText('Почта не подключена')).toBeInTheDocument();
+    await expect(screen.findByText('Почта не подключена')).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Подключить почту' })).toHaveAttribute(
       'href',
       '/#/mail/connect',
@@ -131,22 +133,24 @@ describe('MailSettings', () => {
     ext = fakeExtension({ mailCheck: () => ({ ok: true, letters: 2 }) });
     const { user } = await renderApp('/settings/mail');
     await user.click(within(await mailCard()).getByRole('button', { name: 'Проверить сейчас' }));
-    expect(await screen.findByText('Новых письма: 2')).toBeInTheDocument();
+    await expect(screen.findByText('Новых письма: 2')).resolves.toBeInTheDocument();
     ext.handle('mailCheck', () => ({ ok: true, letters: 0 }));
     await user.click(screen.getByRole('button', { name: 'Проверить сейчас' }));
-    expect(await screen.findByText('Новых писем нет')).toBeInTheDocument();
+    await expect(screen.findByText('Новых писем нет')).resolves.toBeInTheDocument();
   });
 
   it('marks mail as expired when the check is refused, and back when it passes', async () => {
     ext = fakeExtension({ mailCheck: () => ({ error: 'auth' }) });
     const { user } = await renderApp('/settings/mail');
     await user.click(within(await mailCard()).getByRole('button', { name: 'Проверить сейчас' }));
-    expect(await screen.findByText(/Почта не приняла адрес или пароль/)).toBeInTheDocument();
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(/Почта не приняла адрес или пароль/),
+    ).resolves.toBeInTheDocument();
+    await expect(
+      screen.findByText(
         'Gmail не пускает Callback: пароль приложения больше не подходит. Статусы не обновляются.',
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Войти снова' })).toHaveAttribute(
       'href',
       '/#/mail/connect',
@@ -175,10 +179,10 @@ describe('MailSettings', () => {
     });
     const { user } = await renderApp('/settings/mail');
     await user.click(within(await mailCard()).getByRole('button', { name: 'Отключить' }));
-    expect(await screen.findByText('Почта не подключена')).toBeInTheDocument();
-    expect(
-      await screen.findByText('Почта отключена, пароль удалён с компьютера'),
-    ).toBeInTheDocument();
+    await expect(screen.findByText('Почта не подключена')).resolves.toBeInTheDocument();
+    await expect(
+      screen.findByText('Почта отключена, пароль удалён с компьютера'),
+    ).resolves.toBeInTheDocument();
     expect(mailStore.get()).toMatchObject({ status: 'none', history: 'none' });
     expect(reviewStore.get().items).toEqual([]);
     expect(ext.calls.find((c) => c.type === 'logout')).toMatchObject({ address: ADDRESS });
@@ -212,7 +216,7 @@ describe('MailSettings', () => {
     ).toBeInTheDocument();
     expect(within(rules).queryByText(/Скидка/)).not.toBeInTheDocument();
     await user.click(within(rules).getByRole('button', { name: 'Удалить' }));
-    expect(await screen.findByText('Правило удалено')).toBeInTheDocument();
+    await expect(screen.findByText('Правило удалено')).resolves.toBeInTheDocument();
     expect(within(rules).getByText(/Своих правил пока нет/)).toBeInTheDocument();
     expect(correctionsStore.get().list.map((c) => c.company)).toEqual(['Пицца']);
   });

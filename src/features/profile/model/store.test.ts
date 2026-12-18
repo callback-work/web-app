@@ -4,12 +4,12 @@ import type { Resume } from '@/shared/model/types';
 
 const resume = (main: boolean, companies: string[]) =>
   ({
-    id: companies.join(),
+    id: companies.join(','),
     main,
     experience: companies.map((company) => ({ company, role: '', from: '', bullets: [] })),
   }) as unknown as Resume;
 
-async function load(kv: [string, unknown][] = [], resumes: Resume[] = []) {
+async function load(kv: Array<[string, unknown]> = [], resumes: Resume[] = []) {
   vi.resetModules();
   const storage = await import('@/shared/lib/storage');
   storage.fillStored(new Map(kv));
@@ -70,8 +70,8 @@ describe('profile store', () => {
   it('saves partial updates', async () => {
     const { saveProfile, useProfile, storage } = await load();
     const { result } = renderHook(() => useProfile((s) => s.salary));
-    act(() => saveProfile({ salary: 90000 }));
-    expect(result.current).toBe(90000);
-    expect(storage.readStored<{ salary: number }>('profile', { salary: 0 }).salary).toBe(90000);
+    act(() => saveProfile({ salary: 90_000 }));
+    expect(result.current).toBe(90_000);
+    expect(storage.readStored<{ salary: number }>('profile', { salary: 0 }).salary).toBe(90_000);
   });
 });

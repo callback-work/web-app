@@ -29,7 +29,9 @@ function Nav({ current, items = ['a', 'b'] }: { current: string; items?: string[
           key={i}
           data-id={i}
           ref={(el) => {
-            if (el) place(el, i === 'a' ? box : { left: 0, top: 50, width: 80, height: 30 });
+            if (el) {
+              place(el, i === 'a' ? box : { left: 0, top: 50, width: 80, height: 30 });
+            }
           }}
           aria-current={current === i ? 'page' : undefined}
         >
@@ -47,7 +49,9 @@ const run = (ms = 16) => {
   list.forEach((f) => f(now));
 };
 const settle = () => {
-  for (let i = 0; i < 500 && frames.length; i++) run();
+  for (let i = 0; i < 500 && frames.length > 0; i++) {
+    run();
+  }
 };
 
 beforeEach(() => {

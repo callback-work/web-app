@@ -10,7 +10,11 @@ const SERVER: Record<string, { answered: number; total: number }> = {
   'Озеро данных': { answered: 4, total: 26 },
 };
 
-export type Politeness = { answered: number; total: number; source: 'mine' | 'users' };
+export interface Politeness {
+  answered: number;
+  total: number;
+  source: 'mine' | 'users';
+}
 
 export function politeness(
   company: string,
@@ -24,7 +28,9 @@ export function politeness(
       a.history.some((e) => ANSWERS.includes(e.status)) ||
       now - new Date(a.history[0].at).getTime() > 14 * DAY,
   ).length;
-  if (settled > 0) return { answered, total: settled, source: 'mine' };
+  if (settled > 0) {
+    return { answered, total: settled, source: 'mine' };
+  }
   const s = SERVER[company];
   return s && s.total >= 20 ? { ...s, source: 'users' } : null;
 }

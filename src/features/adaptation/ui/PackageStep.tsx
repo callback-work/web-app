@@ -18,13 +18,15 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { copyText } from '@/features/events';
 import type { Resume, Vacancy } from '@/shared/model/types';
-import { saveSession, useAdaptation, type Edit, type Session } from '../model/store';
+import { saveSession, useAdaptation } from '../model/store';
+import type { Edit, Session } from '../model/store';
 import { useVacancy } from '@/features/vacancies';
 import { useResumes } from '@/features/resumes/model/useResumes';
 import { useExtension } from '@/features/extension/model/presence';
 import { sheetOf } from '@/features/resumes/model/sheet';
 import { ResumeSheet, useSheetLabels } from '@/features/resumes/ui/ResumeSheet';
-import { applyEdits, coverLinks, rephrase, type CoverLink } from '../model/generate';
+import { applyEdits, coverLinks, rephrase } from '../model/generate';
+import type { CoverLink } from '../model/generate';
 import { Flow } from './Flow';
 import { ExportDialog } from './ExportDialog';
 
@@ -54,9 +56,7 @@ export function PackageStep() {
       )}
     >
       {(d) =>
-        !d.s.generatedAt ? (
-          <Navigate to={`/adapt/${d.v.id}/generate`} replace />
-        ) : (
+        d.s.generatedAt ? (
           <>
             <Package {...d} closed={search.state === 'closed' || !!d.v.closed} />
             <ExportDialog
@@ -74,6 +74,8 @@ export function PackageStep() {
               }
             />
           </>
+        ) : (
+          <Navigate to={`/adapt/${d.v.id}/generate`} replace />
         )
       }
     </Flow>
@@ -103,8 +105,8 @@ export function packageTexts(
     [
       t('pkg.coverHello'),
       t('pkg.coverIntro', { title: v.title, company: v.company }),
-      backed.length ? backed.map((l) => `— ${l.req}: ${dot(inline(l.fact!))}`).join('\n') : '',
-      named.length ? t('pkg.coverNamed', { list: list(named) }) : '',
+      backed.length > 0 ? backed.map((l) => `— ${l.req}: ${dot(inline(l.fact!))}`).join('\n') : '',
+      named.length > 0 ? t('pkg.coverNamed', { list: list(named) }) : '',
       gap ? t('pkg.coverGap', { gap: gap.req }) : '',
       t('pkg.coverBye'),
       doc.name,
@@ -120,7 +122,7 @@ export function packageTexts(
         fact: dot(fact),
         factInline: dot(inline(fact)),
         skills,
-      }) as { q: string; a: string }[]);
+      }) as Array<{ q: string; a: string }>);
   const lead = backed[0]?.fact ?? fact;
   const message =
     made?.message ||
@@ -142,9 +144,15 @@ export function usePackageTexts(vacancyId: string) {
 }
 
 export function tellHint(e: Edit, t: TFunction) {
-  if (e.tell) return e.tell;
-  if (e.section === 'skills') return t('pkg.tell.skills', { first: e.after.split(', ')[0] });
-  if (e.source === 'answer') return t('pkg.tell.answer', { gap: e.sourceNote });
+  if (e.tell) {
+    return e.tell;
+  }
+  if (e.section === 'skills') {
+    return t('pkg.tell.skills', { first: e.after.split(', ')[0] });
+  }
+  if (e.source === 'answer') {
+    return t('pkg.tell.answer', { gap: e.sourceNote });
+  }
   return t('pkg.tell.reworded');
 }
 
@@ -169,8 +177,11 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
     setRewording(true);
     try {
       const next = await rephrase(e, v, r, s);
-      if (next) setEdit(next);
-      else setAnotherFailed(true);
+      if (next) {
+        setEdit(next);
+      } else {
+        setAnotherFailed(true);
+      }
     } catch {
       setAnotherFailed(true);
     } finally {
@@ -282,7 +293,9 @@ function Package({ v, r, s, closed }: { v: Vacancy; r: Resume; s: Session; close
                   onClick={() => {
                     setEdit({ ...e, state: 'kept' });
                     toast(t('pkg.kept'));
-                    if (i < edits.length - 1) setI(i + 1);
+                    if (i < edits.length - 1) {
+                      setI(i + 1);
+                    }
                   }}
                 >
                   {t('pkg.keep')}
@@ -438,7 +451,9 @@ function CopyBtn({ text }: { text: string }) {
       kind="ghost"
       icon="copy"
       onClick={async () => {
-        if (await copyText(text)) toast(t('pkg.copied'), { icon: 'copy' });
+        if (await copyText(text)) {
+          toast(t('pkg.copied'), { icon: 'copy' });
+        }
       }}
     >
       {t('pkg.copy')}

@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach, type MockInstance } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { MockInstance } from 'vitest';
 import type { Letter, Page } from './helper';
 import type { Step } from './process';
 
 const processLetters = vi.fn<(letters: Letter[], onStep?: (s: Step) => void) => Promise<unknown>>();
 vi.mock('./process', () => ({
-  processLetters: (l: Letter[], s?: (x: Step) => void) => processLetters(l, s),
+  processLetters: async (l: Letter[], s?: (x: Step) => void) => processLetters(l, s),
 }));
 
 const { collectHistory, collectStore, resumeCollect, stopCollect, HISTORY_DAYS } =
@@ -27,7 +28,7 @@ const page = (p: Partial<Page>): Page => ({
   remaining: 0,
   ...p,
 });
-const settled = () => vi.waitFor(() => expect(collectStore.get().status).not.toBe('run'));
+const settled = async () => vi.waitFor(() => expect(collectStore.get().status).not.toBe('run'));
 
 let fetch: MockInstance<typeof helper.fetch>;
 let watch: MockInstance<typeof helper.watch>;
@@ -96,7 +97,7 @@ describe('collectHistory', () => {
         page({ letters: letters(1), cursor: { validity: 1, uid: 1 }, more: true, remaining: 1 }),
       )
       .mockImplementationOnce(
-        () =>
+        async () =>
           new Promise((r) => {
             release = () => r(page({ cursor: { validity: 1, uid: 2 } }));
           }),
@@ -140,7 +141,7 @@ describe('collectHistory', () => {
     collectHistory();
     collectHistory();
     await settled();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it('stops after the current page and still marks history done', async () => {
@@ -155,7 +156,7 @@ describe('collectHistory', () => {
     });
     collectHistory();
     await settled();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledOnce();
     expect(collectStore.get().status).toBe('stopped');
     expect(mailStore.get().history).toBe('done');
     expect(watch).toHaveBeenCalledWith(ADDRESS, { validity: 1, uid: 1 });
@@ -202,6 +203,6 @@ describe('resumeCollect', () => {
     collectHistory();
     resumeCollect();
     await settled();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledOnce();
   });
 });

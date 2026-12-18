@@ -34,4 +34,4 @@ export const leaveSample = (to = '#/start') => {
 export const extensionSupported = () =>
   typeof navigator !== 'undefined' &&
   /Chrome|Chromium|Edg|YaBrowser/.test(navigator.userAgent) &&
-  !/Mobile/.test(navigator.userAgent);
+  !navigator.userAgent.includes('Mobile');

@@ -1,6 +1,8 @@
 import { ApiError } from '@/shared/api/client';
-import { anonymize, logSend, type OutKind } from '@/features/privacy/model/outbox';
-import { modelsStore, markKey, PROVIDER_NAME, routeFor, statusOf, type TaskId } from './store';
+import { anonymize, logSend } from '@/features/privacy/model/outbox';
+import type { OutKind } from '@/features/privacy/model/outbox';
+import { modelsStore, markKey, PROVIDER_NAME, routeFor, statusOf } from './store';
+import type { TaskId } from './store';
 import { readSecret } from './secrets';
 import { complete, completeLocal, ProviderError } from './providers';
 
@@ -28,14 +30,16 @@ const TIMEOUT = 120_000;
 const short = (s: string) => (s.length > 600 ? `${s.slice(0, 600)}…` : s);
 
 function parseJson(raw: unknown): unknown {
-  if (typeof raw !== 'string') return raw;
-  const text = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+  if (typeof raw !== 'string') {
+    return raw;
+  }
+  const text = raw.trim().replaceAll(/^```(?:json)?\s*|\s*```$/g, '');
   try {
     return JSON.parse(text);
   } catch {}
   const from = text.indexOf('{');
   const to = text.lastIndexOf('}');
-  if (from >= 0 && to > from) {
+  if (from !== -1 && to > from) {
     try {
       return JSON.parse(text.slice(from, to + 1));
     } catch {}
@@ -46,8 +50,12 @@ function parseJson(raw: unknown): unknown {
 function chain(a: Ask): string[] {
   const s = modelsStore.get();
   const first = a.via ?? routeFor(a.task, s);
-  if (!first) return [];
-  if (!s.autoSwitch || a.via) return [first];
+  if (!first) {
+    return [];
+  }
+  if (!s.autoSwitch || a.via) {
+    return [first];
+  }
   const spare = s.fallback
     .filter((f) => !first.startsWith(f))
     .map((f) => (f === 'local' ? (s.local ? `local:${s.local.model}` : '') : f));
@@ -74,7 +82,9 @@ async function once(
     onText: a.onText,
   };
   if (ref === 'local' || ref.startsWith('local:')) {
-    if (!s.local) throw new ApiError('nomodel');
+    if (!s.local) {
+      throw new ApiError('nomodel');
+    }
     const raw = await completeLocal(s.local.url, { ...call, model: s.local.model });
     return { data: a.schema ? parseJson(raw) : raw, model: s.local.model, ref, local: true };
   }
@@ -82,7 +92,9 @@ async function once(
   const key = s.keys.find((k) => k.id === id);
   const secret = key && (await readSecret(key.id));
   if (!key || !secret) {
-    if (key) markKey(key.id, { status: 'invalid' });
+    if (key) {
+      markKey(key.id, { status: 'invalid' });
+    }
     throw new ProviderError('invalid', 'no key');
   }
   const model = rest.join(':') || key.models[0]?.id || '';
@@ -101,13 +113,16 @@ async function once(
       key.status !== 'ok' ||
       !key.lastUsed ||
       Date.now() - new Date(key.lastUsed).getTime() > 3_600_000
-    )
+    ) {
       markKey(key.id, { status: 'ok', lastUsed: new Date().toISOString() });
+    }
     return { data, model: name, ref, local: false };
-  } catch (e) {
-    const status = e instanceof ProviderError ? statusOf(e.code) : null;
-    if (status) markKey(key.id, { status });
-    throw e;
+  } catch (error) {
+    const status = error instanceof ProviderError ? statusOf(error.code) : null;
+    if (status) {
+      markKey(key.id, { status });
+    }
+    throw error;
   }
 }
 
@@ -122,18 +137,26 @@ const API_CODE = {
 
 export async function ask<T = string>(a: Ask): Promise<Answer<T>> {
   const refs = chain(a);
-  if (!refs.length) throw new ApiError('nomodel');
+  if (refs.length === 0) {
+    throw new ApiError('nomodel');
+  }
   const { text: prompt, removed } = anonymize(a.prompt, a.name);
   let last: unknown;
   for (const ref of refs) {
     try {
       return (await once(ref, a, prompt, removed)) as Answer<T>;
-    } catch (e) {
-      last = e;
-      if (a.signal?.aborted) break;
+    } catch (error) {
+      last = error;
+      if (a.signal?.aborted) {
+        break;
+      }
     }
   }
-  if (last instanceof ApiError) throw last;
-  if (last instanceof ProviderError) throw new ApiError(API_CODE[last.code], last.message);
+  if (last instanceof ApiError) {
+    throw last;
+  }
+  if (last instanceof ProviderError) {
+    throw new ApiError(API_CODE[last.code], last.message);
+  }
   throw new ApiError('server', String(last));
 }

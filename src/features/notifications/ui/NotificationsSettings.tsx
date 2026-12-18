@@ -12,7 +12,8 @@ import {
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useExtension } from '@/features/extension';
-import { notify, permission, requestPermission, type NotifyPermission } from '../model/notify';
+import { notify, permission, requestPermission } from '../model/notify';
+import type { NotifyPermission } from '../model/notify';
 import { inQuietHours, setNotifyPrefs, useNotifyPrefs } from '../model/prefs';
 
 const SILENCE_DAYS = [5, 7, 10, 14];

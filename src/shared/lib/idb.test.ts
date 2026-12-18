@@ -37,7 +37,7 @@ describe('loadSpace', () => {
     expect(own.kv.size).toBe(0);
     expect(own.rows).toEqual({ applications: [], vacancies: [], resumes: [] });
     await m.loadSpace('sample');
-    expect(await dbNames()).toEqual(['callback', 'callback-sample']);
+    await expect(dbNames()).resolves.toEqual(['callback', 'callback-sample']);
   });
 
   it('reads back what writeIdb stored', async () => {
@@ -76,7 +76,7 @@ describe('loadSpace', () => {
     const l = await m.loadSpace('own');
     expect(l.fresh).toBe(true);
     await expect(m.writeIdb({ kv: [['a', 1]] })).resolves.toBeUndefined();
-    expect(await m.readRows()).toBeNull();
+    await expect(m.readRows()).resolves.toBeNull();
     await expect(m.wipeIdb()).resolves.toBeUndefined();
   });
 });
@@ -85,7 +85,7 @@ describe('writeIdb', () => {
   it('is a no-op before any space is loaded', async () => {
     const m = await fresh();
     await expect(m.writeIdb({ kv: [['a', 1]] })).resolves.toBeUndefined();
-    expect(await m.readRows()).toBeNull();
+    await expect(m.readRows()).resolves.toBeNull();
   });
 
   it('deletes kv keys written as undefined and rows listed in del', async () => {
@@ -123,7 +123,7 @@ describe('readRows and wipeIdb', () => {
         resumes: { put: [{ id: 'r' }], del: [] },
       },
     });
-    expect(await m.readRows()).toEqual({
+    await expect(m.readRows()).resolves.toEqual({
       applications: [{ id: 'a' }],
       vacancies: [],
       resumes: [{ id: 'r' }],
@@ -146,7 +146,7 @@ describe('dropSample', () => {
     const m = await fresh();
     await m.loadSpace('own');
     await m.dropSample();
-    expect(await dbNames()).toEqual(['callback']);
+    await expect(dbNames()).resolves.toEqual(['callback']);
   });
 
   it('resolves when there is nothing to drop', async () => {

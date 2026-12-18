@@ -1,16 +1,9 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  Button,
-  ButtonBase,
-  Icon,
-  Logo,
-  Spinner,
-  TextLink,
-  TileIcon,
-  type Tone,
-} from './primitives';
+import { Button, ButtonBase, Icon, Logo, Spinner, TextLink, TileIcon } from './primitives';
+import type { Tone } from './primitives';
 import {
   Accordion,
   AccordionContent,
@@ -290,7 +283,7 @@ export function NavRow({
     'data-last': last || undefined,
     'data-lead': lead ? true : undefined,
   };
-  if (to)
+  if (to) {
     return (
       <ButtonBase asChild>
         <Link to={to} search={search as never} {...common}>
@@ -298,7 +291,8 @@ export function NavRow({
         </Link>
       </ButtonBase>
     );
-  if (href)
+  }
+  if (href) {
     return (
       <ButtonBase asChild>
         <a href={href} target="_blank" rel="noreferrer" {...common}>
@@ -306,6 +300,7 @@ export function NavRow({
         </a>
       </ButtonBase>
     );
+  }
   return (
     <ButtonBase type="button" onClick={onClick} {...common}>
       {inner}
@@ -626,7 +621,7 @@ export function StackBar({
   items,
 }: {
   label: string;
-  items: { key: string; value: number; color: string; label: string }[];
+  items: Array<{ key: string; value: number; color: string; label: string }>;
 }) {
   const total = items.reduce((sum, it) => sum + it.value, 0);
   return (

@@ -6,7 +6,9 @@ import { cleanup } from '@testing-library/react';
 
 setMaxListeners(100);
 
-if (!('supports' in CSS)) Object.assign(CSS, { supports: () => false });
+if (!('supports' in CSS)) {
+  Object.assign(CSS, { supports: () => false });
+}
 if (!window.matchMedia) {
   window.matchMedia = (query: string) => ({
     matches: false,
@@ -31,10 +33,10 @@ if (!('ResizeObserver' in window)) {
 window.scrollTo = () => {};
 Element.prototype.getAnimations ??= () => [];
 HTMLElement.prototype.showPopover ??= function showPopover(this: HTMLElement) {
-  this.setAttribute('data-popover-open', '');
+  this.dataset.popoverOpen = '';
 };
 HTMLElement.prototype.hidePopover ??= function hidePopover(this: HTMLElement) {
-  this.removeAttribute('data-popover-open');
+  delete this.dataset.popoverOpen;
 };
 HTMLElement.prototype.togglePopover ??= function togglePopover(this: HTMLElement) {
   return this.toggleAttribute('data-popover-open');

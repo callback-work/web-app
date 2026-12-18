@@ -5,7 +5,9 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string, sample = true) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  if (sample) window.localStorage.setItem('callback:space', 'sample');
+  if (sample) {
+    window.localStorage.setItem('callback:space', 'sample');
+  }
   await (await import('@/app/data')).openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
@@ -35,19 +37,19 @@ const FACT = 'Настроил ежедневный отчёт по продаж
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.reject(new Error('offline'))),
+    vi.fn(async () => Promise.reject(new Error('offline'))),
   );
 });
 
 describe('MemoryPage', () => {
   it('lists facts from the sample resume with skills they back', async () => {
     await open('/memory');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Карьерная память' }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText('Собирал еженедельные отчёты в Power BI для отдела закупок'),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Карьерная память' }),
+    ).resolves.toBeInTheDocument();
+    await expect(
+      screen.findByText('Собирал еженедельные отчёты в Power BI для отдела закупок'),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('3 факта о вашем опыте')).toBeInTheDocument();
     expect(screen.getAllByText(/^Резюме: Аналитик-стажёр, Ритейл Медиа · /).length).toBeGreaterThan(
       0,
@@ -69,9 +71,11 @@ describe('MemoryPage', () => {
     await user.paste(FACT);
     expect(screen.getByText('Подтверждает:')).toBeInTheDocument();
     await user.click(save);
-    expect(await screen.findByText('Факт сохранён в карьерной памяти')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Факт сохранён в карьерной памяти'),
+    ).resolves.toBeInTheDocument();
     expect(field).toHaveValue('');
-    expect(await screen.findByText(FACT)).toBeInTheDocument();
+    await expect(screen.findByText(FACT)).resolves.toBeInTheDocument();
     expect(screen.getByText('4 факта о вашем опыте')).toBeInTheDocument();
     expect(screen.getByText(/^Вы рассказали/)).toBeInTheDocument();
 
@@ -80,19 +84,19 @@ describe('MemoryPage', () => {
     await waitFor(() => expect(screen.queryByText('Писал запросы к базе')).not.toBeInTheDocument());
     expect(screen.getByText(FACT)).toBeInTheDocument();
     await user.click(within(filter).getByRole('radio', { name: /Собеседования/ }));
-    expect(await screen.findByText('Разборов собеседований пока нет')).toBeInTheDocument();
+    await expect(screen.findByText('Разборов собеседований пока нет')).resolves.toBeInTheDocument();
     await user.click(within(filter).getByRole('radio', { name: /Свои/ }));
 
     await user.click(await screen.findByRole('button', { name: 'Удалить факт' }));
-    expect(await screen.findByText('Факт удалён')).toBeInTheDocument();
-    expect(await screen.findByText('Вы ещё ничего не добавили')).toBeInTheDocument();
+    await expect(screen.findByText('Факт удалён')).resolves.toBeInTheDocument();
+    await expect(screen.findByText('Вы ещё ничего не добавили')).resolves.toBeInTheDocument();
     const { readStored } = await import('@/shared/lib/storage');
     expect(readStored<{ own: unknown[] }>('memory', { own: [] }).own).toEqual([]);
   });
 
   it('explains that voice input is unavailable without speech recognition', async () => {
     await open('/memory');
-    expect(await screen.findByText(/Этот браузер не распознаёт речь/)).toBeInTheDocument();
+    await expect(screen.findByText(/Этот браузер не распознаёт речь/)).resolves.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Рассказать голосом' })).not.toBeInTheDocument();
   });
 
@@ -108,8 +112,8 @@ describe('MemoryPage', () => {
     act(() => rec.say(FACT, true));
     expect(screen.getByLabelText('Что было')).toHaveValue(FACT);
     await user.click(screen.getByRole('button', { name: 'Сохранить факт' }));
-    expect(rec.stop).toHaveBeenCalled();
-    expect(await screen.findByText(/Вы рассказали · голосом/)).toBeInTheDocument();
+    expect(rec.stop).toHaveBeenCalledWith();
+    await expect(screen.findByText(/Вы рассказали · голосом/)).resolves.toBeInTheDocument();
   });
 
   it('shows the microphone error', async () => {
@@ -117,11 +121,9 @@ describe('MemoryPage', () => {
     const { user } = await open('/memory');
     await user.click(await screen.findByRole('button', { name: 'Рассказать голосом' }));
     act(() => FakeRecognition.last!.onerror?.({ error: 'not-allowed' }));
-    expect(
-      await screen.findByText(
-        'Нет доступа к микрофону. Разрешите его в настройках сайта в браузере.',
-      ),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Нет доступа к микрофону. Разрешите его в настройках сайта в браузере.'),
+    ).resolves.toBeInTheDocument();
   });
 
   it('is gated behind Pro on the free plan', async () => {
@@ -129,7 +131,7 @@ describe('MemoryPage', () => {
     const { setDemo } = await import('@/shared/lib/demo');
     setDemo({ plan: 'free' });
     await router.navigate({ to: '/memory' });
-    expect(await screen.findByText('Это в Pro')).toBeInTheDocument();
+    await expect(screen.findByText('Это в Pro')).resolves.toBeInTheDocument();
     expect(screen.queryByLabelText('Что было')).not.toBeInTheDocument();
   });
 });

@@ -24,7 +24,7 @@ describe('QueryView', () => {
     const query = q({ isError: true });
     render(<QueryView q={query}>{() => <p>data</p>}</QueryView>);
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(query.refetch).toHaveBeenCalled();
+    expect(query.refetch).toHaveBeenCalledWith();
   });
 
   it('shows the empty state for an empty array or a custom check', () => {

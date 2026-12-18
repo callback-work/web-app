@@ -1,4 +1,5 @@
-import i18next, { type Resource } from 'i18next';
+import i18next from 'i18next';
+import type { Resource } from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 import { readStored, writeStored } from '@/shared/lib/storage';
 
@@ -13,7 +14,9 @@ export interface Messages {
 
 function detect(): Locale {
   const saved = readStored<Locale | null>('locale', null);
-  if (saved && LOCALES.includes(saved)) return saved;
+  if (saved && LOCALES.includes(saved)) {
+    return saved;
+  }
   return 'ru';
 }
 

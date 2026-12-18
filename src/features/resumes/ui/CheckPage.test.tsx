@@ -7,9 +7,9 @@ describe('CheckPage', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     const { user } = await renderApp('/check');
-    expect(
-      await screen.findByRole('heading', { name: 'Что спросят по вашему резюме' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Что спросят по вашему резюме' }),
+    ).resolves.toBeInTheDocument();
     const run = screen.getByRole('button', { name: 'Проверить' });
     expect(run).toBeDisabled();
     await user.click(screen.getByLabelText('Текст резюме'));
@@ -17,7 +17,7 @@ describe('CheckPage', () => {
       'Увеличил выручку на 20%\nКоммуникабельный\nПисал запросы\nНавыки: SQL, Tableau',
     );
     await user.click(run);
-    expect(await screen.findByRole('heading', { name: '4 места' })).toBeInTheDocument();
+    await expect(screen.findByRole('heading', { name: '4 места' })).resolves.toBeInTheDocument();
     expect(screen.getByText('Цифра')).toBeInTheDocument();
     expect(screen.getByText('Сильный глагол')).toBeInTheDocument();
     expect(screen.getByText('Общие слова')).toBeInTheDocument();
@@ -36,11 +36,9 @@ describe('CheckPage', () => {
     await user.click(await screen.findByLabelText('Текст резюме'));
     await user.paste('Писал запросы к базе\nНавыки: запросы');
     await user.click(screen.getByRole('button', { name: 'Проверить' }));
-    expect(
-      await screen.findByText(
-        /Цифр без объяснения, громких формулировок и навыков без примера не нашли/,
-      ),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Цифр без объяснения, громких формулировок и навыков без примера не нашли/),
+    ).resolves.toBeInTheDocument();
     await user.type(screen.getByLabelText('Текст резюме'), '!');
     expect(screen.queryByText(/не нашли/)).not.toBeInTheDocument();
   });

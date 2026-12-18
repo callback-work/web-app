@@ -6,34 +6,44 @@ import { analyzeText, coverage, quickAnalyze, resumeText } from '../model/analyz
 const mainOf = () => db.resumes.find((r) => r.main) ?? db.resumes[0];
 export function scoredKey(r: Resume): string {
   let h = 5381;
-  for (const ch of resumeText(r)) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  for (const ch of resumeText(r)) {
+    h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  }
   return `${r.id}@${(h >>> 0).toString(36)}`;
 }
 
 export const textOf = (v: Vacancy) =>
-  v.text ?? (requirementsOf(v).length ? `Требования:\n${requirementsOf(v).join('\n')}` : '');
+  v.text ?? (requirementsOf(v).length > 0 ? `Требования:\n${requirementsOf(v).join('\n')}` : '');
 const requirementsOf = (v: Vacancy) => [
   ...new Set([...v.requirements, ...v.matched, ...v.gaps.map((g) => g.text)]),
 ];
 
 function rescore() {
   const r = mainOf();
-  if (!r) return;
+  if (!r) {
+    return;
+  }
   const key = scoredKey(r);
   let changed = false;
   for (const v of db.vacancies) {
     const known = requirementsOf(v);
-    const text = known.length ? `Требования:\n${known.join('\n')}` : (v.text ?? '');
-    if (v.scoredWith === key || !text) continue;
+    const text = known.length > 0 ? `Требования:\n${known.join('\n')}` : (v.text ?? '');
+    if (v.scoredWith === key || !text) {
+      continue;
+    }
     Object.assign(v, { quick: true, scoredWith: key, ...coverage(quickAnalyze(text, r)) });
     changed = true;
   }
-  if (changed) persist();
+  if (changed) {
+    persist();
+  }
 }
 
 const find = (id: string) => {
   const v = db.vacancies.find((x) => x.id === id);
-  if (!v) throw new ApiError('invalid', 'not found');
+  if (!v) {
+    throw new ApiError('invalid', 'not found');
+  }
   return v;
 };
 
@@ -88,7 +98,7 @@ export const sameUrl = (u: string) =>
     .toLowerCase();
 
 export const vacanciesApi = {
-  list: () =>
+  list: async () =>
     query(
       () => {
         rescore();
@@ -96,13 +106,13 @@ export const vacanciesApi = {
       },
       { empty: () => [] },
     ),
-  get: (id: string) =>
+  get: async (id: string) =>
     query(() => {
       rescore();
       return find(id);
     }),
 
-  capture: (input: Captured) =>
+  capture: async (input: Captured) =>
     mutate(() => {
       const str = (x: unknown, max: number) =>
         typeof x === 'string' ? x.trim().slice(0, max) : '';
@@ -111,13 +121,18 @@ export const vacanciesApi = {
       const url = str(input?.url, 2000);
       const text = str(input?.text, 30_000);
       const source = SOURCES.includes(input?.source) ? input.source : 'site';
-      if (!/^https?:\/\//.test(url) || !text) throw new ApiError('invalid', 'noText');
-      if ((input.bySelection || source === 'telegram') && !looksLikeJob(text))
+      if (!/^https?:\/\//.test(url) || !text) {
+        throw new ApiError('invalid', 'noText');
+      }
+      if ((input.bySelection || source === 'telegram') && !looksLikeJob(text)) {
         throw new ApiError('invalid', 'notVacancy');
+      }
       const dup = input.bySelection
         ? db.vacancies.find((v) => v.text?.trim() === text)
         : db.vacancies.find((v) => v.url && sameUrl(v.url) === sameUrl(url));
-      if (dup) return { v: dup, existed: true };
+      if (dup) {
+        return { v: dup, existed: true };
+      }
       const posted =
         typeof input.postedAt === 'string' && !Number.isNaN(Date.parse(input.postedAt))
           ? new Date(input.postedAt).toISOString()
@@ -151,7 +166,7 @@ export const vacanciesApi = {
       return { v, existed: false };
     }),
 
-  add: (input: string) =>
+  add: async (input: string) =>
     mutate(() => {
       const raw = input.trim();
       const isUrl = /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(raw);
@@ -159,12 +174,18 @@ export const vacanciesApi = {
         const dup = db.vacancies.find(
           (v) => v.url && raw.includes(v.url.replace(/^https?:\/\//, '')),
         );
-        if (dup) throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
+        if (dup) {
+          throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
+        }
         throw new ApiError('invalid', 'noText');
       }
-      if (!looksLikeJob(raw)) throw new ApiError('invalid', 'notVacancy');
+      if (!looksLikeJob(raw)) {
+        throw new ApiError('invalid', 'notVacancy');
+      }
       const dup = db.vacancies.find((v) => v.text?.trim() === raw);
-      if (dup) throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
+      if (dup) {
+        throw Object.assign(new ApiError('invalid', 'duplicate'), { id: dup.id });
+      }
       const firstLine =
         raw
           .split('\n')
@@ -196,7 +217,9 @@ export const vacanciesApi = {
   analyze: async (id: string) => {
     const before = find(id);
     const text = textOf(before);
-    if (!text) throw new ApiError('invalid', 'noText');
+    if (!text) {
+      throw new ApiError('invalid', 'noText');
+    }
     const resume = mainOf();
     const p = await analyzeText(text, resume, before.company || undefined);
     const v = find(id);
@@ -222,17 +245,18 @@ export const vacanciesApi = {
       ...coverage(p.requirements),
     });
     const app = db.applications.find((a) => a.vacancyId === v.id);
-    if (app)
+    if (app) {
       Object.assign(app, {
         title: v.title,
         company: v.company || app.company,
         city: v.city || app.city,
       });
+    }
     persist();
     return structuredClone(v);
   },
 
-  setSaved: (id: string, saved: boolean) =>
+  setSaved: async (id: string, saved: boolean) =>
     mutate(
       () => {
         const v = find(id);
@@ -242,7 +266,7 @@ export const vacanciesApi = {
       },
       { offlineOk: true },
     ),
-  setHidden: (id: string, hidden: boolean) =>
+  setHidden: async (id: string, hidden: boolean) =>
     mutate(
       () => {
         const v = find(id);
@@ -252,7 +276,7 @@ export const vacanciesApi = {
       },
       { offlineOk: true },
     ),
-  link: (id: string, applicationId: string) =>
+  link: async (id: string, applicationId: string) =>
     mutate(
       () => {
         const v = find(id);

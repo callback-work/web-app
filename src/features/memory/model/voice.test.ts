@@ -2,14 +2,16 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useDictation, voiceSupported } from './voice';
 
-type Res = { transcript: string };
+interface Res {
+  transcript: string;
+}
 class FakeRecognition {
   static last: FakeRecognition;
   lang = '';
   continuous = false;
   interimResults = false;
   onresult:
-    | ((e: { resultIndex: number; results: (Res[] & { isFinal: boolean })[] }) => void)
+    | ((e: { resultIndex: number; results: Array<Res[] & { isFinal: boolean }> }) => void)
     | null = null;
   onend: (() => void) | null = null;
   onerror: ((e: { error: string }) => void) | null = null;
@@ -44,7 +46,7 @@ describe('useDictation', () => {
     act(() => r.current.start());
     const rec = FakeRecognition.last;
     expect(rec).toMatchObject({ lang: 'en-GB', continuous: true, interimResults: true });
-    expect(rec.start).toHaveBeenCalled();
+    expect(rec.start).toHaveBeenCalledWith();
     expect(r.current.on).toBe(true);
     act(() =>
       rec.onresult!({

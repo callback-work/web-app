@@ -45,6 +45,8 @@ export function inQuietHours(p: Pick<NotifyPrefs, 'from' | 'to'>, now = new Date
 
 export function notifyIf(kind: NotifyKind, title: string, body: string): boolean {
   const p = notifyPrefs.get();
-  if (!p[kind] || inQuietHours(p)) return false;
+  if (!p[kind] || inQuietHours(p)) {
+    return false;
+  }
   return notify(title, body);
 }

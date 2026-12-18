@@ -41,7 +41,7 @@ describe('Modal', () => {
     const onClose = vi.fn();
     render(<Harness onClose={onClose} />);
     await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
-    expect(onClose).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledWith();
     await waitFor(() => expect(screen.queryByText('Содержимое')).not.toBeInTheDocument());
   });
 
@@ -77,7 +77,7 @@ describe('DotsMenu', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ещё' }));
     expect(screen.getByRole('menu', { hidden: true })).toHaveAttribute('aria-label', 'Ещё');
     await userEvent.click(screen.getByText('Удалить'));
-    expect(del).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledOnce();
     expect(edit).not.toHaveBeenCalled();
   });
 });
@@ -134,7 +134,7 @@ describe('toast', () => {
     expect(region).toHaveAttribute('aria-label', 'Уведомления');
     expect(region).toHaveTextContent('Удалено');
     await userEvent.click(screen.getByText('Вернуть'));
-    expect(undo).toHaveBeenCalled();
+    expect(undo).toHaveBeenCalledWith(expect.anything());
     await waitFor(() => expect(screen.queryByText('Удалено')).not.toBeInTheDocument());
   });
 
@@ -143,7 +143,7 @@ describe('toast', () => {
     act(() => {
       toast('Готово. Всё сохранено', { tone: 'success' });
     });
-    expect(await screen.findByText('Готово')).toBeInTheDocument();
+    await expect(screen.findByText('Готово')).resolves.toBeInTheDocument();
     expect(screen.getByText('Всё сохранено')).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Закрыть'));
     await waitFor(() => expect(screen.queryByText('Готово')).not.toBeInTheDocument());

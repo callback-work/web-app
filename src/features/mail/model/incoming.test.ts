@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Letter } from './helper';
 
 const processLetters = vi.fn<(letters: Letter[]) => Promise<unknown>>();
-vi.mock('./process', () => ({ processLetters: (l: Letter[]) => processLetters(l) }));
+vi.mock('./process', () => ({ processLetters: async (l: Letter[]) => processLetters(l) }));
 
 const { takeLetters } = await import('./incoming');
 const { mailStore } = await import('./store');
@@ -45,7 +45,7 @@ describe('takeLetters', () => {
     let release!: () => void;
     processLetters
       .mockImplementationOnce(
-        () =>
+        async () =>
           new Promise((r) => {
             release = () => {
               order.push('first');
@@ -64,7 +64,7 @@ describe('takeLetters', () => {
     const a = takeLetters(ADDRESS, letters);
     const b = takeLetters(ADDRESS, letters);
     const c = takeLetters(ADDRESS, letters);
-    await vi.waitFor(() => expect(processLetters).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(processLetters).toHaveBeenCalledOnce());
     release();
     await a;
     await expect(b).rejects.toThrow('db');

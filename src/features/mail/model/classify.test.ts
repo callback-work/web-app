@@ -182,7 +182,7 @@ describe('readByModel', () => {
       quote: 'Зовём',
       confidence: 1,
     });
-    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledOnce();
     const a = ask.mock.calls[0][0];
     expect(a).toMatchObject({
       task: 'mail',
@@ -216,8 +216,8 @@ describe('readByModel', () => {
       answer({ company: 'A', role: '', status: 'offer', quote: 'q', confidence: SURE }),
     );
     await readByModel(letter({ text: long }), []);
-    expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask.mock.calls[0][0].prompt.split('ПИСЬМО:\n')[1].length).toBe(2000);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(ask.mock.calls[0][0].prompt.split('ПИСЬМО:\n')[1]).toHaveLength(2000);
   });
 
   it('re-reads a long letter with 6000 chars when unsure', async () => {
@@ -230,7 +230,7 @@ describe('readByModel', () => {
       );
     const r = await readByModel(letter({ text: long }), []);
     expect(ask).toHaveBeenCalledTimes(2);
-    expect(ask.mock.calls[1][0].prompt.split('ПИСЬМО:\n')[1].length).toBe(6000);
+    expect(ask.mock.calls[1][0].prompt.split('ПИСЬМО:\n')[1]).toHaveLength(6000);
     expect(r.confidence).toBe(0.95);
   });
 

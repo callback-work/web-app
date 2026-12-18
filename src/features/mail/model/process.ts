@@ -3,7 +3,8 @@ import { db } from '@/shared/api/db';
 import { createStore } from '@/shared/lib/store';
 import { trackerApi } from '@/features/tracker/api/tracker.api';
 import { ruleFor } from '@/features/tracker/model/corrections';
-import { SURE, modelReady, readByModel, readByRules, relevant, type Reading } from './classify';
+import { SURE, modelReady, readByModel, readByRules, relevant } from './classify';
+import type { Reading } from './classify';
 import { addReview } from './review';
 import type { Letter } from './helper';
 
@@ -19,7 +20,9 @@ export interface Outcome {
 
 async function readOne(l: Letter, name?: string): Promise<Reading | null> {
   const apps = db.applications;
-  if (!relevant(l, apps)) return null;
+  if (!relevant(l, apps)) {
+    return null;
+  }
   let r = readByRules(l, apps);
   if (modelReady()) {
     try {
@@ -29,7 +32,9 @@ async function readOne(l: Letter, name?: string): Promise<Reading | null> {
     }
   }
   const rule = ruleFor(`${l.subject}. ${l.text}`);
-  if (rule) r = { ...r, status: rule.now, confidence: 0.95, quote: r.quote || rule.quote || '' };
+  if (rule) {
+    r = { ...r, status: rule.now, confidence: 0.95, quote: r.quote || rule.quote || '' };
+  }
   return r.status === 'none' ? null : r;
 }
 
@@ -68,7 +73,9 @@ export async function processLetters(
         confidence: r.confidence,
         checked: false,
       });
-      if (!out.apps.includes(a.id)) out.apps.push(a.id);
+      if (!out.apps.includes(a.id)) {
+        out.apps.push(a.id);
+      }
       onStep?.({ app: a.id });
       continue;
     }

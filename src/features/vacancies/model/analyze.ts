@@ -81,7 +81,9 @@ const SYSTEM = `Ты помогаешь кандидату решить, отк�
 Пиши на языке вакансии.`;
 
 export function resumeText(r?: Resume): string {
-  if (!r) return 'Резюме нет.';
+  if (!r) {
+    return 'Резюме нет.';
+  }
   const parts = [
     `Должность: ${r.role}`,
     r.summary && `О себе: ${r.summary}`,
@@ -125,7 +127,7 @@ function clean(p: Parsed, hasResume: boolean): Parsed {
       text: x.text
         .trim()
         .replace(/\s*\((?:nice to have|желательно|будет плюсом|плюсом|optional)\)$/i, ''),
-      must: x.must !== false,
+      must: x.must,
       have: hasResume && ['yes', 'partly', 'no'].includes(x.have) ? x.have : ('no' as Have),
       evidence: x.evidence?.trim() || undefined,
     }))
@@ -143,8 +145,10 @@ function clean(p: Parsed, hasResume: boolean): Parsed {
   };
 }
 
-export function scoreOf(reqs: Pick<Requirement, 'must' | 'have'>[]): number {
-  if (!reqs.length) return 50;
+export function scoreOf(reqs: Array<Pick<Requirement, 'must' | 'have'>>): number {
+  if (reqs.length === 0) {
+    return 50;
+  }
   const weight = (r: Pick<Requirement, 'must'>) => (r.must ? 2 : 1);
   const got = reqs.reduce(
     (s, r) => s + weight(r) * (r.have === 'yes' ? 1 : r.have === 'partly' ? 0.5 : 0),
@@ -217,8 +221,9 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
       mode = null;
       continue;
     }
-    if (mode && bare.length > 1 && bare.length < 140)
+    if (mode && bare.length > 1 && bare.length < 140) {
       out.push({ text: bare, must: mode === 'must', have: 'no' });
+    }
   }
   const resume = resumeText(r)
     .replaceAll(/^[^:\n]{1,30}:\s/gm, '')
@@ -235,7 +240,7 @@ export function quickAnalyze(text: string, r?: Resume): Requirement[] {
       const ws = words(q.text);
       const hit = ws.filter((w) => resume.includes(w)).length;
       const have: Have =
-        toolHit || (ws.length && hit / ws.length >= 0.6) ? 'yes' : hit > 0 ? 'partly' : 'no';
+        toolHit || (ws.length > 0 && hit / ws.length >= 0.6) ? 'yes' : hit > 0 ? 'partly' : 'no';
       return { ...q, have: r ? have : 'no' };
     });
 }

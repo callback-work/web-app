@@ -18,13 +18,13 @@ export interface PackageTexts {
   cover: string;
   message: string;
   about: string;
-  qa: { q: string; a: string }[];
+  qa: Array<{ q: string; a: string }>;
 }
 
 export type IssueKind = 'number' | 'date' | 'skill' | 'role' | 'verb';
 export interface Dropped {
   after: string;
-  issues: { kind: IssueKind; word: string }[];
+  issues: Array<{ kind: IssueKind; word: string }>;
 }
 
 export interface Session {

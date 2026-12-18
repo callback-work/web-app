@@ -31,8 +31,8 @@ const TEXT =
 const codeOf = async (p: Promise<unknown>) => {
   try {
     await p;
-  } catch (e) {
-    return (e as Error).message;
+  } catch (error) {
+    return (error as Error).message;
   }
   return 'ok';
 };
@@ -91,17 +91,17 @@ describe('resumesApi.parse', () => {
   });
 
   it('turns read errors into ApiError invalid with the reason', async () => {
-    expect(
-      await codeOf(
+    await expect(
+      codeOf(
         resumesApi.parse({ kind: 'file', file: new File(['x'], 'cv.png', { type: 'image/png' }) }),
       ),
-    ).toBe('scan');
-    expect(await codeOf(resumesApi.parse({ kind: 'file', file: new File(['x'], 'cv.odt') }))).toBe(
-      'format',
-    );
-    expect(await codeOf(resumesApi.parse({ kind: 'link', url: 'https://hh.ru/resume/1' }))).toBe(
-      'notHh',
-    );
+    ).resolves.toBe('scan');
+    await expect(
+      codeOf(resumesApi.parse({ kind: 'file', file: new File(['x'], 'cv.odt') })),
+    ).resolves.toBe('format');
+    await expect(
+      codeOf(resumesApi.parse({ kind: 'link', url: 'https://hh.ru/resume/1' })),
+    ).resolves.toBe('notHh');
     expect(askMock).not.toHaveBeenCalled();
     expect(db.resumes).toHaveLength(0);
   });
@@ -116,7 +116,7 @@ describe('resumesApi.parse', () => {
 describe('resumesApi edits', () => {
   it('lists, gets, updates, copies, removes and restores', async () => {
     const r = await resumesApi.parse({ kind: 'text', text: TEXT });
-    expect(await resumesApi.list()).toHaveLength(1);
+    await expect(resumesApi.list()).resolves.toHaveLength(1);
     expect((await resumesApi.get(r.id)).title).toBe('Аналитик данных');
     const upd = await resumesApi.update(r.id, { title: 'Основное' });
     expect(upd.title).toBe('Основное');
@@ -133,9 +133,9 @@ describe('resumesApi edits', () => {
 
   it('fails on an unknown id and leaves other resumes alone', async () => {
     const r = await resumesApi.parse({ kind: 'text', text: TEXT });
-    expect(await codeOf(resumesApi.get('nope'))).toBe('not found');
-    expect(await codeOf(resumesApi.update('nope', {}))).toBe('not found');
-    expect(await codeOf(resumesApi.remove('nope'))).toBe('not found');
+    await expect(codeOf(resumesApi.get('nope'))).resolves.toBe('not found');
+    await expect(codeOf(resumesApi.update('nope', {}))).resolves.toBe('not found');
+    await expect(codeOf(resumesApi.remove('nope'))).resolves.toBe('not found');
     expect(db.resumes.map((x) => x.id)).toEqual([r.id]);
   });
 });

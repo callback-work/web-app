@@ -12,7 +12,7 @@ export interface Contacts {
   name?: string;
   email?: string;
   phone?: string;
-  links: { label: string; url: string }[];
+  links: Array<{ label: string; url: string }>;
 }
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
@@ -24,7 +24,7 @@ const ROLE_WORDS =
   /analyst|developer|engineer|manager|designer|junior|senior|middle|lead|intern|data|product|аналитик|разработчик|инженер|менеджер|дизайнер|стажёр|резюме|curriculum|vitae|resume/i;
 const NAME = /^[А-ЯЁA-Z][а-яёa-z'-]+(?:\s+[А-ЯЁA-Z][а-яёa-z'-]+){1,2}$/;
 
-const LABELS: [RegExp, string][] = [
+const LABELS: Array<[RegExp, string]> = [
   [/linkedin/i, 'LinkedIn'],
   [/github/i, 'GitHub'],
   [/t\.me/i, 'Telegram'],
@@ -43,15 +43,20 @@ export function pullContacts(text: string): { contacts: Contacts; rest: string }
   const name = head.find((l) => NAME.test(l) && !ROLE_WORDS.test(l));
   const email = text.match(EMAIL)?.[0];
   const phoneRaw = text.match(PHONE)?.[0];
-  const phone = phoneRaw && phoneRaw.replace(/\D/g, '').length >= 10 ? phoneRaw.trim() : undefined;
+  const phone =
+    phoneRaw && phoneRaw.replaceAll(/\D/g, '').length >= 10 ? phoneRaw.trim() : undefined;
   const urls = [...new Set(text.match(URL) ?? [])].filter((u) => !EMAIL.test(u));
   const links = urls.map((u) => ({
     label: labelOf(u),
     url: u.startsWith('http') ? u : `https://${u}`,
   }));
   let rest = text;
-  if (email) rest = rest.split(email).join('[почта]');
-  if (phone) rest = rest.split(phone).join('[телефон]');
+  if (email) {
+    rest = rest.split(email).join('[почта]');
+  }
+  if (phone) {
+    rest = rest.split(phone).join('[телефон]');
+  }
   urls.forEach((u) => {
     rest = rest.split(u).join('[ссылка]');
   });
@@ -152,7 +157,7 @@ const RULES = `Не добавляй ничего, чего нет в текст
 export function absoluteDates(text: string, now = new Date()): { text: string; doubts: string[] } {
   const y = now.getFullYear();
   const summer = now.getMonth() >= 5 ? y : y - 1;
-  const rules: [RegExp, string][] = [
+  const rules: Array<[RegExp, string]> = [
     [/(?:прошлым|этим|последним)\s+летом/gi, `летом ${summer}`],
     [/(?:прошлой|этой)\s+зимой/gi, `зимой ${now.getMonth() >= 11 ? y : y - 1}`],
     [/в\s+этом\s+году/gi, `в ${y} году`],
@@ -181,7 +186,7 @@ interface Parsed {
   city: string;
   summary: string;
   skills: string[];
-  experience: {
+  experience: Array<{
     company: string;
     role: string;
     from: string;
@@ -189,10 +194,10 @@ interface Parsed {
     place: string;
     about: string;
     bullets: string[];
-  }[];
-  projects: { title: string; role: string; period: string; text: string; bullets: string[] }[];
-  educations: { place: string; field: string; degree: string; year: number | null }[];
-  extra: { label: string; text: string }[];
+  }>;
+  projects: Array<{ title: string; role: string; period: string; text: string; bullets: string[] }>;
+  educations: Array<{ place: string; field: string; degree: string; year: number | null }>;
+  extra: Array<{ label: string; text: string }>;
   doubts: string[];
 }
 
@@ -220,7 +225,7 @@ export interface ParseProgress {
   step: 'read' | 'contacts' | 'experience' | 'more' | 'skills';
   jobs: number;
 }
-const STAGES: [string, ParseProgress['step']][] = [
+const STAGES: Array<[string, ParseProgress['step']]> = [
   ['"experience"', 'experience'],
   ['"projects"', 'more'],
   ['"educations"', 'more'],
@@ -293,11 +298,11 @@ export async function parseResume(
     city: str(p.city),
     email: contacts.email ?? '',
     ...(contacts.phone ? { phone: contacts.phone } : {}),
-    ...(contacts.links.length ? { links: contacts.links } : {}),
+    ...(contacts.links.length > 0 ? { links: contacts.links } : {}),
     ...(str(p.summary) ? { summary: str(p.summary) } : {}),
     experience,
-    ...(projects.length ? { projects } : {}),
-    ...(list(p.extra).length
+    ...(projects.length > 0 ? { projects } : {}),
+    ...(list(p.extra).length > 0
       ? {
           extra: list<{ label: string; text: string }>(p.extra)
             .filter((x) => str(x?.label) && str(x?.text))

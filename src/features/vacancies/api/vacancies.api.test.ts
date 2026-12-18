@@ -36,8 +36,8 @@ const TEXT = `Junior аналитик данных
 const codeOf = async (p: Promise<unknown>) => {
   try {
     await p;
-  } catch (e) {
-    return (e as Error).message;
+  } catch (error) {
+    return (error as Error).message;
   }
   return 'ok';
 };
@@ -114,13 +114,15 @@ describe('vacanciesApi.add', () => {
   });
 
   it('refuses links, non-vacancies and duplicates', async () => {
-    expect(await codeOf(vacanciesApi.add('https://hh.ru/vacancy/123'))).toBe('noText');
-    expect(await codeOf(vacanciesApi.add('привет, как дела'))).toBe('notVacancy');
+    await expect(codeOf(vacanciesApi.add('https://hh.ru/vacancy/123'))).resolves.toBe('noText');
+    await expect(codeOf(vacanciesApi.add('привет, как дела'))).resolves.toBe('notVacancy');
     const v = await vacanciesApi.add(TEXT);
-    const dup = await vacanciesApi.add(TEXT).catch((e) => e);
+    const dup = await vacanciesApi.add(TEXT).catch((error) => error);
     expect(dup).toMatchObject({ message: 'duplicate', id: v.id });
     db.vacancies[0].url = 'https://hh.ru/vacancy/123';
-    expect(await vacanciesApi.add('hh.ru/vacancy/123').catch((e) => e)).toMatchObject({
+    await expect(
+      vacanciesApi.add('hh.ru/vacancy/123').catch((error) => error),
+    ).resolves.toMatchObject({
       message: 'duplicate',
       id: v.id,
     });
@@ -136,7 +138,7 @@ describe('vacanciesApi.capture', () => {
     company: 'Бета',
     city: 'Москва',
     format: 'remote' as const,
-    salaryFrom: 90000.6,
+    salaryFrom: 90_000.6,
     salaryTo: -1,
     postedAt: '2026-12-01T10:00:00Z',
     text: TEXT,
@@ -150,7 +152,7 @@ describe('vacanciesApi.capture', () => {
       title: 'Аналитик',
       company: 'Бета',
       format: 'remote',
-      salaryFrom: 90001,
+      salaryFrom: 90_001,
       salaryTo: undefined,
       postedAt: '2026-12-01T10:00:00.000Z',
       scoredWith: scoredKey(resume()),
@@ -160,13 +162,15 @@ describe('vacanciesApi.capture', () => {
   });
 
   it('checks selections and telegram posts look like vacancies', async () => {
-    expect(await codeOf(vacanciesApi.capture({ ...input, url: 'ftp://x' }))).toBe('noText');
-    expect(
-      await codeOf(vacanciesApi.capture({ ...input, source: 'telegram', text: 'Котики' })),
-    ).toBe('notVacancy');
-    expect(
-      await codeOf(vacanciesApi.capture({ ...input, bySelection: true, text: 'короткий текст' })),
-    ).toBe('notVacancy');
+    await expect(codeOf(vacanciesApi.capture({ ...input, url: 'ftp://x' }))).resolves.toBe(
+      'noText',
+    );
+    await expect(
+      codeOf(vacanciesApi.capture({ ...input, source: 'telegram', text: 'Котики' })),
+    ).resolves.toBe('notVacancy');
+    await expect(
+      codeOf(vacanciesApi.capture({ ...input, bySelection: true, text: 'короткий текст' })),
+    ).resolves.toBe('notVacancy');
     const v = await vacanciesApi.capture({
       ...input,
       bySelection: true,
@@ -239,11 +243,11 @@ describe('rescore on read', () => {
   it('hides hidden vacancies from the list', async () => {
     const v = await vacanciesApi.add(TEXT);
     await vacanciesApi.setHidden(v.id, true);
-    expect(await vacanciesApi.list()).toEqual([]);
+    await expect(vacanciesApi.list()).resolves.toEqual([]);
     await vacanciesApi.setSaved(v.id, false);
     await vacanciesApi.link(v.id, 'app-1');
     expect(db.vacancies[0]).toMatchObject({ hidden: true, saved: false, applicationId: 'app-1' });
-    expect(await codeOf(vacanciesApi.get('nope'))).toBe('not found');
+    await expect(codeOf(vacanciesApi.get('nope'))).resolves.toBe('not found');
   });
 });
 
@@ -256,7 +260,7 @@ describe('vacanciesApi.analyze', () => {
       company: '',
       city: 'Москва',
       format: 'unknown',
-      salaryFrom: 100000,
+      salaryFrom: 100_000,
       salaryTo: null,
       duties: ['Отчёты'],
       requirements: [
@@ -270,7 +274,7 @@ describe('vacanciesApi.analyze', () => {
       company: 'Финтех Плюс',
       city: 'Москва',
       format: 'office',
-      salaryFrom: 100000,
+      salaryFrom: 100_000,
       duties: ['Отчёты'],
       quick: false,
       scoredWith: scoredKey(resume()),
@@ -325,10 +329,10 @@ describe('vacanciesApi.analyze', () => {
       savedAt: '',
       postedAt: '',
     });
-    expect(await codeOf(vacanciesApi.analyze('v1'))).toBe('noText');
+    await expect(codeOf(vacanciesApi.analyze('v1'))).resolves.toBe('noText');
     const v = await vacanciesApi.add(TEXT);
     askMock.mockRejectedValueOnce(new Error('model down'));
-    expect(await codeOf(vacanciesApi.analyze(v.id))).toBe('model down');
+    await expect(codeOf(vacanciesApi.analyze(v.id))).resolves.toBe('model down');
     expect(db.vacancies[0].quick).toBe(true);
   });
 });

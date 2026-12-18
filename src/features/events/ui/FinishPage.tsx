@@ -60,7 +60,7 @@ export function FinishPage() {
     {
       k: 'replies',
       v: replied,
-      s: apps.length ? t('finish.repliesSub', { pct: f.percent(replied / apps.length) }) : '',
+      s: apps.length > 0 ? t('finish.repliesSub', { pct: f.percent(replied / apps.length) }) : '',
     },
     { k: 'interviews', v: interviews, s: '' },
     { k: 'offers', v: offers, s: '' },
@@ -100,7 +100,7 @@ export function FinishPage() {
         ))}
       </div>
       <Card title={t('finish.worked')} gap={8}>
-        {lessons.length ? (
+        {lessons.length > 0 ? (
           <ul data-text-style="body" className="prose-list">
             {lessons.map((l) => (
               <li key={l}>{l}</li>
@@ -256,10 +256,11 @@ function useLessons(apps: Application[]): string[] {
   }
   const adapted = apps.filter((a) => a.vacancyId && sessions[a.vacancyId]?.generatedAt);
   const plain = apps.filter((a) => !adapted.includes(a));
-  if (adapted.length >= 3 && plain.length >= 3)
+  if (adapted.length >= 3 && plain.length >= 3) {
     out.push(
       t('finish.lesson.adapted', { a: f.percent(rate(adapted)), b: f.percent(rate(plain)) }),
     );
+  }
   const scored = apps
     .map((a) => ({ a, v: vacancies.find((v) => v.id === a.vacancyId) }))
     .filter((x) => x.v);
@@ -268,7 +269,8 @@ function useLessons(apps: Application[]): string[] {
   );
   const rest = scored.filter((x) => !invited.includes(x));
   const avg = (xs: typeof scored) => Math.round(xs.reduce((s, x) => s + x.v!.score, 0) / xs.length);
-  if (invited.length >= 3 && rest.length >= 3)
+  if (invited.length >= 3 && rest.length >= 3) {
     out.push(t('finish.lesson.score', { a: avg(invited), b: avg(rest) }));
+  }
   return out;
 }

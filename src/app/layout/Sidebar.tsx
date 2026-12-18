@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button, ButtonBase, Hint, Icon, Kbd, Logo } from '@/shared/ui';
 import { readStored, writeStored } from '@/shared/lib/storage';
 import { useReducedMotion } from '@/shared/lib/media';
-import { FOOT_NAV, MAIN_NAV, isCurrent, type NavItem } from './nav';
+import { FOOT_NAV, MAIN_NAV, isCurrent } from './nav';
+import type { NavItem } from './nav';
 
 const OPEN_W = 232;
 const CLOSED_W = 52;
@@ -52,7 +53,7 @@ export function Sidebar({
     Y: Spring;
     L: Spring[];
     raf: number;
-    timers: { t: number; fn: () => void }[];
+    timers: Array<{ t: number; fn: () => void }>;
   } | null>(null);
 
   const activeIndex = MAIN_NAV.findIndex((i) => isCurrent(i, path));
@@ -60,30 +61,42 @@ export function Sidebar({
   const paint = () => {
     const e = engine.current;
     const aside = asideRef.current;
-    if (!e || !aside) return;
+    if (!e || !aside) {
+      return;
+    }
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
     aside.style.width = `${e.W.x.toFixed(2)}px`;
-    if (arrowRef.current)
+    if (arrowRef.current) {
       arrowRef.current.style.transform = `rotate(${(180 * e.R.x).toFixed(2)}deg)`;
-    if (logoRef.current) logoRef.current.style.opacity = clamp(1 - e.R.x * 2).toFixed(3);
+    }
+    if (logoRef.current) {
+      logoRef.current.style.opacity = clamp(1 - e.R.x * 2).toFixed(3);
+    }
     aside.querySelectorAll<HTMLElement>('[data-lb]').forEach((el, i) => {
       const o = clamp(e.L[i]?.x ?? 1);
       el.style.opacity = o.toFixed(3);
       el.style.transform = `translateX(${((1 - o) * -10).toFixed(2)}px)`;
       el.style.visibility = o < 0.02 ? 'hidden' : 'visible';
     });
-    if (hlRef.current) hlRef.current.style.transform = `translateY(${e.Y.x.toFixed(2)}px)`;
+    if (hlRef.current) {
+      hlRef.current.style.transform = `translateY(${e.Y.x.toFixed(2)}px)`;
+    }
   };
 
   const run = () => {
     const e = engine.current;
-    if (!e || e.raf) return;
+    if (!e || e.raf) {
+      return;
+    }
     let last = performance.now();
     const loop = (now: number) => {
       const dt = Math.min((now - last) / 1000, 1 / 30);
       last = now;
-      for (let i = e.timers.length - 1; i >= 0; i--)
-        if ((e.timers[i].t -= dt) <= 0) e.timers.splice(i, 1)[0].fn();
+      for (let i = e.timers.length - 1; i >= 0; i--) {
+        if ((e.timers[i].t -= dt) <= 0) {
+          e.timers.splice(i, 1)[0].fn();
+        }
+      }
       for (let k = 0; k < 4; k++) {
         [e.W, e.R, e.Y, ...e.L].forEach((s) => step(s, dt / 4));
       }
@@ -114,14 +127,20 @@ export function Sidebar({
   useLayoutEffect(() => {
     const e = engine.current;
     const el = navRef.current?.querySelectorAll<HTMLElement>('[data-item]')[activeIndex];
-    if (hlRef.current) hlRef.current.style.opacity = el ? '1' : '0';
-    if (!e || !el) return;
+    if (hlRef.current) {
+      hlRef.current.style.opacity = el ? '1' : '0';
+    }
+    if (!e || !el) {
+      return;
+    }
     const first = e.Y.x === 0 && e.Y.t === 0;
     e.Y.t = el.offsetTop;
     if (first) {
       e.Y.x = e.Y.t;
       paint();
-    } else run();
+    } else {
+      run();
+    }
   }, [activeIndex]);
 
   const toggle = () => {
@@ -129,7 +148,9 @@ export function Sidebar({
     const next = !open;
     setOpen(next);
     writeStored('sidebarOpen', next);
-    if (!e) return;
+    if (!e) {
+      return;
+    }
     e.W.t = next ? OPEN_W : CLOSED_W;
     e.R.t = next ? 0 : 1;
     e.L.forEach((l, i) =>
@@ -169,7 +190,7 @@ export function Sidebar({
         <ButtonBase asChild>
           <Link
             to={it.to}
-            data-item={i != null ? true : undefined}
+            data-item={i == null ? undefined : true}
             className="cb-side-item"
             aria-current={current ? 'page' : undefined}
             data-solo={i == null && current ? true : undefined}

@@ -5,14 +5,15 @@ import { onboardingStore } from '@/features/onboarding/model/store';
 import { presenceStore } from '@/features/extension/model/presence';
 import { mailStore } from '../model/store';
 import { HELPER_RELEASES } from '../model/download';
-import { fakeExtension, type FakeExtension } from '../test/fakeExtension';
+import { fakeExtension } from '../test/fakeExtension';
+import type { FakeExtension } from '../test/fakeExtension';
 
 const ADDRESS = 'test.person@gmail.com';
 const PASSWORD = 'app-password-test';
 const ready = { ok: true, version: '0.4.0', accounts: [] };
 let ext: FakeExtension | null = null;
 
-const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
+const heading = async (name: string) => screen.findByRole('heading', { level: 1, name });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
 beforeEach(() => {
@@ -47,7 +48,9 @@ describe('ConnectPage', () => {
     expect(screen.getByText(/Ждём расширение/)).toBeInTheDocument();
     expect(button('Продолжить')).toBeDisabled();
     ext = fakeExtension({ ping: () => ({ error: 'noHelper' }) });
-    expect(await screen.findByText('Расширение подключено, версия 2.0.0')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Расширение подключено, версия 2.0.0'),
+    ).resolves.toBeInTheDocument();
     await user.click(button('Продолжить'));
     await heading('Помощник для почты');
     await user.click(button('Назад'));
@@ -60,7 +63,9 @@ describe('ConnectPage', () => {
     ext = fakeExtension({}, ['vacancy'], '1.0.0');
     const { user } = await renderApp('/mail/connect');
     await user.click(await screen.findByRole('button', { name: 'Начать' }));
-    expect(await screen.findByText(/эта версия не умеет работать с почтой/)).toBeInTheDocument();
+    await expect(
+      screen.findByText(/эта версия не умеет работать с почтой/),
+    ).resolves.toBeInTheDocument();
     expect(button('Продолжить')).toBeDisabled();
   });
 
@@ -70,7 +75,7 @@ describe('ConnectPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Начать' }));
     await heading('Помощник для почты');
     expect(screen.getByText('Шаг 2 из 4')).toBeInTheDocument();
-    expect(await screen.findByText('Откройте терминал')).toBeInTheDocument();
+    await expect(screen.findByText('Откройте терминал')).resolves.toBeInTheDocument();
     expect(screen.getByLabelText('Команда')).toHaveValue(
       `cd "$(mktemp -d)" && curl -fsSL ${HELPER_RELEASES}callback-mail-linux-amd64.tar.gz | tar -xz && ./callback-mail install`,
     );
@@ -78,7 +83,9 @@ describe('ConnectPage', () => {
     expect(button('Продолжить')).toBeDisabled();
     ext.handle('ping', () => ready);
     await client.refetchQueries({ queryKey: ['mail-helper'] });
-    expect(await screen.findByText('Помощник установлен, версия 0.4.0')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Помощник установлен, версия 0.4.0'),
+    ).resolves.toBeInTheDocument();
     await user.click(button('Продолжить'));
     await heading('Адрес почты');
   });
@@ -87,9 +94,9 @@ describe('ConnectPage', () => {
     ext = fakeExtension({ ping: () => ({ error: 'helper' }) });
     const { user } = await renderApp('/mail/connect');
     await user.click(await screen.findByRole('button', { name: 'Начать' }));
-    expect(
-      await screen.findByText('Помощник установлен, но не отвечает. Выполните установку ещё раз.'),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Помощник установлен, но не отвечает. Выполните установку ещё раз.'),
+    ).resolves.toBeInTheDocument();
   });
 
   it('goes straight to the address when extension and helper are ready', async () => {
@@ -187,7 +194,7 @@ describe('ConnectPage', () => {
     await heading('Почта подключена');
     expect(ext.calls.find((c) => c.type === 'login')).toMatchObject({ password: 'pass word' });
     expect(ext.calls.find((c) => c.type === 'login')).not.toHaveProperty('host');
-    ext.handle('fetch', () => new Promise(() => {}));
+    ext.handle('fetch', async () => new Promise(() => {}));
     await user.click(button('Собрать отклики'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/mail/collect'));
   });
@@ -225,7 +232,7 @@ describe('ConnectPage', () => {
     await user.type(await screen.findByLabelText('Адрес почты'), `${ADDRESS}{Enter}`);
     await user.type(await screen.findByLabelText('Пароль приложения'), PASSWORD);
     await user.click(button('Подключить'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    await expect(screen.findByRole('alert')).resolves.toHaveTextContent(
       'Не получилось связаться с почтовым сервером. Проверьте интернет и адрес сервера.',
     );
     expect(screen.getByRole('alert')).not.toHaveTextContent('Ответ сервера');
@@ -234,7 +241,9 @@ describe('ConnectPage', () => {
   it('tells when mail is already connected', async () => {
     mailStore.set({ status: 'connected', address: ADDRESS, lastCheck: '', history: 'done' });
     await renderApp('/mail/connect');
-    expect(await screen.findByText(`Почта ${ADDRESS} уже подключена.`)).toBeInTheDocument();
+    await expect(
+      screen.findByText(`Почта ${ADDRESS} уже подключена.`),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Настройки почты' })).toBeInTheDocument();
   });
 
@@ -242,14 +251,12 @@ describe('ConnectPage', () => {
     mailStore.set({ status: 'connected', address: ADDRESS, lastCheck: '', history: 'partial' });
     ext = fakeExtension({ ping: () => ready });
     const { user, client } = await renderApp('/mail/connect');
-    expect(
-      await screen.findByText(
-        `Почта ${ADDRESS} подключена, но письма за 3 месяца ещё не разобраны.`,
-      ),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(`Почта ${ADDRESS} подключена, но письма за 3 месяца ещё не разобраны.`),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Собрать отклики' })).toBeInTheDocument();
     await waitFor(() => expect(client.getQueryData(['mail-helper'])).toEqual(ready));
     await user.click(screen.getByRole('button', { name: 'Начать' }));
-    expect(await screen.findByLabelText('Адрес почты')).toHaveValue(ADDRESS);
+    await expect(screen.findByLabelText('Адрес почты')).resolves.toHaveValue(ADDRESS);
   });
 });

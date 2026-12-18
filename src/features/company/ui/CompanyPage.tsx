@@ -31,17 +31,10 @@ import {
   removeTarget,
   updateTarget,
   useTargetOf,
-  type Target,
-  type Tier,
 } from '@/features/targets';
-import {
-  companyAsks,
-  companyMoments,
-  companyStats,
-  sameCompany,
-  type CompanyStats,
-  type Moment,
-} from '../model/company';
+import type { Target, Tier } from '@/features/targets';
+import { companyAsks, companyMoments, companyStats, sameCompany } from '../model/company';
+import type { CompanyStats, Moment } from '../model/company';
 import { useIsPro } from '@/features/billing';
 
 const TIERS: Tier[] = ['dream', 'good', 'backup'];
@@ -57,7 +50,7 @@ export function CompanyPage() {
   const mine = (apps.data ?? []).filter((a) => sameCompany(a.company, company));
   const jobs = (vq.data ?? []).filter((v) => sameCompany(v.company, company) && !v.hidden);
   const loading = apps.isPending || vq.isPending;
-  if (!loading && !mine.length && !jobs.length && !target) {
+  if (!loading && mine.length === 0 && jobs.length === 0 && !target) {
     return (
       <Empty
         icon="search"
@@ -126,32 +119,32 @@ function Summary({ s, jobs }: { s: CompanyStats; jobs: number }) {
   const { t } = useT('company');
   const f = useFormat();
   const parts: string[] = [];
-  if (!s.applied) parts.push(jobs ? t('sum.notYet', { count: jobs }) : t('sum.nothing'));
-  else {
+  if (s.applied) {
     parts.push(
-      t('sum.applied', { count: s.applied }) +
+      `${
+        t('sum.applied', { count: s.applied }) +
         (s.answered
           ? t(s.answered === 1 ? 'sum.answeredOne' : 'sum.answered', {
               n: s.answered,
               of: s.applied,
-              days: s.waitDays !== undefined ? t('common:days', { count: s.waitDays }) : '',
+              days: s.waitDays === undefined ? '' : t('common:days', { count: s.waitDays }),
             })
-          : t('sum.silent')) +
-        '.',
+          : t('sum.silent'))
+      }.`,
     );
-    if (s.furthest && s.furthest !== 'sent')
+    if (s.furthest && s.furthest !== 'sent') {
       parts.push(
-        t('sum.furthest', { stage: t(`common:stage.${s.furthest}`) }) +
-          (s.offers
-            ? t('sum.offer')
-            : s.rejects
-              ? t('sum.reject')
-              : s.active
-                ? t('sum.going')
-                : '') +
-          '.',
+        `${
+          t('sum.furthest', { stage: t(`common:stage.${s.furthest}`) }) +
+          (s.offers ? t('sum.offer') : s.rejects ? t('sum.reject') : s.active ? t('sum.going') : '')
+        }.`,
       );
-    if (s.asked.length) parts.push(t('sum.asked', { list: f.list(s.asked) }));
+    }
+    if (s.asked.length > 0) {
+      parts.push(t('sum.asked', { list: f.list(s.asked) }));
+    }
+  } else {
+    parts.push(jobs ? t('sum.notYet', { count: jobs }) : t('sum.nothing'));
   }
   const kpis = [
     { label: t('kpi.applied'), value: f.number(s.applied) },
@@ -161,7 +154,7 @@ function Summary({ s, jobs }: { s: CompanyStats; jobs: number }) {
     },
     {
       label: t('kpi.wait'),
-      value: s.waitDays !== undefined ? t('common:days', { count: s.waitDays }) : '—',
+      value: s.waitDays === undefined ? '—' : t('common:days', { count: s.waitDays }),
     },
     { label: t('kpi.furthest'), value: s.furthest ? t(`common:stage.${s.furthest}`) : '—' },
   ];
@@ -199,14 +192,20 @@ function History({ apps, target }: { apps: Application[]; target?: Target }) {
   const shown = all ? moments : moments.slice(0, 6);
   const many = new Set(apps.map((a) => a.id)).size > 1;
   const title = (m: Moment) => {
-    if (m.kind === 'status') return t(`common:stage.${m.status}`) + (many ? ` · ${m.title}` : '');
-    if (m.kind === 'debrief') return t('history.debrief', { how: t(`events:after.${m.source}`) });
-    if (m.kind === 'target') return t('history.target', { tier: t(`targets:tier.${m.title}`) });
+    if (m.kind === 'status') {
+      return t(`common:stage.${m.status}`) + (many ? ` · ${m.title}` : '');
+    }
+    if (m.kind === 'debrief') {
+      return t('history.debrief', { how: t(`events:after.${m.source}`) });
+    }
+    if (m.kind === 'target') {
+      return t('history.target', { tier: t(`targets:tier.${m.title}`) });
+    }
     return t(`history.${m.kind}`, { name: m.title });
   };
   return (
     <Card title={t('history.title')} gap={8}>
-      {shown.length ? (
+      {shown.length > 0 ? (
         <div>
           {shown.map((m, i) => (
             <InfoRow
@@ -262,7 +261,9 @@ function Asks({ jobs }: { jobs: Vacancy[] }) {
     ...a,
     backed: a.has || factsFor(facts, a.text).length > 0,
   }));
-  if (!asks.length) return null;
+  if (asks.length === 0) {
+    return null;
+  }
   const missing = asks.filter((a) => !a.backed);
   return (
     <Card title={t('asks.title')} gap={12}>
@@ -274,7 +275,7 @@ function Asks({ jobs }: { jobs: Vacancy[] }) {
         ))}
       </div>
       <p data-text-style="body-sm" className="muted">
-        {missing.length ? t('asks.missing', { count: missing.length }) : t('asks.allBacked')}
+        {missing.length > 0 ? t('asks.missing', { count: missing.length }) : t('asks.allBacked')}
       </p>
       {missing.length > 0 && (
         <div className="row">
@@ -354,7 +355,7 @@ function Where({ apps, jobs, target }: { apps: Application[]; jobs: Vacancy[]; t
   const [careers, setCareers] = useState(target?.careers ?? '');
   return (
     <Card title={t('where.title')} gap={12}>
-      {jobs.length || apps.length ? (
+      {jobs.length > 0 || apps.length > 0 ? (
         <NavList>
           {jobs.map((v, i) => (
             <NavRow
@@ -362,7 +363,7 @@ function Where({ apps, jobs, target }: { apps: Application[]; jobs: Vacancy[]; t
               icon="vacancies"
               title={v.title}
               sub={t('where.job', { source: t(`common:source.${v.source}`), score: v.score })}
-              last={i === jobs.length - 1 && !apps.length}
+              last={i === jobs.length - 1 && apps.length === 0}
               to={`/vacancies/${v.id}`}
             />
           ))}

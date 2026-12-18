@@ -9,12 +9,13 @@ import {
   PageHeader,
   StatusLine,
   toast,
-  type IconName,
 } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useDemo } from '@/shared/lib/demo';
-import { useOutbox, type OutEntry, type OutKind } from '../model/outbox';
+import { useOutbox } from '../model/outbox';
+import type { OutEntry, OutKind } from '../model/outbox';
 
 const ICON: Record<OutKind, IconName> = {
   analyze: 'cpu',
@@ -44,7 +45,7 @@ export function LogPage() {
   return (
     <div className="stack-24">
       <PageHeader title={t('log.title')} back="/settings/privacy" sub={t('log.sub')} />
-      {!items.length ? (
+      {items.length === 0 ? (
         <Card>
           <Empty icon="list" title={t('log.empty.title')} text={t('log.empty.text')} />
         </Card>
@@ -102,7 +103,7 @@ export function LogPage() {
             <blockquote data-text-style="body" className="cb-quote">
               {open.sent}
             </blockquote>
-            {open.removed.length ? (
+            {open.removed.length > 0 ? (
               <StatusLine tone="success" icon="eyeOff">
                 {t('log.removed', { list: f.list(open.removed.map((r) => t(`log.what.${r}`))) })}
               </StatusLine>

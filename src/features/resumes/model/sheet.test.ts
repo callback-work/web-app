@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Resume } from '@/shared/model/types';
-import { sheetOf, sheetText, toDocBlocks, type SheetLabels } from './sheet';
+import { sheetOf, sheetText, toDocBlocks } from './sheet';
+import type { SheetLabels } from './sheet';
 import { educationLine, educationsOf } from './education';
 
 const L: SheetLabels = {

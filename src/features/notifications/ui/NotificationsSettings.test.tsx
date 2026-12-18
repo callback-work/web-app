@@ -30,10 +30,10 @@ describe('NotificationsSettings', () => {
     await user.click(screen.getByRole('button', { name: 'Включить' }));
     const dialog = await screen.findByRole('dialog', { name: 'Включить уведомления?' });
     await user.click(within(dialog).getByRole('button', { name: 'Включить уведомления' }));
-    expect(await screen.findByText('Уведомления включены')).toBeInTheDocument();
+    await expect(screen.findByText('Уведомления включены')).resolves.toBeInTheDocument();
     expect(screen.queryByText('Уведомления браузера выключены.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Прислать пробное' }));
-    expect(await screen.findByText('Пробное уведомление отправлено')).toBeInTheDocument();
+    await expect(screen.findByText('Пробное уведомление отправлено')).resolves.toBeInTheDocument();
     expect(shown[0]).toMatchObject({
       title: 'Приглашение на собеседование',
       body: 'Студия Пиксель, среда в 15:00. Это пробное уведомление Callback.',
@@ -50,10 +50,10 @@ describe('NotificationsSettings', () => {
         { name: 'Включить уведомления' },
       ),
     );
-    expect(await screen.findByText('Браузер не разрешил уведомления')).toBeInTheDocument();
-    expect(
-      await screen.findByText('Уведомления запрещены в настройках браузера.'),
-    ).toBeInTheDocument();
+    await expect(screen.findByText('Браузер не разрешил уведомления')).resolves.toBeInTheDocument();
+    await expect(
+      screen.findByText('Уведомления запрещены в настройках браузера.'),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Как разрешить' })).toHaveAttribute('href', '/#/help');
   });
 

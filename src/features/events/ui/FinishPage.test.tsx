@@ -87,12 +87,14 @@ describe('FinishPage', () => {
   it('closes the search and reopens it', async () => {
     const { user } = await openFinish('Пиксель');
     await user.click(screen.getByRole('button', { name: 'Закрыть поиск' }));
-    expect(await screen.findByText('Поиск закрыт, 4 отклика в архиве')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Поиск закрыт, 4 отклика в архиве'),
+    ).resolves.toBeInTheDocument();
     await waitFor(() => expect(db.applications.filter((a) => !a.archived)).toEqual([]));
     expect(finishStore.get().done).toMatchObject({ company: 'Пиксель' });
     expect(screen.getByText(/^Поиск закрыт .*Напомним обновить резюме/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Вернуть отклики' }));
-    expect(await screen.findByText('Отклики вернулись из архива')).toBeInTheDocument();
+    await expect(screen.findByText('Отклики вернулись из архива')).resolves.toBeInTheDocument();
     await waitFor(() => expect(db.applications.filter((a) => a.archived)).toEqual([]));
     expect(finishStore.get().done).toBeUndefined();
   });
@@ -131,7 +133,7 @@ describe('FinishPage', () => {
     await user.click(screen.getByRole('button', { name: 'Закрыть поиск' }));
     await screen.findByText('Поиск закрыт, 4 отклика в архиве');
     await goTo({ router }, '/today');
-    expect(await screen.findByText('Поиск завершён')).toBeInTheDocument();
+    await expect(screen.findByText('Поиск завершён')).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Итоги поиска' })).toHaveAttribute(
       'href',
       expect.stringContaining('/finish'),
@@ -140,6 +142,6 @@ describe('FinishPage', () => {
     await user.click(screen.getByRole('button', { name: 'Начать новый поиск' }));
     await waitFor(() => expect(finishStore.get().done).toBeUndefined());
     expect(db.applications.filter((a) => !a.archived)).toEqual([]);
-    expect(await screen.findByRole('button', { name: 'Пауза' })).toBeInTheDocument();
+    await expect(screen.findByRole('button', { name: 'Пауза' })).resolves.toBeInTheDocument();
   });
 });

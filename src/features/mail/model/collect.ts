@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store';
-import { helper, mailErrorCode, type Cursor, type MailErrorCode } from './helper';
+import { helper, mailErrorCode } from './helper';
+import type { Cursor, MailErrorCode } from './helper';
 import { markChecked, mailStore, setMailStatus } from './store';
 import { processLetters } from './process';
 
@@ -45,7 +46,9 @@ async function run(after: Cursor | undefined) {
       cursor = page.cursor;
       collectStore.set((s) => ({ ...s, cursor }));
       mailStore.set((m) => ({ ...m, history: 'partial', historyCursor: cursor }));
-      if (!page.more || stopping) break;
+      if (!page.more || stopping) {
+        break;
+      }
     }
     helper.watch(address, cursor);
     markChecked();
@@ -59,15 +62,19 @@ async function run(after: Cursor | undefined) {
       ...s,
       status: stopping ? 'stopped' : s.apps.length + s.review === 0 && !after ? 'empty' : 'done',
     }));
-  } catch (e) {
-    const error = mailErrorCode(e);
-    if (error === 'auth') setMailStatus('expired');
+  } catch (error_) {
+    const error = mailErrorCode(error_);
+    if (error === 'auth') {
+      setMailStatus('expired');
+    }
     collectStore.set((s) => ({ ...s, status: 'failed', error }));
   }
 }
 
 export function collectHistory() {
-  if (collectStore.get().status === 'run') return;
+  if (collectStore.get().status === 'run') {
+    return;
+  }
   const { history, historyCursor } = mailStore.get();
   collectStore.set({ ...initial, status: 'run' });
   void run(history === 'partial' ? historyCursor : undefined);
@@ -75,7 +82,9 @@ export function collectHistory() {
 
 export function resumeCollect() {
   const s = collectStore.get();
-  if (s.status === 'run') return;
+  if (s.status === 'run') {
+    return;
+  }
   collectStore.set({ ...s, status: 'run', error: undefined });
   void run(s.cursor);
 }

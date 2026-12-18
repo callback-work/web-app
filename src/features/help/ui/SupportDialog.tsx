@@ -35,12 +35,16 @@ export function SupportDialog({
   const [report, setReport] = useState(true);
   const [tried, setTried] = useState(false);
   useEffect(() => {
-    if (open && question) setText(question);
+    if (open && question) {
+      setText(question);
+    }
   }, [open, question]);
   useEffect(() => writeStored('supportDraft', text), [text]);
   const send = () => {
     setTried(true);
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      return;
+    }
     writeStored('supportDraft', '');
     toast(offline ? t('form.queued') : t('form.sent', { email }), { tone: 'success' });
     setText('');

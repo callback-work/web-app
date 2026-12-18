@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/app/i18n';
@@ -39,7 +40,9 @@ function Controlled<V>({
   );
 }
 const toggle = (el: HTMLElement, open: boolean) => {
-  if (el.hasAttribute('data-popover-open') === open) return;
+  if (Object.hasOwn(el.dataset, 'popoverOpen') === open) {
+    return;
+  }
   el.toggleAttribute('data-popover-open', open);
   el.dispatchEvent(
     Object.assign(new Event('toggle'), {
@@ -65,7 +68,7 @@ beforeEach(() => {
     this: HTMLElement,
     force?: unknown,
   ) {
-    const open = typeof force === 'boolean' ? force : !this.hasAttribute('data-popover-open');
+    const open = typeof force === 'boolean' ? force : !Object.hasOwn(this.dataset, 'popoverOpen');
     toggle(this, open);
     return open;
   });
@@ -263,7 +266,7 @@ describe('Tabs', () => {
 });
 
 describe('RadioRows and CheckRows', () => {
-  it('RadioRows picks one value and skips disabled ones', async () => {
+  it('radioRows picks one value and skips disabled ones', async () => {
     render(
       <Controlled initial="a">
         {(v, set) => (
@@ -289,7 +292,7 @@ describe('RadioRows and CheckRows', () => {
     expect(value()).toBe('b');
   });
 
-  it('CheckRows toggles values in and out', async () => {
+  it('checkRows toggles values in and out', async () => {
     render(
       <Controlled initial={['a']}>
         {(v, set) => (
@@ -394,7 +397,7 @@ describe('PasswordInput', () => {
 describe('NumberInput', () => {
   it('parses typed numbers', async () => {
     render(
-      <Controlled initial={NaN}>
+      <Controlled initial={Number.NaN}>
         {(v, set) => <NumberInput label="Зарплата" value={v} onChange={set} hint="в месяц" />}
       </Controlled>,
     );
@@ -402,7 +405,7 @@ describe('NumberInput', () => {
     expect(input).toHaveAccessibleDescription('в месяц');
     await userEvent.type(input, '150000');
     await userEvent.tab();
-    expect(value()).toBe(150000);
+    expect(value()).toBe(150_000);
   });
 });
 

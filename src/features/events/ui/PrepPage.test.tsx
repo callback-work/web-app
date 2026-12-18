@@ -37,7 +37,7 @@ beforeEach(async () => {
   debriefStore.set({ list: [] });
   profileStore.set((p) => ({
     ...p,
-    salary: 150000,
+    salary: 150_000,
     salaryTo: undefined,
     format: 'remote',
     cities: 'Москва',
@@ -48,7 +48,7 @@ beforeEach(async () => {
 describe('PrepPage', () => {
   it('shows not found for an unknown application', async () => {
     await openAt('/prep/nope');
-    expect(await screen.findByText('Отклик не найден')).toBeInTheDocument();
+    await expect(screen.findByText('Отклик не найден')).resolves.toBeInTheDocument();
   });
 
   it('is a Pro feature', async () => {
@@ -65,7 +65,7 @@ describe('PrepPage', () => {
       'true',
     );
     const call = section('Что спросит рекрутер');
-    expect(await within(call).findByText('Зарплатные ожидания')).toBeInTheDocument();
+    await expect(within(call).findByText('Зарплатные ожидания')).resolves.toBeInTheDocument();
     expect(
       within(call).getByText(
         /^Из профиля поиска: от 150\s000\s₽\. Назовите вилку уверенно и одной фразой\.$/,
@@ -97,11 +97,11 @@ describe('PrepPage', () => {
       'aria-selected',
       'true',
     );
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(
         'Вакансии этого отклика нет в Callback, поэтому пробелы не посчитать. Перечитайте требования в письме или на сайте.',
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     const ask = section('О чём спросят');
     expect(within(ask).getByText('Оконные функции')).toBeInTheDocument();
     expect(
@@ -115,7 +115,7 @@ describe('PrepPage', () => {
       within(plan).getByRole('button', { name: 'Готово: Подготовить 2 вопроса компании' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Отметить готовым' }));
-    expect(await screen.findByText('Готово')).toBeInTheDocument();
+    await expect(screen.findByText('Готово')).resolves.toBeInTheDocument();
     expect(within(plan).queryByRole('button')).not.toBeInTheDocument();
   });
 

@@ -3,7 +3,9 @@ import { useEffect } from 'react';
 export function useTabBadge(count: number) {
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (!link) return;
+    if (!link) {
+      return;
+    }
     const base = link.dataset.base ?? link.href;
     link.dataset.base = base;
     if (!count) {
@@ -15,7 +17,9 @@ export function useTabBadge(count: number) {
       const c = document.createElement('canvas');
       c.width = c.height = 64;
       const ctx = c.getContext('2d');
-      if (!ctx) return;
+      if (!ctx) {
+        return;
+      }
       ctx.drawImage(img, 0, 0, 64, 64);
       ctx.fillStyle = '#FFA600';
       ctx.beginPath();

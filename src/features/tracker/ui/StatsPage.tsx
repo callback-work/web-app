@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import {
   Badge,
   Bar,
@@ -31,7 +32,8 @@ import { ProGate } from '@/features/billing';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { CompetitionCard } from '@/features/vacancies/ui/CompetitionCard';
 import { mainResume, useResumes } from '@/features/resumes/model/useResumes';
-import { skillDemand, type SkillHas } from '@/features/resumes/model/smartSearch';
+import { skillDemand } from '@/features/resumes/model/smartSearch';
+import type { SkillHas } from '@/features/resumes/model/smartSearch';
 
 const FUNNEL: AppStatus[] = ['sent', 'viewed', 'test_task', 'invited', 'interview', 'offer'];
 const COLOR: Record<string, string> = {
@@ -78,9 +80,9 @@ function compute(apps: Application[]) {
     const first = a.history.find((h) => h.source === 'mail')!;
     return (new Date(first.at).getTime() - new Date(firstSent(a)!).getTime()) / 86_400_000;
   });
-  const avgWait = waits.length ? waits.reduce((x, y) => x + y, 0) / waits.length : 0;
-  const minWait = waits.length ? Math.min(...waits) : 0;
-  const maxWait = waits.length ? Math.max(...waits) : 0;
+  const avgWait = waits.length > 0 ? waits.reduce((x, y) => x + y, 0) / waits.length : 0;
+  const minWait = waits.length > 0 ? Math.min(...waits) : 0;
+  const maxWait = waits.length > 0 ? Math.max(...waits) : 0;
   const now = Date.now();
   const at = (iso: string) => new Date(iso).getTime();
   const weeks = Array.from({ length: 6 }, (_, i) => {
@@ -268,7 +270,7 @@ function Charts({ apps }: { apps: Application[] }) {
   );
 }
 
-function FunnelCard({ funnel }: { funnel: { s: AppStatus; n: number }[] }) {
+function FunnelCard({ funnel }: { funnel: Array<{ s: AppStatus; n: number }> }) {
   const { t } = useT('stats');
   const f = useFormat();
   const max = Math.max(1, ...funnel.map((x) => x.n));
@@ -296,7 +298,7 @@ function FunnelCard({ funnel }: { funnel: { s: AppStatus; n: number }[] }) {
   );
 }
 
-function WeeksCard({ weeks }: { weeks: { start: Date; n: Record<Series, number> }[] }) {
+function WeeksCard({ weeks }: { weeks: Array<{ start: Date; n: Record<Series, number> }> }) {
   const { t } = useT('stats');
   const f = useFormat();
   const [key, setKey] = useState<Series>('sent');
@@ -393,7 +395,7 @@ function GapMap() {
   const vacancies = (useVacancies().data ?? []).filter((v) => !v.hidden);
   const r = mainResume(useResumes().data);
   const demand = useMemo(() => (r ? skillDemand(vacancies, r).slice(0, 8) : []), [vacancies, r]);
-  if (!r || vacancies.length < 3)
+  if (!r || vacancies.length < 3) {
     return (
       <Card title={t('gaps.title')}>
         <p data-text-style="body" className="muted">
@@ -401,6 +403,7 @@ function GapMap() {
         </p>
       </Card>
     );
+  }
   const missing = demand.filter((d) => d.has === 'none');
   return (
     <Card
@@ -430,7 +433,7 @@ function GapMap() {
         ))}
       </ul>
       <p data-text-style="body-sm" className="muted">
-        {missing.length
+        {missing.length > 0
           ? t('gaps.note', { list: f.list(missing.map((d) => d.skill)) })
           : t('gaps.noneMissing')}
       </p>

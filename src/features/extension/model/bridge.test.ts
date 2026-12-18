@@ -11,7 +11,7 @@ vi.mock('@/shared/ui', async (orig) => ({
 }));
 const takeLetters = vi.fn<(address: string, letters: Letter[]) => Promise<unknown>>();
 vi.mock('@/features/mail/model/incoming', () => ({
-  takeLetters: (a: string, l: Letter[]) => takeLetters(a, l),
+  takeLetters: async (a: string, l: Letter[]) => takeLetters(a, l),
 }));
 
 await import('@/app/i18n');
@@ -225,7 +225,7 @@ describe('messages', () => {
     };
     fromExt(msg);
     fromExt(msg);
-    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledOnce();
     expect(last('resumeAck')).toBeUndefined();
   });
 });

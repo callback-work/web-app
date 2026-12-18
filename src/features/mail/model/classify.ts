@@ -27,7 +27,7 @@ const JOB_WORDS =
 const NOISE =
   /подборк|рассылк|новые ваканси|ваканси[ия] для вас|похожие ваканси|job alert|jobs for you|recommended jobs|newsletter|unsubscribe from (these|job) alerts/i;
 
-const RULES: [RegExp, AppStatus][] = [
+const RULES: Array<[RegExp, AppStatus]> = [
   [
     /предлагаем вам (позицию|должность|работу)|готовы сделать (вам )?(предложение|оффер)|job offer|pleased to offer|offer letter/i,
     'offer',
@@ -71,7 +71,9 @@ export function knownCompany(l: Letter, apps: Application[]): string | undefined
 }
 
 export function relevant(l: Letter, apps: Application[]): boolean {
-  if (NOISE.test(l.subject)) return false;
+  if (NOISE.test(l.subject)) {
+    return false;
+  }
   return (
     isFromBoard(l) ||
     JOB_WORDS.test(`${l.subject}\n${l.text.slice(0, 4000)}`) ||
@@ -80,7 +82,7 @@ export function relevant(l: Letter, apps: Application[]): boolean {
 }
 
 function sentenceWith(text: string, re: RegExp): string {
-  const flat = text.replace(/\s+/g, ' ');
+  const flat = text.replaceAll(/\s+/g, ' ');
   const sentences = flat.split(/(?<=[.!?])\s+/);
   return (sentences.find((s) => re.test(s)) ?? '').trim().slice(0, 300);
 }
@@ -89,7 +91,9 @@ export function readByRules(l: Letter, apps: Application[]): Reading {
   const text = `${l.subject}. ${cleanLetter(l.text)}`;
   const hit = RULES.find(([re]) => re.test(text));
   const company = knownCompany(l, apps) ?? (isFromBoard(l) ? '' : (l.from.name ?? '').trim());
-  if (!hit) return { company, role: '', status: 'none', quote: '', confidence: 0 };
+  if (!hit) {
+    return { company, role: '', status: 'none', quote: '', confidence: 0 };
+  }
   return {
     company,
     role: '',
@@ -156,7 +160,7 @@ async function askModel(
     task: 'mail',
     system: SYSTEM,
     prompt: [
-      companies.length ? `ОТКЛИКИ: ${companies.join('; ')}` : 'ОТКЛИКИ: пока нет',
+      companies.length > 0 ? `ОТКЛИКИ: ${companies.join('; ')}` : 'ОТКЛИКИ: пока нет',
       `ОТ: ${l.from.name ? `${l.from.name} <${l.from.address}>` : l.from.address}`,
       `ТЕМА: ${l.subject}`,
       ...(l.date ? [`ДАТА: ${l.date}`] : []),
@@ -184,6 +188,8 @@ async function askModel(
 export async function readByModel(l: Letter, apps: Application[], name?: string): Promise<Reading> {
   const text = cleanLetter(l.text);
   const first = await askModel(l, text.slice(0, SHORT), apps, name);
-  if (text.length <= SHORT || (first.status !== 'none' && first.confidence >= SURE)) return first;
+  if (text.length <= SHORT || (first.status !== 'none' && first.confidence >= SURE)) {
+    return first;
+  }
   return askModel(l, text.slice(0, LONG), apps, name);
 }

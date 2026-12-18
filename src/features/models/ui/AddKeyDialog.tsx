@@ -21,9 +21,8 @@ import {
   KEY_PREFIX,
   PROVIDER_NAME,
   saveKey,
-  type ApiKey,
-  type Provider,
 } from '../model/store';
+import type { ApiKey, Provider } from '../model/store';
 
 export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useT('models');
@@ -32,7 +31,7 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [main, setMain] = useState(true);
   const [model, setModel] = useState('');
   const check = useMutation({
-    mutationFn: () => checkKey(provider, key),
+    mutationFn: async () => checkKey(provider, key),
     onSuccess: (r) => setModel(defaultModel({ models: r.models } as ApiKey, 'adapt')),
   });
   useEffect(() => {
@@ -111,7 +110,9 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!check.isSuccess) check.mutate();
+          if (!check.isSuccess) {
+            check.mutate();
+          }
         }}
       >
         <Field
@@ -119,7 +120,9 @@ export function AddKeyDialog({ open, onClose }: { open: boolean; onClose: () => 
           value={key}
           onChange={(e) => {
             setKey(e.target.value);
-            if (check.isError) check.reset();
+            if (check.isError) {
+              check.reset();
+            }
           }}
           placeholder={KEY_PREFIX[provider]}
           autoComplete="off"

@@ -52,7 +52,7 @@ describe('ExtensionPage', () => {
     await user.click(screen.getByRole('combobox', { name: 'Что показать' }));
     await user.click(screen.getByRole('option', { hidden: true, name: 'Это не вакансия' }));
     await waitFor(() => expect(router.state.location.search).toEqual({ sc: 'notVacancy' }));
-    expect(await within(browser()).findByText('Здесь нет вакансии')).toBeInTheDocument();
+    await expect(within(browser()).findByText('Здесь нет вакансии')).resolves.toBeInTheDocument();
     expect(within(browser()).getByText('hh.ru/search/vacancy?text=аналитик')).toBeInTheDocument();
   });
 
@@ -75,7 +75,9 @@ describe('ExtensionPage', () => {
   it('answers a send of an already known page', async () => {
     const { user } = await open();
     await user.click(within(browser()).getByRole('button', { name: 'Отправить в Callback' }));
-    expect(await screen.findByText('Эта вакансия уже в Callback, оценка 79.')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Эта вакансия уже в Callback, оценка 79.'),
+    ).resolves.toBeInTheDocument();
   });
 
   it('shows a saved vacancy with a link to it', async () => {
@@ -95,7 +97,7 @@ describe('ExtensionPage', () => {
     await user.click(within(browser()).getByRole('button', { name: 'Отправить в Callback' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/resumes/r-main'));
     expect(router.state.location.search).toEqual({ parsed: true });
-    expect(await screen.findByText('Резюме передано')).toBeInTheDocument();
+    await expect(screen.findByText('Резюме передано')).resolves.toBeInTheDocument();
   });
 
   it('explains a hidden resume', async () => {
@@ -135,7 +137,9 @@ describe('ExtensionPage', () => {
     const { user, unmount } = await open('sync');
     expect(within(browser()).getByText('Сверка с откликами на hh')).toBeInTheDocument();
     await user.click(within(browser()).getByRole('button', { name: 'Отправить в Callback' }));
-    expect(await screen.findByText('Отклики сверены: 3 новых, 1 обновлён')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Отклики сверены: 3 новых, 1 обновлён'),
+    ).resolves.toBeInTheDocument();
     unmount();
     demoStore.set({ ...DEMO_DEFAULTS, plan: 'free' });
     await open('sync');
@@ -246,13 +250,13 @@ describe('ExtensionPage', () => {
         ],
       ]),
     );
-    expect(Notice.requestPermission).toHaveBeenCalled();
+    expect(Notice.requestPermission).toHaveBeenCalledWith();
   });
 
   it('warns when notifications are blocked', async () => {
     vi.stubGlobal(
       'Notification',
-      Object.assign(function Notice() {}, {
+      Object.assign(() => {}, {
         permission: 'denied',
         requestPermission: async () => 'denied',
       }),

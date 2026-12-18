@@ -6,7 +6,8 @@ import userEvent from '@testing-library/user-event';
 import '@/app/i18n';
 import { mailStore } from '../model/store';
 import type { Letter } from '../model/helper';
-import { fakeExtension, type FakeExtension } from '../test/fakeExtension';
+import { fakeExtension } from '../test/fakeExtension';
+import type { FakeExtension } from '../test/fakeExtension';
 import { LetterDialog, OpenLetterButton } from './LetterView';
 
 const ADDRESS = 'test.person@example.com';
@@ -42,18 +43,18 @@ describe('LetterDialog', () => {
   it('loads a plain letter from the mailbox', async () => {
     let send: (v: unknown) => void = () => {};
     ext = fakeExtension({
-      get: () =>
+      get: async () =>
         new Promise((r) => {
           send = r;
         }),
     });
     wrap(<LetterDialog id="m1" open onClose={() => {}} />);
-    expect(await screen.findByText('Открываем письмо из ящика')).toBeInTheDocument();
+    await expect(screen.findByText('Открываем письмо из ящика')).resolves.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Письмо' })).toBeInTheDocument();
     await waitFor(() => expect(ext!.calls).toHaveLength(1));
     expect(ext.calls[0]).toEqual({ type: 'get', address: ADDRESS, id: 'm1' });
     send({ ok: true, letter: letter({ date: '2026-12-10T12:00:00.000Z' }) });
-    expect(await screen.findByText('Ждём вас в четверг')).toBeInTheDocument();
+    await expect(screen.findByText('Ждём вас в четверг')).resolves.toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Приглашение на собеседование' }),
     ).toBeInTheDocument();
@@ -69,7 +70,7 @@ describe('LetterDialog', () => {
       }),
     });
     wrap(<LetterDialog id="m1" open onClose={() => {}} />);
-    expect(await screen.findByRole('heading', { name: 'Без темы' })).toBeInTheDocument();
+    await expect(screen.findByRole('heading', { name: 'Без темы' })).resolves.toBeInTheDocument();
     expect(screen.getByText('hr@alfa.example')).toBeInTheDocument();
   });
 
@@ -82,11 +83,9 @@ describe('LetterDialog', () => {
     });
     const user = userEvent.setup();
     wrap(<LetterDialog id="m1" open onClose={() => {}} />);
-    expect(
-      await screen.findByText(
-        'Картинки не загружены: по ним отправитель узнаёт, что письмо открыли.',
-      ),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Картинки не загружены: по ним отправитель узнаёт, что письмо открыли.'),
+    ).resolves.toBeInTheDocument();
     expect(frame()).toHaveAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
     expect(frame().getAttribute('srcdoc')).toContain('img-src data:"');
     expect(frame().getAttribute('srcdoc')).toContain('<p>Привет</p>');
@@ -108,10 +107,12 @@ describe('LetterDialog', () => {
     ext = fakeExtension({ get: () => ({ error: 'gone' }) });
     const user = userEvent.setup();
     wrap(<LetterDialog id="m1" open onClose={() => {}} />);
-    expect(await screen.findByText('Этого письма уже нет во «Входящих».')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Этого письма уже нет во «Входящих».'),
+    ).resolves.toBeInTheDocument();
     ext.handle('get', () => ({ ok: true, letter: letter() }));
     await user.click(screen.getByRole('button', { name: 'Попробовать ещё раз' }));
-    expect(await screen.findByText('Ждём вас в четверг')).toBeInTheDocument();
+    await expect(screen.findByText('Ждём вас в четверг')).resolves.toBeInTheDocument();
   });
 
   it('does not ask the mailbox while closed', async () => {
@@ -129,7 +130,7 @@ describe('OpenLetterButton', () => {
     wrap(<OpenLetterButton id="m1" />);
     await user.click(screen.getByRole('button', { name: 'Открыть письмо' }));
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('Ждём вас в четверг')).toBeInTheDocument();
+    await expect(within(dialog).findByText('Ждём вас в четверг')).resolves.toBeInTheDocument();
     await user.click(within(dialog).getAllByRole('button', { name: 'Закрыть' }).at(-1)!);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

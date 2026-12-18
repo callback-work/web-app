@@ -57,15 +57,21 @@ export const removeTarget = (id: string) =>
 
 export function addPerson(id: string, p: Omit<Person, 'id'>) {
   const t = store.get().list.find((x) => x.id === id);
-  if (t) updateTarget(id, { people: [...t.people, { ...p, id: uid('p') }] });
+  if (t) {
+    updateTarget(id, { people: [...t.people, { ...p, id: uid('p') }] });
+  }
 }
 export function updatePerson(id: string, pid: string, patch: Partial<Person>) {
   const t = store.get().list.find((x) => x.id === id);
-  if (t) updateTarget(id, { people: t.people.map((p) => (p.id === pid ? { ...p, ...patch } : p)) });
+  if (t) {
+    updateTarget(id, { people: t.people.map((p) => (p.id === pid ? { ...p, ...patch } : p)) });
+  }
 }
 export function removePerson(id: string, pid: string) {
   const t = store.get().list.find((x) => x.id === id);
-  if (t) updateTarget(id, { people: t.people.filter((p) => p.id !== pid) });
+  if (t) {
+    updateTarget(id, { people: t.people.filter((p) => p.id !== pid) });
+  }
 }
 export function markWritten(id: string, pid: string) {
   updatePerson(id, pid, { writtenAt: new Date().toISOString() });

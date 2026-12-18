@@ -3,7 +3,8 @@ import { db } from '@/shared/api/db';
 import { i18next } from '@/shared/i18n';
 import { currentSpace } from '@/shared/lib/idb';
 import type { Application } from '@/shared/model/types';
-import { inQuietHours, notifyPrefs, type NotifyPrefs } from './prefs';
+import { inQuietHours, notifyPrefs } from './prefs';
+import type { NotifyPrefs } from './prefs';
 import { permission } from './notify';
 
 export interface Reminder {
@@ -20,11 +21,15 @@ const DAY = 24 * HOUR;
 const AHEAD = 30 * DAY;
 
 function afterQuiet(at: Date, p: Pick<NotifyPrefs, 'from' | 'to'>): Date {
-  if (!inQuietHours(p, at)) return at;
+  if (!inQuietHours(p, at)) {
+    return at;
+  }
   const [h, m] = p.to.split(':').map(Number);
   const end = new Date(at);
   end.setHours(h, m, 0, 0);
-  if (end <= at) end.setDate(end.getDate() + 1);
+  if (end <= at) {
+    end.setDate(end.getDate() + 1);
+  }
   return end;
 }
 
@@ -32,7 +37,9 @@ function nextFriday(now: Date): Date {
   const d = new Date(now);
   d.setHours(18, 0, 0, 0);
   d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
-  if (d <= now) d.setDate(d.getDate() + 7);
+  if (d <= now) {
+    d.setDate(d.getDate() + 7);
+  }
   return d;
 }
 
@@ -49,11 +56,14 @@ export function upcomingReminders(
   const out: Reminder[] = [];
   const add = (id: string, when: Date, until: Date, title: string, body: string, path: string) => {
     const at = afterQuiet(when, p);
-    if (at > now && at < until && at.getTime() - now.getTime() < AHEAD)
+    if (at > now && at < until && at.getTime() - now.getTime() < AHEAD) {
       out.push({ id, at: at.toISOString(), until: until.toISOString(), title, body, path });
+    }
   };
   for (const a of apps) {
-    if (a.archived) continue;
+    if (a.archived) {
+      continue;
+    }
     const path = `/tracker/${a.id}`;
     const who = [a.company, a.title].filter(Boolean).join(' · ');
     if (p.deadlines && a.testTask?.due && a.status === 'test_task') {
@@ -127,7 +137,9 @@ export function upcomingReminders(
 }
 
 export function currentReminders(now = new Date()): Reminder[] {
-  if (currentSpace() !== 'own' || permission() !== 'granted') return [];
+  if (currentSpace() !== 'own' || permission() !== 'granted') {
+    return [];
+  }
   const fmt = new Intl.DateTimeFormat(i18next.language, { hour: '2-digit', minute: '2-digit' });
   return upcomingReminders(
     db.applications,

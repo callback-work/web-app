@@ -27,7 +27,7 @@ export function ReviewPage() {
   const [setting, setSetting] = useState(false);
   const [status, setStatus] = useState<AppStatus>('viewed');
   const save = useStatusFromMail();
-  if (!items.length) {
+  if (items.length === 0) {
     return (
       <BareFrame>
         <h1 className="sr-only" data-page-title>
@@ -56,8 +56,9 @@ export function ReviewPage() {
     removeReview(l.id);
   };
   const apply = (s: AppStatus) => {
-    if (s !== l.status)
+    if (s !== l.status) {
       reportMistake({ company: l.company, was: l.status, now: s, quote: l.quote, shared: false });
+    }
     save.mutate(
       {
         company: l.company,

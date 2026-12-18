@@ -5,7 +5,9 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string, sample = false) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  if (sample) window.localStorage.setItem('callback:space', 'sample');
+  if (sample) {
+    window.localStorage.setItem('callback:space', 'sample');
+  }
   await (await import('@/app/data')).openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
@@ -26,14 +28,14 @@ async function addTarget(
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.reject(new Error('offline'))),
+    vi.fn(async () => Promise.reject(new Error('offline'))),
   );
 });
 
 describe('TargetsPage', () => {
   it('shows the empty state and adds a company that opens its page', async () => {
     const { user, router } = await open('/targets');
-    expect(await screen.findByText('Пока ни одной цели')).toBeInTheDocument();
+    await expect(screen.findByText('Пока ни одной цели')).resolves.toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Добавить компанию' })[0]);
     const dialog = await screen.findByRole('dialog', { name: 'Новая цель' });
     expect(within(dialog).getByRole('button', { name: 'Добавить компанию' })).toBeDisabled();
@@ -43,7 +45,9 @@ describe('TargetsPage', () => {
     );
     await addTarget(user, 'Яндекс', /Мечта/);
     await waitFor(() => expect(router.state.location.pathname).toBe('/company/Яндекс'));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Яндекс' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Яндекс' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('В целях: Мечта')).toBeInTheDocument();
   });
 
@@ -55,7 +59,7 @@ describe('TargetsPage', () => {
     await addTarget(user, 'Бета', /Запасной вариант/);
     await waitFor(() => expect(router.state.location.pathname).toBe('/company/Бета'));
     await router.navigate({ to: '/targets' });
-    expect(await screen.findByText('2 компании')).toBeInTheDocument();
+    await expect(screen.findByText('2 компании')).resolves.toBeInTheDocument();
     const dream = screen.getByRole('region', { name: 'Мечта' });
     expect(within(dream).getByText('Альфа')).toBeInTheDocument();
     const backup = screen.getByRole('region', { name: 'Запасной вариант' });
@@ -81,7 +85,7 @@ describe('TargetsPage', () => {
     await addTarget(user, 'Гамма', /Хорошо бы/);
     await waitFor(() => expect(router.state.location.pathname).toBe('/company/Гамма'));
     const { readStored } = await import('@/shared/lib/storage');
-    const id = readStored<{ list: { id: string }[] }>('targets', { list: [] }).list[0].id;
+    const id = readStored<{ list: Array<{ id: string }> }>('targets', { list: [] }).list[0].id;
     await router.navigate({ to: '/targets/$id', params: { id } });
     await waitFor(() => expect(router.state.location.pathname).toBe('/company/Гамма'));
     await router.navigate({ to: '/targets/$id', params: { id: 'missing' } });
@@ -94,7 +98,7 @@ describe('TargetsPage', () => {
     const { setDemo } = await import('@/shared/lib/demo');
     setDemo({ plan: 'free' });
     await router.navigate({ to: '/targets' });
-    expect(await screen.findByText('Это в Pro')).toBeInTheDocument();
+    await expect(screen.findByText('Это в Pro')).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Посмотреть тарифы' })).toBeInTheDocument();
   });
 });
@@ -110,7 +114,7 @@ describe('People and next move', () => {
     await user.type(within(dialog).getByLabelText('Имя'), 'Мария Иванова');
     await user.type(within(dialog).getByLabelText('Кто это'), 'Рекрутер');
     await user.click(within(dialog).getByRole('button', { name: 'Добавить человека' }));
-    expect(await within(people).findByText('Мария Иванова')).toBeInTheDocument();
+    await expect(within(people).findByText('Мария Иванова')).resolves.toBeInTheDocument();
     expect(within(people).getByText(/Рекрутер · Telegram · ещё не писали/)).toBeInTheDocument();
 
     await user.click(within(people).getByRole('button', { name: 'Написать' }));
@@ -119,16 +123,16 @@ describe('People and next move', () => {
     expect(text.value).toMatch(/^Здравствуйте, Мария!/);
     expect(text.value).toContain('смотрю на Дельта');
     await user.click(within(draft).getByRole('button', { name: 'Отправлено' }));
-    expect(await screen.findByText('Отметили')).toBeInTheDocument();
+    await expect(screen.findByText('Отметили')).resolves.toBeInTheDocument();
     expect(screen.getByText('Напомним через неделю, если не ответят.')).toBeInTheDocument();
-    expect(await within(people).findByText(/написали сегодня/)).toBeInTheDocument();
+    await expect(within(people).findByText(/написали сегодня/)).resolves.toBeInTheDocument();
     expect(within(people).getByRole('button', { name: 'Напомнить' })).toBeInTheDocument();
     const next = screen.getByRole('region', { name: 'Следующий шаг' });
     expect(within(next).getByText(/^Напомним /)).toBeInTheDocument();
 
     await user.click(within(people).getByRole('button', { name: 'Ещё: Мария Иванова' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Пришёл ответ', hidden: true }));
-    expect(await within(people).findByText('Есть ответ')).toBeInTheDocument();
+    await expect(within(people).findByText('Есть ответ')).resolves.toBeInTheDocument();
     expect(within(next).getByText(/Напоминания нет/)).toBeInTheDocument();
 
     await user.click(within(people).getByRole('button', { name: 'Ещё: Мария Иванова' }));
@@ -149,8 +153,8 @@ describe('People and next move', () => {
     await user.type(within(next).getByLabelText('Когда'), `15.03.${year}`);
     await waitFor(() => expect(set).toBeEnabled());
     await user.click(set);
-    expect(await within(next).findByText(/^Напомним 15 марта/)).toBeInTheDocument();
+    await expect(within(next).findByText(/^Напомним 15 марта/)).resolves.toBeInTheDocument();
     await user.click(within(next).getByRole('button', { name: 'Убрать' }));
-    expect(await within(next).findByText(/Напоминания нет/)).toBeInTheDocument();
+    await expect(within(next).findByText(/Напоминания нет/)).resolves.toBeInTheDocument();
   });
 });

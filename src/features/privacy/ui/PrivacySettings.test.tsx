@@ -14,7 +14,7 @@ async function boot(path: string) {
   return app;
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 50));
+const settle = async () => new Promise((r) => setTimeout(r, 50));
 const lastBlob = () => blobs[blobs.length - 1];
 const asFile = async (b: Blob, name = 'callback-backup.json') =>
   new File([await b.text()], name, { type: 'application/json' });
@@ -82,11 +82,9 @@ describe('privacy settings', () => {
       'true',
     );
     await app.user.click(within(dialog).getByRole('button', { name: 'Сохранить копию' }));
-    expect(
-      await screen.findByText(
-        'Копия сохранена: callback-' + new Date().toISOString().slice(0, 10) + '.json',
-      ),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(`Копия сохранена: callback-${new Date().toISOString().slice(0, 10)}.json`),
+    ).resolves.toBeInTheDocument();
     expect(downloads).toEqual([`callback-${new Date().toISOString().slice(0, 10)}.json`]);
     const backup = JSON.parse(await lastBlob().text());
     expect(backup).toMatchObject({ app: 'callback', version: 1 });
@@ -109,18 +107,18 @@ describe('privacy settings', () => {
       'true',
     );
     await upload(dialog, file, app.user);
-    expect(await screen.findByText(/Данные восстановлены/)).toBeInTheDocument();
+    await expect(screen.findByText(/Данные восстановлены/)).resolves.toBeInTheDocument();
     expect(downloads[downloads.length - 1]).toMatch(/^before-restore-callback-/);
     const before = JSON.parse(await lastBlob().text());
     expect(before.db.applications).toEqual([]);
     await settle();
-    expect(await idbCount('callback', 'applications')).toBe(count);
+    await expect(idbCount('callback', 'applications')).resolves.toBe(count);
     app.unmount();
 
     app = await boot('/settings/privacy/log');
     const { db } = await import('@/shared/api/db');
     expect(db.applications).toHaveLength(count);
-    expect(await screen.findByText('Адаптация резюме под Альфа Лаб')).toBeInTheDocument();
+    await expect(screen.findByText('Адаптация резюме под Альфа Лаб')).resolves.toBeInTheDocument();
   });
 
   it('protects a backup with a password', async () => {
@@ -144,13 +142,13 @@ describe('privacy settings', () => {
     const pw = await within(dialog).findByLabelText('Копия защищена паролем');
     await app.user.type(pw, 'неверно');
     await app.user.click(within(dialog).getByRole('button', { name: 'Открыть копию' }));
-    expect(await within(dialog).findByText('Пароль не подходит')).toBeInTheDocument();
+    await expect(within(dialog).findByText('Пароль не подходит')).resolves.toBeInTheDocument();
     await app.user.clear(pw);
     await app.user.type(pw, 'секрет');
     await app.user.click(within(dialog).getByRole('button', { name: 'Открыть копию' }));
-    expect(
-      await screen.findByText(/Данные восстановлены/, {}, { timeout: 3000 }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Данные восстановлены/, {}, { timeout: 3000 }),
+    ).resolves.toBeInTheDocument();
     const { db } = await import('@/shared/api/db');
     expect(db.applications.length).toBeGreaterThan(5);
   });
@@ -163,9 +161,9 @@ describe('privacy settings', () => {
       new File(['{"hello":1}'], 'other.json', { type: 'application/json' }),
       app.user,
     );
-    expect(
-      await within(dialog).findByText('Файл повреждён или это не копия Callback.'),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText('Файл повреждён или это не копия Callback.'),
+    ).resolves.toBeInTheDocument();
     expect(within(dialog).getByText('Выбрать другую копию')).toBeInTheDocument();
     const { db } = await import('@/shared/api/db');
     expect(db.applications).toEqual([]);
@@ -183,11 +181,11 @@ describe('privacy settings', () => {
     let app = await boot('/settings/privacy');
     await app.user.click(await screen.findByRole('button', { name: 'Отправлять' }));
     expect(screen.getByText('Сейчас: отправляем')).toBeInTheDocument();
-    expect(await screen.findByText('Статистика включена')).toBeInTheDocument();
+    await expect(screen.findByText('Статистика включена')).resolves.toBeInTheDocument();
     await settle();
     app.unmount();
     app = await boot('/settings/privacy');
-    expect(await screen.findByText('Сейчас: отправляем')).toBeInTheDocument();
+    await expect(screen.findByText('Сейчас: отправляем')).resolves.toBeInTheDocument();
     await app.user.click(screen.getByRole('button', { name: 'Не отправлять' }));
     expect(screen.getByText('Сейчас: не отправляем')).toBeInTheDocument();
   });
@@ -197,18 +195,18 @@ describe('privacy settings', () => {
     Object.defineProperty(navigator, 'storage', {
       configurable: true,
       value: {
-        estimate: () => Promise.resolve({ usage: 2_500_000 }),
-        persisted: () => Promise.resolve(false),
+        estimate: async () => Promise.resolve({ usage: 2_500_000 }),
+        persisted: async () => Promise.resolve(false),
         persist,
       },
     });
     const { user } = await boot('/settings/privacy');
-    expect(await screen.findByText(/Callback занимает 2,5 MB/)).toBeInTheDocument();
+    await expect(screen.findByText(/Callback занимает 2,5 MB/)).resolves.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Попросить постоянное хранилище' }));
-    expect(persist).toHaveBeenCalled();
-    expect(
-      await screen.findByText('Браузер обещал не стирать данные Callback'),
-    ).toBeInTheDocument();
+    expect(persist).toHaveBeenCalledWith();
+    await expect(
+      screen.findByText('Браузер обещал не стирать данные Callback'),
+    ).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(
         screen.queryByRole('button', { name: 'Попросить постоянное хранилище' }),
@@ -233,16 +231,18 @@ describe('privacy settings', () => {
     } as never);
     persist();
     await settle();
-    expect(await idbCount('callback', 'applications')).toBe(1);
+    await expect(idbCount('callback', 'applications')).resolves.toBe(1);
     await app.user.click(screen.getByRole('button', { name: 'Удалить' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Удалить все данные Callback?' });
     expect(within(dialog).getByText(/Подписка Pro активна/)).toBeInTheDocument();
     await app.user.click(within(dialog).getByRole('button', { name: 'Удалить без копии' }));
-    expect(await screen.findByRole('alertdialog', { name: 'Удаляем данные' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('alertdialog', { name: 'Удаляем данные' }),
+    ).resolves.toBeInTheDocument();
     await waitFor(() => expect(window.location.hash).toBe('#/no-data'), { timeout: 5000 });
     expect(downloads).toEqual([]);
-    expect(await idbCount('callback', 'applications')).toBe(0);
-    expect(await idbCount('callback', 'kv')).toBe(0);
+    await expect(idbCount('callback', 'applications')).resolves.toBe(0);
+    await expect(idbCount('callback', 'kv')).resolves.toBe(0);
     expect(Object.keys(window.localStorage).filter((k) => k.startsWith('callback:'))).toEqual([]);
     const { storedKeys } = await import('@/shared/lib/storage');
     expect(storedKeys()).toEqual([]);
@@ -287,9 +287,9 @@ describe('outgoing log', () => {
   it('lists what left the browser and opens an entry', async () => {
     window.localStorage.setItem('callback:space', 'sample');
     const { user } = await boot('/settings/privacy/log');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Журнал отправок' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Журнал отправок' }),
+    ).resolves.toBeInTheDocument();
     await user.click(await screen.findByText('Адаптация резюме под Альфа Лаб'));
     const dialog = await screen.findByRole('dialog', { name: 'Адаптация резюме под Альфа Лаб' });
     expect(within(dialog).getByText('Что ушло')).toBeInTheDocument();
@@ -297,12 +297,14 @@ describe('outgoing log', () => {
       within(dialog).getByText(/Перед отправкой убрали: имя, почту и телефон/),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Здесь осталось личное' }));
-    expect(await screen.findByText(/Спасибо/)).toBeInTheDocument();
+    await expect(screen.findByText(/Спасибо/)).resolves.toBeInTheDocument();
   });
 
   it('shows an empty log for a new user', async () => {
     await boot('/settings/privacy/log');
-    expect(await screen.findByText('Из этого браузера пока ничего не уходило')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Из этого браузера пока ничего не уходило'),
+    ).resolves.toBeInTheDocument();
   });
 });
 
@@ -313,9 +315,9 @@ describe('no data page', () => {
 
   it('offers restore, a fresh start and support', async () => {
     const { user, router } = await boot('/no-data');
-    expect(
-      await screen.findByRole('heading', { name: 'В этом браузере данных Callback нет' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'В этом браузере данных Callback нет' }),
+    ).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Восстановить из копии' }));
     const dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
     expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute(

@@ -13,18 +13,19 @@ async function open(path: string) {
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.reject(new Error('offline'))),
+    vi.fn(async () => Promise.reject(new Error('offline'))),
   );
 });
 
 describe('LandingPage', () => {
   it('renders the hero, features and site navigation', async () => {
     await open('/welcome');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Отклики под контролем' }),
-    ).toBeInTheDocument();
-    for (const f of ['Резюме по фактам', 'Ответы сами', 'Собеседования'])
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Отклики под контролем' }),
+    ).resolves.toBeInTheDocument();
+    for (const f of ['Резюме по фактам', 'Ответы сами', 'Собеседования']) {
       expect(screen.getByRole('heading', { level: 2, name: f })).toBeInTheDocument();
+    }
     const nav = screen.getByRole('navigation', { name: 'Разделы сайта' });
     expect(within(nav).getByRole('link', { name: 'Тарифы' })).toHaveAttribute(
       'href',
@@ -38,16 +39,16 @@ describe('LandingPage', () => {
     const { user, router } = await open('/welcome');
     await user.click((await screen.findAllByRole('link', { name: 'Открыть Callback' }))[0]);
     await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'С чего начнём?' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'С чего начнём?' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('warns about missing extension support outside Chrome and hides the note', async () => {
     const { user } = await open('/welcome');
-    expect(
-      await screen.findByText(/В этом браузере Callback работает без расширения/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/В этом браузере Callback работает без расширения/),
+    ).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Понятно' }));
     await waitFor(() =>
       expect(
@@ -69,18 +70,18 @@ describe('LandingPage', () => {
 
   it('shows the invite note for a referral link', async () => {
     await open('/welcome?ref=ABC123');
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(
         'Вас пригласили. После первой адаптации резюме вы и друг получите месяц Pro.',
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   });
 
   it('shows the outage screen', async () => {
     await open('/welcome?state=down');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Callback сейчас не открывается' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Callback сейчас не открывается' }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByText('Сайт недоступен. Ваши данные хранятся в браузере и никуда не делись.'),
     ).toBeInTheDocument();
@@ -93,11 +94,12 @@ describe('LandingPage', () => {
 describe('LettersPage', () => {
   it('shows sample emails', async () => {
     await open('/letters');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Письма Callback' }),
-    ).toBeInTheDocument();
-    for (const h of ['Код для входа в Callback', 'Оплата прошла', 'Аккаунт и данные удалены'])
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Письма Callback' }),
+    ).resolves.toBeInTheDocument();
+    for (const h of ['Код для входа в Callback', 'Оплата прошла', 'Аккаунт и данные удалены']) {
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument();
+    }
     expect(screen.getByText('482 913')).toBeInTheDocument();
   });
 });

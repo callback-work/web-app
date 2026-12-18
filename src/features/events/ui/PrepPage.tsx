@@ -25,9 +25,11 @@ import { mainResume, useResumes } from '@/features/resumes/model/useResumes';
 import { useProfile } from '@/features/profile';
 import { ProGate, useIsPro } from '@/features/billing';
 import { factsFor, useFacts } from '@/features/memory';
-import { CALL_TOPICS, interviewQuestions, type QuestionWhy } from '../model/prep';
+import { CALL_TOPICS, interviewQuestions } from '../model/prep';
+import type { QuestionWhy } from '../model/prep';
 import { lines, saveDebrief, useDebriefs } from '../model/debrief';
-import { DebriefFields, draftOf, type DebriefDraft } from './DebriefFields';
+import { DebriefFields, draftOf } from './DebriefFields';
+import type { DebriefDraft } from './DebriefFields';
 import { useDebounced } from '@/shared/lib/debounce';
 
 type PrepTab = 'call' | 'interview' | 'after';
@@ -39,10 +41,16 @@ const WHY_ICON: Record<QuestionWhy, 'flag' | 'doc' | 'refresh'> = {
 const HOW_TONE = { good: 'success', unsure: 'neutral', bad: 'warning' } as const;
 
 function defaultTab(a: Application | undefined): PrepTab {
-  if (!a) return 'interview';
+  if (!a) {
+    return 'interview';
+  }
   const past = a.interview?.at && new Date(a.interview.at).getTime() < Date.now();
-  if (past || a.status === 'offer' || a.status === 'rejected') return 'after';
-  if (a.status === 'invited' && !a.interview?.at) return 'call';
+  if (past || a.status === 'offer' || a.status === 'rejected') {
+    return 'after';
+  }
+  if (a.status === 'invited' && !a.interview?.at) {
+    return 'call';
+  }
   return 'interview';
 }
 
@@ -61,7 +69,7 @@ export function PrepPage() {
   const [step, setStep] = useState(1);
   const steps = t('prep.planSteps', { returnObjects: true }) as string[];
 
-  if (app.isError)
+  if (app.isError) {
     return (
       <Empty
         icon="search"
@@ -74,6 +82,7 @@ export function PrepPage() {
         }
       />
     );
+  }
   const sub = a
     ? `${a.company} · ${a.title}${a.interview?.at ? ` · ${f.dayTime(a.interview.at)}` : ''}`
     : undefined;
@@ -180,41 +189,49 @@ function GapsCard({ a, v, loading }: { a?: Application; v?: Vacancy; loading: bo
   const { facts } = useFacts();
   const hint = (gap: string) => {
     const ans = answers?.[gap];
-    if (ans?.kind === 'yes') return t('prep.hint.told', { text: ans.text });
-    if (ans?.kind === 'no') return t('prep.hint.no');
+    if (ans?.kind === 'yes') {
+      return t('prep.hint.told', { text: ans.text });
+    }
+    if (ans?.kind === 'no') {
+      return t('prep.hint.no');
+    }
     const fact = factsFor(facts, gap)[0];
-    if (fact) return t('prep.hint.memory', { text: fact.text });
+    if (fact) {
+      return t('prep.hint.memory', { text: fact.text });
+    }
     return t('prep.hint.ask');
   };
   return (
     <Card title={t('prep.gaps')} gap={8}>
       {!a || loading ? (
         <SkeletonRows n={3} avatar={false} />
-      ) : !v ? (
+      ) : v ? (
+        v.gaps.length === 0 ? (
+          <p data-text-style="body" className="muted">
+            {t('prep.noGaps')}
+          </p>
+        ) : (
+          <>
+            <div>
+              {v.gaps.map((g, i) => (
+                <InfoRow
+                  key={g.text}
+                  icon="flag"
+                  title={g.text}
+                  text={hint(g.text)}
+                  last={i === v.gaps.length - 1}
+                />
+              ))}
+            </div>
+            <p data-text-style="body-sm" className="muted">
+              {t('prep.gapsNote')}
+            </p>
+          </>
+        )
+      ) : (
         <p data-text-style="body" className="muted">
           {t('prep.noVacancy')}
         </p>
-      ) : !v.gaps.length ? (
-        <p data-text-style="body" className="muted">
-          {t('prep.noGaps')}
-        </p>
-      ) : (
-        <>
-          <div>
-            {v.gaps.map((g, i) => (
-              <InfoRow
-                key={g.text}
-                icon="flag"
-                title={g.text}
-                text={hint(g.text)}
-                last={i === v.gaps.length - 1}
-              />
-            ))}
-          </div>
-          <p data-text-style="body-sm" className="muted">
-            {t('prep.gapsNote')}
-          </p>
-        </>
       )}
     </Card>
   );
@@ -227,7 +244,7 @@ function AskCard({ a, v }: { a: Application; v?: Vacancy }) {
   const qs = interviewQuestions(v, r, past, a.id);
   return (
     <Card title={t('prep.ask.title')} gap={8}>
-      {qs.length ? (
+      {qs.length > 0 ? (
         <div>
           {qs.map((q, i) => (
             <InfoRow
@@ -335,7 +352,7 @@ function Debrief({ a, v }: { a: Application; v?: Vacancy }) {
   const mine = all.find((d) => d.appId === a.id);
   const [d, setD] = useState<DebriefDraft>(() => draftOf(mine));
   const persist = useDebounced((x: DebriefDraft) => {
-    if (x.how)
+    if (x.how) {
       saveDebrief({
         appId: a.id,
         company: a.company,
@@ -345,6 +362,7 @@ function Debrief({ a, v }: { a: Application; v?: Vacancy }) {
         stuck: x.stuck.join('\n'),
         next: x.next,
       });
+    }
   }, 400);
   const change = (x: DebriefDraft) => {
     setD(x);
@@ -365,7 +383,7 @@ function Debrief({ a, v }: { a: Application; v?: Vacancy }) {
         )}
       </Card>
       <Card title={t('prep.after.memory')} gap={8}>
-        {others.length ? (
+        {others.length > 0 ? (
           <div>
             {others.map((d, i) => (
               <InfoRow
@@ -373,7 +391,7 @@ function Debrief({ a, v }: { a: Application; v?: Vacancy }) {
                 icon="refresh"
                 title={`${d.company} · ${f.day(d.at)}`}
                 text={
-                  lines(d.stuck).length
+                  lines(d.stuck).length > 0
                     ? t('prep.after.wasHard', { list: f.list(lines(d.stuck)) })
                     : t('prep.after.nothingHard')
                 }

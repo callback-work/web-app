@@ -178,9 +178,9 @@ describe('processLetters', () => {
       answer({ company: 'X', role: '', status: 'none', quote: '', confidence: 1 }),
     );
     const steps: unknown[] = [];
-    expect(
-      await processLetters([letter('z1', 'Ваше резюме в подборке')], (s) => steps.push(s)),
-    ).toEqual({ read: 1, apps: [], review: 0 });
+    await expect(
+      processLetters([letter('z1', 'Ваше резюме в подборке')], (s) => steps.push(s)),
+    ).resolves.toEqual({ read: 1, apps: [], review: 0 });
     expect(steps).toEqual([{}]);
   });
 });

@@ -9,7 +9,9 @@ export function useDebounced<A>(run: (a: A) => void, ms = 500) {
     clearTimeout(timer.current);
     const p = pending.current;
     pending.current = null;
-    if (p) fn.current(p.a);
+    if (p) {
+      fn.current(p.a);
+    }
   }, []);
   useEffect(() => flush, [flush]);
   return useCallback(

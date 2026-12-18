@@ -4,7 +4,8 @@ import { Button, Card, PageHeader } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { DEMO_DEFAULTS, setDemo } from '@/shared/lib/demo';
 import { setMailStatus } from '@/features/mail/model/store';
-import { SCREENS, type ScreenState } from '../constants/screens';
+import { SCREENS } from '../constants/screens';
+import type { ScreenState } from '../constants/screens';
 
 export function ScreensPage() {
   const { t, i18n } = useT('catalog');
@@ -14,7 +15,9 @@ export function ScreensPage() {
   const open = (to: string, search?: Record<string, unknown>, demo?: ScreenState['demo']) => {
     const { mail, ...rest } = demo ?? {};
     setDemo({ ...DEMO_DEFAULTS, ...rest });
-    if (mail) setMailStatus(mail);
+    if (mail) {
+      setMailStatus(mail);
+    }
     void qc.resetQueries();
     void navigate({ to, search: (search ?? {}) as never });
   };

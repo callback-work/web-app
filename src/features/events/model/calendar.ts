@@ -17,9 +17,10 @@ export function downloadIcs({
     const fmt = (d: Date) =>
       d
         .toISOString()
-        .replace(/[-:]/g, '')
+        .replaceAll(/[-:]/g, '')
         .replace(/\.\d{3}/, '');
-    const esc = (v: string) => v.replace(/[,;\\]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
+    const esc = (v: string) =>
+      v.replaceAll(/[,;\\]/g, (m) => `\\${m}`).replaceAll('\n', String.raw`\n`);
     const ics = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',

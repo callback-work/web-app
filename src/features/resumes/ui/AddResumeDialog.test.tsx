@@ -63,12 +63,14 @@ describe('AddResumeDialog', () => {
     connectLocal('http://localhost:11434', 'llama3.1:8b');
     const fetch = ollama(JSON.stringify(PARSED));
     const { user, dialog, router } = await openTextForm();
-    expect(await screen.findByText('Здесь будут ваши резюме')).toBeInTheDocument();
+    await expect(screen.findByText('Здесь будут ваши резюме')).resolves.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     const consent = await screen.findByRole('dialog', { name: 'Перед началом' });
     await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/resumes\/r-/));
-    expect(await screen.findByRole('heading', { name: 'Разбираем резюме' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Разбираем резюме' }),
+    ).resolves.toBeInTheDocument();
     const sent = JSON.parse(
       String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
     );
@@ -93,11 +95,12 @@ describe('AddResumeDialog', () => {
     const { user, dialog } = await openTextForm();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent)
+    if (consent) {
       await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Проверьте разбор резюме' }, { timeout: 5000 }),
-    ).toBeInTheDocument();
+    }
+    await expect(
+      screen.findByRole('heading', { name: 'Проверьте разбор резюме' }, { timeout: 5000 }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('Стажёр-аналитик, Альфа Лаб')).toBeInTheDocument();
     expect(screen.getByText('ivan.petrov@mail.ru')).toBeInTheDocument();
     expect(screen.getByText('Python')).toBeInTheDocument();
@@ -109,9 +112,12 @@ describe('AddResumeDialog', () => {
     const { user, dialog, router } = await openTextForm();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent)
+    if (consent) {
       await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
-    expect(await within(dialog).findByText(/Модель не разобрала резюме/)).toBeInTheDocument();
+    }
+    await expect(
+      within(dialog).findByText(/Модель не разобрала резюме/),
+    ).resolves.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/resumes');
     expect(db.resumes).toHaveLength(0);
   });
@@ -126,8 +132,9 @@ describe('AddResumeDialog', () => {
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     const consent = screen.queryByRole('dialog', { name: 'Перед началом' });
-    if (consent)
+    if (consent) {
       await user.click(within(consent).getByRole('button', { name: 'Принимаю и продолжаю' }));
+    }
     await waitFor(() =>
       expect(within(dialog).getAllByText(/Для этого нужна модель/)).toHaveLength(1),
     );

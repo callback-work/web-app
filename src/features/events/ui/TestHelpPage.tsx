@@ -25,9 +25,8 @@ import {
   questionsFor,
   setTestChecks,
   useTestChecks,
-  type AskKey,
-  type Size,
 } from '../model/testTask';
+import type { AskKey, Size } from '../model/testTask';
 import { LetterDialog, TestSubmitDialog } from './EventDialogs';
 
 const SIZE_TONE: Record<Size, 'success' | 'neutral' | 'warning'> = {
@@ -42,7 +41,7 @@ export function TestHelpPage() {
   const f = useFormat();
   const app = useApplication(id);
   const a = app.data;
-  if (app.isError)
+  if (app.isError) {
     return (
       <Empty
         icon="search"
@@ -55,6 +54,7 @@ export function TestHelpPage() {
         }
       />
     );
+  }
   const sub = a
     ? [a.company, a.title, a.testTask?.due && t('test.due', { date: f.day(a.testTask.due) })]
         .filter(Boolean)
@@ -135,12 +135,12 @@ function Body({ a }: { a: Application }) {
           title={t('testHelp.size.title')}
           gap={12}
           aside={
-            est.parts.length ? (
+            est.parts.length > 0 ? (
               <Badge variant={SIZE_TONE[est.size]}>{t(`testHelp.size.${est.size}`)}</Badge>
             ) : undefined
           }
         >
-          {est.parts.length ? (
+          {est.parts.length > 0 ? (
             <>
               <div className="row-wrap" style={{ alignItems: 'baseline' }}>
                 <span data-text-style="heading-sm">
@@ -198,7 +198,7 @@ function Body({ a }: { a: Application }) {
             <Button
               kind="ghost"
               icon="mail"
-              disabled={!picked.length}
+              disabled={picked.length === 0}
               onClick={() => setLetter(true)}
             >
               {t('testHelp.ask.write')}
@@ -211,7 +211,7 @@ function Body({ a }: { a: Application }) {
               <li key={i} className="stack-8" style={{ gap: 4 }}>
                 <span data-text-style="label">
                   {d.date
-                    ? f.cap(f.relDays(d.date)) + ` · ${f.dayShort(d.date)}`
+                    ? `${f.cap(f.relDays(d.date))} · ${f.dayShort(d.date)}`
                     : t('testHelp.plan.order')}
                 </span>
                 <ul data-text-style="body" className="prose-list">

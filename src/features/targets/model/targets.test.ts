@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import i18next, { type TFunction } from 'i18next';
+import i18next from 'i18next';
+import type { TFunction } from 'i18next';
 import { readStored } from '@/shared/lib/storage';
 import { targetsI18n } from '../constants/i18n';
 import { draftMessage } from './draft';
@@ -18,9 +19,8 @@ import {
   useTarget,
   useTargetOf,
   useTargets,
-  type Person,
-  type Target,
 } from './targets';
+import type { Person, Target } from './targets';
 
 const NOW = new Date('2026-12-18T10:00:00Z');
 const all = () => readStored<{ list: Target[] }>('targets', { list: [] }).list;

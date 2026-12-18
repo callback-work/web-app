@@ -83,33 +83,36 @@ export const mailErrorDetail = (e: unknown): string | undefined =>
 type Reply = { error: string } | ({ ok: true } & Record<string, unknown>);
 
 async function call<T>(m: Record<string, unknown>, timeout: number): Promise<T> {
-  if (!presenceStore.get().features.includes('mail')) throw new MailError('noExt');
+  if (!presenceStore.get().features.includes('mail')) {
+    throw new MailError('noExt');
+  }
   let res: Reply;
   try {
     res = await askExtension<Reply>(m, timeout);
   } catch {
     throw new MailError('timeout');
   }
-  if ('error' in res)
+  if ('error' in res) {
     throw new MailError(
       String(res.error),
       'detail' in res && typeof res.detail === 'string' ? res.detail : undefined,
     );
+  }
   return res as T;
 }
 
-const request = <T>(req: Record<string, unknown>, timeout = 150_000) =>
+const request = async <T>(req: Record<string, unknown>, timeout = 150_000) =>
   call<T>({ type: 'mail', req }, timeout);
 
 export const helper = {
-  ping: () => request<{ version: string; accounts: string[] }>({ type: 'ping' }, 15_000),
-  login: (address: string, password: string, host?: string) =>
+  ping: async () => request<{ version: string; accounts: string[] }>({ type: 'ping' }, 15_000),
+  login: async (address: string, password: string, host?: string) =>
     request<{ address: string; host: string }>(
       { type: 'login', address, password, ...(host ? { host } : {}) },
       90_000,
     ),
-  logout: (address: string) => request<{ ok: true }>({ type: 'logout', address }, 15_000),
-  fetch: (address: string, after: Cursor | undefined, sinceDays: number) =>
+  logout: async (address: string) => request<{ ok: true }>({ type: 'logout', address }, 15_000),
+  fetch: async (address: string, after: Cursor | undefined, sinceDays: number) =>
     request<Page>({ type: 'fetch', address, ...(after ? { after } : {}), sinceDays }),
   get: async (address: string, id: string) =>
     (await request<{ letter: Letter }>({ type: 'get', address, id })).letter,
@@ -130,8 +133,14 @@ export function useHelper(): { state: HelperState; version?: string } {
     refetchInterval: (q) => (q.state.data ? false : 3000),
     refetchOnWindowFocus: true,
   });
-  if (!hasMail) return { state: 'noExt' };
-  if (ping.data) return { state: 'ready', version: ping.data.version };
-  if (ping.error) return { state: mailErrorCode(ping.error) === 'noHelper' ? 'missing' : 'broken' };
+  if (!hasMail) {
+    return { state: 'noExt' };
+  }
+  if (ping.data) {
+    return { state: 'ready', version: ping.data.version };
+  }
+  if (ping.error) {
+    return { state: mailErrorCode(ping.error) === 'noHelper' ? 'missing' : 'broken' };
+  }
   return { state: 'checking' };
 }

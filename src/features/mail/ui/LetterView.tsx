@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, ErrorLine, Modal, StatusLine } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
-import { helper, mailErrorCode, type Letter } from '../model/helper';
+import { helper, mailErrorCode } from '../model/helper';
+import type { Letter } from '../model/helper';
 import { useMail } from '../model/store';
 
 const STYLE =
@@ -17,12 +18,13 @@ function page(html: string, images: boolean) {
 function Body({ letter }: { letter: Letter }) {
   const { t } = useT('mail');
   const [images, setImages] = useState(false);
-  if (!letter.html)
+  if (!letter.html) {
     return (
       <div data-text-style="body" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
         {letter.text}
       </div>
     );
+  }
   return (
     <div className="stack-12">
       {!images && /<img\s/i.test(letter.html) && (
@@ -58,7 +60,7 @@ export function LetterDialog({
   const address = useMail((s) => s.address);
   const q = useQuery({
     queryKey: ['mail-letter', address, id],
-    queryFn: () => helper.get(address, id),
+    queryFn: async () => helper.get(address, id),
     enabled: open && !!address,
     retry: false,
     gcTime: 0,
@@ -115,7 +117,9 @@ export function OpenLetterButton({
   const { t } = useT('mail');
   const [open, setOpen] = useState(false);
   const on = useMail((s) => s.status !== 'none');
-  if (!id || !on) return null;
+  if (!id || !on) {
+    return null;
+  }
   return (
     <>
       <Button kind={kind} size={size} icon="mail" onClick={() => setOpen(true)}>

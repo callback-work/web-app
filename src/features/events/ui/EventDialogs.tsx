@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   Avatar,
   Button,
@@ -22,7 +23,8 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { copyText, openMail } from '../model/calendar';
 import { saveDebrief } from '../model/debrief';
-import { DebriefFields, type DebriefDraft } from './DebriefFields';
+import { DebriefFields } from './DebriefFields';
+import type { DebriefDraft } from './DebriefFields';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 
 export function LetterDialog({
@@ -50,7 +52,9 @@ export function LetterDialog({
   const [shown, setShown] = useState(draft);
   if (draft !== shown) {
     setShown(draft);
-    if (body === shown) setBody(draft);
+    if (body === shown) {
+      setBody(draft);
+    }
   }
   return (
     <Modal
@@ -66,7 +70,9 @@ export function LetterDialog({
             size="md"
             icon="copy"
             onClick={async () => {
-              if (await copyText(body)) toast(t('silence.copied'), { icon: 'copy' });
+              if (await copyText(body)) {
+                toast(t('silence.copied'), { icon: 'copy' });
+              }
             }}
           >
             {t('common:copy')}
@@ -275,7 +281,9 @@ export function InvitedDialog({
   const [tried, setTried] = useState(false);
   const save = () => {
     setTried(true);
-    if (!date) return;
+    if (!date) {
+      return;
+    }
     const at = new Date(`${date}T${time || '12:00'}`).toISOString();
     const go = () =>
       update.mutate(
@@ -294,9 +302,11 @@ export function InvitedDialog({
           },
         },
       );
-    if (app.status !== 'interview')
+    if (app.status === 'interview') {
+      go();
+    } else {
       change.mutate({ id: app.id, status: 'interview', source: 'manual' }, { onSuccess: go });
-    else go();
+    }
   };
   return (
     <Modal
@@ -385,7 +395,7 @@ export function HowItWentDialog({
             loading={update.isPending}
             onClick={() => {
               const how = d.how!;
-              const line = `${app.interview?.at ? `${f.day(app.interview.at)} · ` : ''}${t(`after.${how}`)}${d.asked.length ? `: ${d.asked.join(', ')}` : ''}`;
+              const line = `${app.interview?.at ? `${f.day(app.interview.at)} · ` : ''}${t(`after.${how}`)}${d.asked.length > 0 ? `: ${d.asked.join(', ')}` : ''}`;
               saveDebrief({
                 appId: app.id,
                 company: app.company,

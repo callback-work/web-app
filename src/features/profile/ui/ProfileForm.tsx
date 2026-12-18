@@ -10,7 +10,8 @@ import {
 } from '@/shared/ui';
 import { useSuggest } from '@/features/vacancies/model/suggest';
 import { useT } from '@/shared/i18n';
-import { PACE_PLAN, type Format, type Level, type Pace, type Profile } from '../model/store';
+import { PACE_PLAN } from '../model/store';
+import type { Format, Level, Pace, Profile } from '../model/store';
 
 export function ProfileForm({
   value,
@@ -25,7 +26,9 @@ export function ProfileForm({
   const set = (p: Partial<Profile>) => onChange({ ...value, ...p });
   const suggest = useSuggest();
   const addRole = (r: string) => {
-    if (r.trim()) set({ roles: [...value.roles, r.trim()].slice(0, 2) });
+    if (r.trim()) {
+      set({ roles: [...value.roles, r.trim()].slice(0, 2) });
+    }
     setRole('');
     setAdding(false);
   };
@@ -99,13 +102,13 @@ export function ProfileForm({
       <div className="split split-even">
         <NumberInput
           label={t('salary')}
-          value={value.salary || NaN}
+          value={value.salary || Number.NaN}
           onChange={(n) => set({ salary: n || 0 })}
           hint={t('salaryHint')}
         />
         <NumberInput
           label={t('salaryTo')}
-          value={value.salaryTo || NaN}
+          value={value.salaryTo || Number.NaN}
           onChange={(n) => set({ salaryTo: n || undefined })}
           error={value.salaryTo && value.salaryTo < value.salary ? t('salaryToLow') : undefined}
           hint={t('salaryToHint')}
@@ -137,10 +140,10 @@ export function ProfileForm({
         <SwitchRow
           label={t('employers.title')}
           description={value.employers?.length ? t('employers.text') : t('employers.none')}
-          checked={value.hideEmployers !== false}
+          checked={value.hideEmployers}
           onChange={(v) => set({ hideEmployers: v })}
         />
-        {value.hideEmployers !== false && (value.employers?.length ?? 0) > 0 && (
+        {value.hideEmployers && (value.employers?.length ?? 0) > 0 && (
           <TagEditor
             label={t('employers.title')}
             values={value.employers}

@@ -29,7 +29,9 @@ export function LocalModelDialog({
     onSuccess: (list) => setModel(list[0]?.name ?? ''),
   });
   useEffect(() => {
-    if (open) find.reset();
+    if (open) {
+      find.reset();
+    }
   }, [open]);
   const steps = t('local.steps', { returnObjects: true }) as string[];
 
@@ -40,7 +42,7 @@ export function LocalModelDialog({
       title={t('local.title')}
       width={560}
       footer={
-        find.isSuccess && find.data.length ? (
+        find.isSuccess && find.data.length > 0 ? (
           <>
             <Button kind="ghost" size="md" onClick={onClose}>
               {t('common:cancel')}

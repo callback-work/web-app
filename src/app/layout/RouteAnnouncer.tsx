@@ -11,10 +11,14 @@ export function RouteAnnouncer() {
     const loading = t('loading');
     let done = false;
     const settle = (force = false) => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       const h = document.querySelector<HTMLElement>('[data-page-title]');
       const title = h?.textContent?.trim() ?? '';
-      if (!force && (!title || title === loading)) return;
+      if (!force && (!title || title === loading)) {
+        return;
+      }
       done = true;
       observer.disconnect();
       document.title = title && title !== loading ? `${title} · Callback` : 'Callback';

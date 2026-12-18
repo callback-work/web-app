@@ -34,11 +34,9 @@ describe('CompetitionCard', () => {
     const { user, router } = await renderApp('/stats');
     const { saveProfile } = await import('@/features/profile/model/store');
     act(() => saveProfile({ roles: [] }));
-    expect(
-      await screen.findByText(
-        'Укажите роли в профиле поиска, и здесь появится конкуренция по ним.',
-      ),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Укажите роли в профиле поиска, и здесь появится конкуренция по ним.'),
+    ).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Профиль поиска' }));
     expect(router.state.location.pathname).toBe('/settings/profile');
   });

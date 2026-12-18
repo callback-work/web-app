@@ -8,7 +8,7 @@ const load = async () => {
   const store = await import('./store');
   return { ...storage, ...store };
 };
-const tick = () => new Promise((r) => setTimeout(r, 20));
+const tick = async () => new Promise((r) => setTimeout(r, 20));
 const others: BroadcastChannel[] = [];
 
 beforeEach(() => {
@@ -58,7 +58,7 @@ describe('createStore', () => {
     p.postMessage({ type: 'kv', space: 'own', key: 'prefs', value: { b: 7 } });
     await tick();
     expect(s.get()).toEqual({ a: 1, b: 7 });
-    expect(l).toHaveBeenCalledTimes(1);
+    expect(l).toHaveBeenCalledOnce();
     p.postMessage({ type: 'kv', space: 'own', key: 'prefs', value: undefined });
     await tick();
     expect(s.get()).toEqual({ a: 1, b: 1 });
@@ -81,7 +81,7 @@ describe('useStore', () => {
     expect(screen.getByText('n=2')).toBeInTheDocument();
     const before = renders.mock.calls.length;
     act(() => s.set((p) => ({ ...p, other: 'y' })));
-    expect(renders.mock.calls.length).toBe(before);
+    expect(renders.mock.calls).toHaveLength(before);
   });
 
   it('returns the whole state by default', async () => {

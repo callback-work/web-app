@@ -19,7 +19,8 @@ import {
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { buildDocx, downloadBlob } from '@/shared/lib/docx';
-import { sheetText, toDocBlocks, type SheetBlock } from '../model/sheet';
+import { sheetText, toDocBlocks } from '../model/sheet';
+import type { SheetBlock } from '../model/sheet';
 import { ResumeSheet } from './ResumeSheet';
 import type { Resume } from '@/shared/model/types';
 import { ProGate } from '@/features/billing';
@@ -37,12 +38,8 @@ import {
   translate,
   translit,
   useRelocate,
-  type Country,
-  type Lang,
-  type Level,
-  type Line,
-  type Status,
 } from '../model/relocate';
+import type { Country, Lang, Level, Line, Status } from '../model/relocate';
 
 const utc = () => {
   const m = -new Date().getTimezoneOffset();
@@ -53,7 +50,7 @@ export function RelocatePage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const { t } = useT('resumes');
   const q = useResume(id);
-  if (q.isError)
+  if (q.isError) {
     return (
       <Card>
         <Empty
@@ -68,6 +65,7 @@ export function RelocatePage() {
         />
       </Card>
     );
+  }
   return (
     <div className="stack-24">
       <PageHeader title={t('relocate.title')} back="/resumes" sub={q.data?.title} />
@@ -136,9 +134,11 @@ function Body({ r }: { r: Resume }) {
     },
     { kind: 'section', text: d.experience },
     ...r.experience.flatMap((x, i): SheetBlock[] => {
-      const role = tr(`exp${i}.role`),
-        company = tr(`exp${i}.company`);
-      if (!x.role.trim() && !x.company.trim()) return [];
+      const role = tr(`exp${i}.role`);
+      const company = tr(`exp${i}.company`);
+      if (!x.role.trim() && !x.company.trim()) {
+        return [];
+      }
       return [
         {
           kind: 'job',
@@ -186,10 +186,10 @@ function Body({ r }: { r: Resume }) {
       );
     }, 1200);
   };
-  const file = `${name.replace(/\s+/g, '_')}_${d.cv}_${lang.toUpperCase()}`;
+  const file = `${name.replaceAll(/\s+/g, '_')}_${d.cv}_${lang.toUpperCase()}`;
   const text = sheetText(blocks);
 
-  const checks: { ok: boolean; title: string; text: string }[] = [
+  const checks: Array<{ ok: boolean; title: string; text: string }> = [
     {
       ok: todo === 0,
       title: todo ? t('relocate.check.todo', { count: todo }) : t('relocate.check.allDone'),
@@ -219,21 +219,7 @@ function Body({ r }: { r: Resume }) {
   return (
     <div className="split">
       <div className="stack-24">
-        {!done ? (
-          <Card title={t('relocate.start.title')} gap={12}>
-            <p data-text-style="body" className="muted">
-              {t('relocate.start.text', { count: lines.length, lang: t(`relocate.lang.${lang}`) })}
-            </p>
-            <div className="row">
-              <Button size="md" icon="globe" loading={busy} onClick={run}>
-                {t('relocate.start.run', { lang: t(`relocate.lang.${lang}`) })}
-              </Button>
-            </div>
-            <p data-text-style="body-sm" className="muted">
-              {t('relocate.start.note')}
-            </p>
-          </Card>
-        ) : (
+        {done ? (
           <>
             <Card
               title={t('relocate.preview', { country: t(`relocate.country.${s.country}`) })}
@@ -265,7 +251,9 @@ function Body({ r }: { r: Resume }) {
                   kind="ghost"
                   icon="copy"
                   onClick={async () => {
-                    if (await copyText(text)) toast(t('common:copied'), { icon: 'copy' });
+                    if (await copyText(text)) {
+                      toast(t('common:copied'), { icon: 'copy' });
+                    }
                   }}
                 >
                   {t('relocate.copy')}
@@ -312,6 +300,20 @@ function Body({ r }: { r: Resume }) {
               </div>
             </Card>
           </>
+        ) : (
+          <Card title={t('relocate.start.title')} gap={12}>
+            <p data-text-style="body" className="muted">
+              {t('relocate.start.text', { count: lines.length, lang: t(`relocate.lang.${lang}`) })}
+            </p>
+            <div className="row">
+              <Button size="md" icon="globe" loading={busy} onClick={run}>
+                {t('relocate.start.run', { lang: t(`relocate.lang.${lang}`) })}
+              </Button>
+            </div>
+            <p data-text-style="body-sm" className="muted">
+              {t('relocate.start.note')}
+            </p>
+          </Card>
         )}
       </div>
       <div className="stack-24">

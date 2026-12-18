@@ -16,10 +16,12 @@ export function PayPage() {
   const [exp, setExp] = useState('');
   const [cvc, setCvc] = useState('');
   const [state, setState] = useState<'idle' | 'checking' | 'declined'>('idle');
-  const digits = card.replace(/\D/g, '');
+  const digits = card.replaceAll(/\D/g, '');
   const price = PRICE[plan] ?? 790;
   const pay = () => {
-    if (digits.length < 16) return;
+    if (digits.length < 16) {
+      return;
+    }
     setState('checking');
     setTimeout(() => {
       if (digits.startsWith('4000')) {
@@ -32,9 +34,9 @@ export function PayPage() {
   };
   const fmt = (v: string) =>
     v
-      .replace(/\D/g, '')
+      .replaceAll(/\D/g, '')
       .slice(0, 16)
-      .replace(/(\d{4})(?=\d)/g, '$1 ');
+      .replaceAll(/(\d{4})(?=\d)/g, '$1 ');
   return (
     <BareFrame width={480} home="/settings/plan">
       <h1 className="sr-only" data-page-title>
@@ -87,7 +89,7 @@ export function PayPage() {
             autoComplete="off"
             placeholder={t('pay.cvcPh')}
             value={cvc}
-            onChange={(e) => setCvc(e.target.value.replace(/\D/g, '').slice(0, 3))}
+            onChange={(e) => setCvc(e.target.value.replaceAll(/\D/g, '').slice(0, 3))}
             type="password"
           />
         </div>

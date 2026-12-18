@@ -45,7 +45,7 @@ const P: Profile = {
   roles: ['Аналитик данных'],
   level: 'junior',
   cities: 'Москва',
-  salary: 90000,
+  salary: 90_000,
   format: 'any',
   pace: 'normal',
   stop: '',
@@ -96,7 +96,7 @@ describe('smartTips', () => {
       title: { now: 'Аналитик', top: 'Аналитик данных', n: 2 },
       add: [{ skill: 'Power BI', n: 3, fact: 'Делал дашборды в Power BI' }],
       missing: [{ skill: 'Tableau', n: 2 }],
-      salary: 90000,
+      salary: 90_000,
     });
   });
 
@@ -118,7 +118,7 @@ describe('smartTips', () => {
       title: undefined,
       add: [],
       missing: [],
-      salary: 90000,
+      salary: 90_000,
     });
   });
 });

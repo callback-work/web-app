@@ -1,12 +1,5 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  type ComponentProps,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { useEffect, useId, useRef } from 'react';
+import type { ComponentProps, InputHTMLAttributes, ReactNode, Ref } from 'react';
 import {
   Checkbox,
   CheckboxCheckedIcon,
@@ -52,7 +45,8 @@ import {
   ToggleGroupToggle,
 } from './vega';
 import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon } from '@vega-ui/icons';
-import { Icon, Spinner, type ControlSize } from './primitives';
+import { Icon, Spinner } from './primitives';
+import type { ControlSize } from './primitives';
 import type { IconName } from './icons';
 
 interface FieldBase {
@@ -63,7 +57,9 @@ interface FieldBase {
 }
 
 function Hint({ id, hint, error }: { id: string; hint?: ReactNode; error?: ReactNode }) {
-  if (!hint && !error) return null;
+  if (!hint && !error) {
+    return null;
+  }
   return (
     <span
       id={id}
@@ -168,7 +164,7 @@ export function SelectField<V extends string>({
   size = 'md',
 }: {
   label?: ReactNode;
-  options: Option<V>[];
+  options: Array<Option<V>>;
   value: V;
   onChange: (v: V) => void;
   hint?: ReactNode;
@@ -269,17 +265,24 @@ export function ComboField({
   const own = multi || !!onPick;
   useEffect(() => {
     const el = ref.current;
-    if (!el || !own) return;
+    if (!el || !own) {
+      return;
+    }
     const keep = (e: InputEvent) => {
-      if (e.inputType === 'insertReplacementText') e.preventDefault();
+      if (e.inputType === 'insertReplacementText') {
+        e.preventDefault();
+      }
     };
     el.addEventListener('beforeinput', keep);
     return () => el.removeEventListener('beforeinput', keep);
   }, [own]);
   const pick = (v: string | null) => {
-    if (v == null) return;
-    if (onPick) onPick(v);
-    else if (multi)
+    if (v == null) {
+      return;
+    }
+    if (onPick) {
+      onPick(v);
+    } else if (multi) {
       onChange(
         [
           ...parts
@@ -289,6 +292,7 @@ export function ComboField({
           v,
         ].join(', '),
       );
+    }
   };
   return (
     <div className="cb-field" data-invalid={error ? true : undefined}>
@@ -390,7 +394,7 @@ export function ChoiceTiles<V extends string>({
   label: string;
   value?: V;
   onChange: (v: V) => void;
-  items: { value: V; title: string; icon: IconName }[];
+  items: Array<{ value: V; title: string; icon: IconName }>;
 }) {
   return (
     <ToggleGroup
@@ -447,7 +451,7 @@ export function Segmented<V extends string>({
   name,
   stretch,
 }: {
-  items: Option<V>[];
+  items: Array<Option<V>>;
   value: V;
   onChange: (v: V) => void;
   label: string;
@@ -499,7 +503,13 @@ export function Tabs<V extends string>({
   );
 }
 
-export function TabList<V extends string>({ items, label }: { items: Option<V>[]; label: string }) {
+export function TabList<V extends string>({
+  items,
+  label,
+}: {
+  items: Array<Option<V>>;
+  label: string;
+}) {
   return (
     <TabsList aria-label={label} className="cb-tab-list">
       {items.map((it) => (
@@ -551,7 +561,9 @@ export function FileDrop({
       accept={accept}
       disabled={loading}
       onChangeFiles={(files) => {
-        if (files[0]) onFile(files[0]);
+        if (files[0]) {
+          onFile(files[0]);
+        }
       }}
     >
       <FileFieldTarget className="cb-drop" onRejectFiles={() => onReject?.()}>
@@ -628,7 +640,7 @@ export function RadioRows<V extends string>({
   label,
   name,
 }: {
-  items: RadioItem<V>[];
+  items: Array<RadioItem<V>>;
   value: V;
   onChange: (v: V) => void;
   label: string;
@@ -683,7 +695,7 @@ export function CheckRows<V extends string>({
   onChange,
   label,
 }: {
-  items: CheckItem<V>[];
+  items: Array<CheckItem<V>>;
   value: V[];
   onChange: (v: V[]) => void;
   label: string;
@@ -755,6 +767,25 @@ import {
   Popover as VPopover,
   PopoverContent as VPopoverContent,
   PopoverTrigger as VPopoverTrigger,
+  MonthField,
+  MonthFieldInput,
+  NumberField,
+  NumberFieldInput,
+  PasswordField,
+  PasswordFieldHiddenIcon,
+  PasswordFieldInput,
+  PasswordFieldShownIcon,
+  PasswordFieldToggle,
+  PinField,
+  PinFieldInput,
+  PinFieldSlot,
+  TimeField,
+  TimeFieldColumn,
+  TimeFieldInput,
+  TimeFieldOption,
+  TimeFieldTrigger,
+  WheelPicker,
+  WheelPickerFace,
 } from '@vega-ui/react';
 import { useTranslation } from 'react-i18next';
 
@@ -861,28 +892,6 @@ export function DateInput({
     </div>
   );
 }
-
-import {
-  MonthField,
-  MonthFieldInput,
-  NumberField,
-  NumberFieldInput,
-  PasswordField,
-  PasswordFieldHiddenIcon,
-  PasswordFieldInput,
-  PasswordFieldShownIcon,
-  PasswordFieldToggle,
-  PinField,
-  PinFieldInput,
-  PinFieldSlot,
-  TimeField,
-  TimeFieldColumn,
-  TimeFieldInput,
-  TimeFieldOption,
-  TimeFieldTrigger,
-  WheelPicker,
-  WheelPickerFace,
-} from '@vega-ui/react';
 
 function FieldFrame({
   id,

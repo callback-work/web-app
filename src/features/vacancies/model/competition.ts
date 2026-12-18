@@ -14,7 +14,7 @@ export type Level = 'low' | 'normal' | 'high' | 'veryHigh';
 
 export const REPORT_DATE = '2026-12-01';
 
-const AREAS: [Area, RegExp][] = [
+const AREAS: Array<[Area, RegExp]> = [
   ['product', /продукт|product/i],
   ['analytics', /аналит|analyst|analytics|data|bi\b|данн/i],
   ['qa', /тестиров|qa\b|quality/i],
@@ -25,7 +25,7 @@ const AREAS: [Area, RegExp][] = [
   ['hr', /hr|рекрут|recruit|подбор/i],
   ['pm', /проект|project|scrum|delivery/i],
 ];
-const REGIONS: [Region, RegExp][] = [
+const REGIONS: Array<[Region, RegExp]> = [
   ['msk', /москв|moscow/i],
   ['spb', /петербург|спб|petersburg/i],
 ];
@@ -33,14 +33,14 @@ const REGIONS: [Region, RegExp][] = [
 const INDEX: Record<Area, Record<Region, [number, number]>> = {
   analytics: { msk: [11.4, 10.2], spb: [12.8, 12.1], ru: [9.6, 9.1] },
   product: { msk: [14.2, 13.5], spb: [15.1, 15.6], ru: [12.3, 11.8] },
-  dev: { msk: [6.1, 5.4], spb: [7.0, 6.6], ru: [5.2, 4.9] },
-  qa: { msk: [13.7, 12.4], spb: [14.5, 13.9], ru: [11.9, 11.0] },
+  dev: { msk: [6.1, 5.4], spb: [7, 6.6], ru: [5.2, 4.9] },
+  qa: { msk: [13.7, 12.4], spb: [14.5, 13.9], ru: [11.9, 11] },
   design: { msk: [16.3, 15.8], spb: [17.2, 16.4], ru: [14.8, 14.1] },
   marketing: { msk: [10.5, 10.9], spb: [11.6, 11.2], ru: [9.4, 9.7] },
-  sales: { msk: [2.4, 2.6], spb: [2.9, 3.0], ru: [2.1, 2.2] },
-  hr: { msk: [9.8, 9.1], spb: [10.4, 10.0], ru: [8.7, 8.3] },
+  sales: { msk: [2.4, 2.6], spb: [2.9, 3], ru: [2.1, 2.2] },
+  hr: { msk: [9.8, 9.1], spb: [10.4, 10], ru: [8.7, 8.3] },
   pm: { msk: [8.9, 8.2], spb: [9.6, 9.4], ru: [7.8, 7.5] },
-  other: { msk: [7.2, 7.0], spb: [7.8, 7.6], ru: [6.5, 6.4] },
+  other: { msk: [7.2, 7], spb: [7.8, 7.6], ru: [6.5, 6.4] },
 };
 
 export const areaOf = (role: string): Area => AREAS.find(([, re]) => re.test(role))?.[0] ?? 'other';

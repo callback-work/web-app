@@ -81,7 +81,7 @@ function Arcs({
   total,
 }: {
   size: number;
-  parts: { key: string; value: number; color?: string }[];
+  parts: Array<{ key: string; value: number; color?: string }>;
   total: number;
 }) {
   const stroke = Math.max(4, Math.round(size * RATIO));
@@ -171,7 +171,7 @@ export function Donut({
   size = 148,
   center,
 }: {
-  items: { key: string; value: number; color: string }[];
+  items: Array<{ key: string; value: number; color: string }>;
   size?: number;
   center?: ReactNode;
 }) {

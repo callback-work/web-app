@@ -26,14 +26,16 @@ import {
   resumeCollect,
   stopCollect,
   useCollect,
-  type CollectState,
 } from '../model/collect';
+import type { CollectState } from '../model/collect';
 import { modelReady } from '../model/classify';
 import { mailStore, useMail } from '../model/store';
 import { useFormat } from '@/shared/lib/intl';
 
 function progressText(t: TFunction, s: Pick<CollectState, 'read' | 'total'>) {
-  if (!s.total && !s.read) return t('collect.searching');
+  if (!s.total && !s.read) {
+    return t('collect.searching');
+  }
   return s.total
     ? t('collect.progress', { n: s.read, total: s.total })
     : t('collect.progressNoTotal', { n: s.read });
@@ -52,7 +54,9 @@ const unansweredOf = (apps: Application[]) =>
 let following: { key: string; off: () => void } | null = null;
 
 function unfollow() {
-  if (!following) return;
+  if (!following) {
+    return;
+  }
   following.off();
   toastQueue.close(following.key);
   following = null;
@@ -68,9 +72,11 @@ function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigat
   });
   const off = collectStore.subscribe(() => {
     const s = collectStore.get();
-    if (s.status === 'run') return;
+    if (s.status === 'run') {
+      return;
+    }
     unfollow();
-    if (s.status === 'done')
+    if (s.status === 'done') {
       toast(t('collect.doneTitle'), {
         tone: 'success',
         detail: t('collect.doneText', { n: s.apps.length, q: s.review }),
@@ -78,14 +84,17 @@ function followInBackground(t: TFunction, navigate: ReturnType<typeof useNavigat
           ? { label: t('collect.review'), onClick: () => void navigate({ to: '/mail/review' }) }
           : open,
       });
-    if (s.status === 'empty')
+    }
+    if (s.status === 'empty') {
       toast(t('collect.empty.title'), { detail: t('collect.empty.text'), action: open });
-    if (s.status === 'failed')
+    }
+    if (s.status === 'failed') {
       toast(t('collect.failedTitle'), {
         tone: 'error',
         detail: t(`errors.${s.error ?? 'internal'}`),
         action: open,
       });
+    }
   });
   following = { key, off };
 }
@@ -105,15 +114,20 @@ export function CollectPage() {
   useEffect(() => {
     unfollow();
     const { status } = collectStore.get();
-    if (mail !== 'none' && status === 'idle' && mailStore.get().history !== 'done')
+    if (mail !== 'none' && status === 'idle' && mailStore.get().history !== 'done') {
       collectHistory();
+    }
     return () => {
       const { t, navigate } = latest.current;
-      if (collectStore.get().status === 'run') followInBackground(t, navigate);
+      if (collectStore.get().status === 'run') {
+        followInBackground(t, navigate);
+      }
     };
   }, []);
   useEffect(() => {
-    if (s.apps.length) void qc.invalidateQueries({ queryKey: trackerKeys.all });
+    if (s.apps.length > 0) {
+      void qc.invalidateQueries({ queryKey: trackerKeys.all });
+    }
   }, [s.apps.length, qc]);
 
   if (mail === 'none') {

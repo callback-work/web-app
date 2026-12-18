@@ -41,13 +41,17 @@ export function MailSettings() {
     try {
       const n = await helper.check();
       markChecked();
-      if (mail.status === 'expired') setMailStatus('connected');
+      if (mail.status === 'expired') {
+        setMailStatus('connected');
+      }
       toast(n ? t('settings.checkedSome', { count: n }) : t('settings.checkedNone'), {
         icon: 'mail',
       });
-    } catch (e) {
-      const code = mailErrorCode(e);
-      if (code === 'auth') setMailStatus('expired');
+    } catch (error) {
+      const code = mailErrorCode(error);
+      if (code === 'auth') {
+        setMailStatus('expired');
+      }
       toast(t(`errors.${code}`), { tone: 'error' });
     } finally {
       setChecking(false);
@@ -138,7 +142,7 @@ function RulesCard() {
       <p data-text-style="body-sm" className="muted">
         {t('settings.rules.text')}
       </p>
-      {rules.length ? (
+      {rules.length > 0 ? (
         <div>
           {rules.map((r, i) => (
             <InfoRow

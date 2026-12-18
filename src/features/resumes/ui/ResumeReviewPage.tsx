@@ -46,11 +46,13 @@ export function ResumeReviewPage() {
   const q = useResume(id);
   const [stage, setStage] = useState(search.parsed ? 0 : 4);
   useEffect(() => {
-    if (stage >= 4) return;
+    if (stage >= 4) {
+      return;
+    }
     const h = setTimeout(() => setStage((s) => s + 1), 700);
     return () => clearTimeout(h);
   }, [stage]);
-  if (q.isError)
+  if (q.isError) {
     return (
       <Card>
         <Empty
@@ -65,12 +67,14 @@ export function ResumeReviewPage() {
         />
       </Card>
     );
-  if (!q.data)
+  }
+  if (!q.data) {
     return (
       <Card>
         <Skeleton h={200} r={16} />
       </Card>
     );
+  }
   return <Review key={q.data.id} r={q.data} stage={stage} fresh={!!search.parsed} />;
 }
 
@@ -83,7 +87,9 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   const [skill, setSkill] = useState('');
   const suggest = useSuggest();
   const addSkill = (s: string) => {
-    if (s.trim() && !d.skills.includes(s.trim())) save({ skills: [...d.skills, s.trim()] });
+    if (s.trim() && !d.skills.includes(s.trim())) {
+      save({ skills: [...d.skills, s.trim()] });
+    }
     setSkill('');
   };
   const [profile, setProfile] = useState(false);
@@ -128,8 +134,11 @@ function Review({ r, stage, fresh }: { r: Resume; stage: number; fresh: boolean 
   );
   const confirm = () => {
     toast(t('review.confirmed'), { tone: 'success' });
-    if (fresh) setProfile(true);
-    else void navigate({ to: '/resumes' });
+    if (fresh) {
+      setProfile(true);
+    } else {
+      void navigate({ to: '/resumes' });
+    }
   };
 
   if (!loading && d.experience.length === 0 && edit !== 'exp') {

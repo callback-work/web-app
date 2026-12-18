@@ -8,7 +8,7 @@ const load = async () => {
   const db = await import('./db');
   return { idb, storage, ...db };
 };
-const tick = () => new Promise((r) => setTimeout(r, 30));
+const tick = async () => new Promise((r) => setTimeout(r, 30));
 const empty = () => ({ applications: [], vacancies: [], resumes: [] });
 const others: BroadcastChannel[] = [];
 const peer = () => {
@@ -86,7 +86,7 @@ describe('fillDb and persist', () => {
     m.persist();
     m.persist();
     await tick();
-    expect(await m.idb.readRows()).toEqual({
+    await expect(m.idb.readRows()).resolves.toEqual({
       applications: [{ id: 'a', n: 2 }],
       vacancies: [{ id: 'v' }],
       resumes: [],
@@ -145,12 +145,12 @@ describe('onDbChange', () => {
     expect(cb).not.toHaveBeenCalled();
     p.postMessage({ type: 'rows', space: 'own' });
     await tick();
-    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledOnce();
     expect(m.db.applications).toEqual([{ id: 'remote' }]);
     off();
     p.postMessage({ type: 'rows', space: 'own' });
     await tick();
-    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledOnce();
   });
 
   it('does not echo remote rows back to IndexedDB', async () => {

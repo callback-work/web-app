@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ButtonBase, Icon, type IconName } from '@/shared/ui';
+import { ButtonBase, Icon } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { Sheet, SheetContent, SheetHandle } from '@/shared/ui/vega';
 import { FOOT_NAV, MAIN_NAV, isCurrent } from './nav';
 
-const ACTIONS: { id: string; icon: IconName; to: string }[] = [
+const ACTIONS: Array<{ id: string; icon: IconName; to: string }> = [
   { id: 'addApplication', icon: 'plus', to: '/tracker' },
   { id: 'addVacancy', icon: 'vacancies', to: '/vacancies' },
   { id: 'addResume', icon: 'upload', to: '/resumes' },
@@ -33,7 +34,9 @@ export function BottomDock({
 
   useLayoutEffect(() => {
     const el = head.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const measure = () => setBar(Math.round(el.offsetTop + el.offsetHeight));
     measure();
     const ro = new ResizeObserver(measure);
@@ -43,7 +46,9 @@ export function BottomDock({
 
   const close = useCallback((focusMore = false) => {
     setSnap(0);
-    if (focusMore) moreBtn.current?.focus();
+    if (focusMore) {
+      moreBtn.current?.focus();
+    }
   }, []);
 
   useEffect(() => setSnap(0), [path]);
@@ -51,7 +56,9 @@ export function BottomDock({
   useEffect(() => {
     const behind = [document.getElementById('content'), document.querySelector('.cb-topbar')];
     behind.forEach((el) => el?.toggleAttribute('inert', open));
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();

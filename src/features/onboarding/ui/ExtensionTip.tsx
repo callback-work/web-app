@@ -7,7 +7,9 @@ export function ExtensionTip() {
   const { t } = useT('onboarding');
   const { installed } = useExtension();
   const state = useOnboarding((s) => s.extTip);
-  if (installed || state === 'dismissed') return null;
+  if (installed || state === 'dismissed') {
+    return null;
+  }
   const ok = extensionSupported();
   return (
     <Card tint="white" gap={10}>

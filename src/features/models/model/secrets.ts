@@ -3,11 +3,16 @@ import { readStored, writeStored } from '@/shared/lib/storage';
 const DEVICE = 'deviceKey';
 const SECRETS = 'secrets';
 
-type Sealed = { iv: Uint8Array; data: ArrayBuffer };
+interface Sealed {
+  iv: Uint8Array;
+  data: ArrayBuffer;
+}
 
 async function deviceKey(): Promise<CryptoKey> {
   const saved = readStored<CryptoKey | null>(DEVICE, null);
-  if (saved) return saved;
+  if (saved) {
+    return saved;
+  }
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
     'encrypt',
     'decrypt',
@@ -28,7 +33,9 @@ export async function saveSecret(id: string, secret: string) {
 
 export async function readSecret(id: string): Promise<string | null> {
   const sealed = readStored<Record<string, Sealed>>(SECRETS, {})[id];
-  if (!sealed) return null;
+  if (!sealed) {
+    return null;
+  }
   try {
     const plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: sealed.iv as BufferSource },

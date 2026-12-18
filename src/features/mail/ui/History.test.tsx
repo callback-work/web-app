@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderApp } from '@/test/app';
 import { collectStore } from '../model/collect';
-import { mailStore, type MailState } from '../model/store';
+import { mailStore } from '../model/store';
+import type { MailState } from '../model/store';
 import { reviewStore } from '../model/review';
 
 const NOTICE = /письма за 3 месяца ещё не разобраны/;

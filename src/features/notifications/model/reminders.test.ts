@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next';
 import '@/app/i18n';
 import { db } from '@/shared/api/db';
 import type { Application } from '@/shared/model/types';
-import { notifyPrefs, type NotifyPrefs } from './prefs';
+import { notifyPrefs } from './prefs';
+import type { NotifyPrefs } from './prefs';
 import { currentReminders, upcomingReminders } from './reminders';
 import { stubNotification } from './fakeNotification';
 

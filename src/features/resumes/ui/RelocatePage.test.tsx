@@ -7,16 +7,16 @@ beforeEach(() => window.localStorage.setItem('callback:space', 'sample'));
 describe('RelocatePage', () => {
   it('translates the resume for the US and lets the user fix lines', async () => {
     const { user } = await renderApp('/resumes/r-main/relocate');
-    expect(
-      await screen.findByRole('heading', { name: 'Адаптация под международный рынок' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Адаптация под международный рынок' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('Имя: Viacheslav Dodonov')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: /США/ }));
     expect(screen.getByRole('heading', { name: 'Проверка: США' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Перевести на английский' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Резюме · США' }, { timeout: 3000 }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Резюме · США' }, { timeout: 3000 }),
+    ).resolves.toBeInTheDocument();
     const sheet = screen.getByRole('article');
     expect(within(sheet).getByRole('heading', { name: 'Viacheslav Dodonov' })).toBeInTheDocument();
     expect(within(sheet).getByText('Junior Data Analyst')).toBeInTheDocument();

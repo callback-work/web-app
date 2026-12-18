@@ -15,7 +15,7 @@ const ANALYSIS = {
   company: 'Северный Ветер',
   city: 'Казань',
   format: 'remote',
-  salaryFrom: 120000,
+  salaryFrom: 120_000,
   salaryTo: null,
   duties: ['Считать метрики маркетплейса'],
   requirements: [
@@ -45,9 +45,9 @@ beforeEach(() => {
 describe('VacancyPage', () => {
   it('shows the verdict, requirements and company for a sample vacancy', async () => {
     const { user } = await renderApp('/vacancies/v-alfa');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Junior Data Analyst' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Junior Data Analyst' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('86')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Стоит откликнуться' })).toBeInTheDocument();
     expect(
@@ -65,12 +65,12 @@ describe('VacancyPage', () => {
       expect.stringContaining('/adapt/v-alfa'),
     );
     await user.click(screen.getByRole('button', { name: 'Сохранено' }));
-    expect(await screen.findByRole('button', { name: 'Сохранить' })).toBeInTheDocument();
+    await expect(screen.findByRole('button', { name: 'Сохранить' })).resolves.toBeInTheDocument();
   });
 
   it('says when the vacancy is gone', async () => {
     await renderApp('/vacancies/nope');
-    expect(await screen.findByText('Вакансия не найдена')).toBeInTheDocument();
+    await expect(screen.findByText('Вакансия не найдена')).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'К вакансиям' })).toBeInTheDocument();
   });
 
@@ -86,11 +86,11 @@ describe('VacancyPage', () => {
     const view = await renderApp('/vacancies');
     const v = await vacanciesApi.add(TEXT);
     await view.router.navigate({ to: `/vacancies/${v.id}` });
-    expect(
-      await screen.findByText(/Модель разбирает вакансию и сверяет требования с резюме/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Модель разбирает вакансию и сверяет требования с резюме/),
+    ).resolves.toBeInTheDocument();
     expect(screen.queryByText(/Для этого нужна модель/)).not.toBeInTheDocument();
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     const body = JSON.parse(
       String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
     );
@@ -98,7 +98,7 @@ describe('VacancyPage', () => {
     expect(body.messages[1].content).toContain('Должность: Junior аналитик данных');
     expect(body.messages[1].content).not.toContain('v.dodonov@mail.ru');
     answer(new Response(JSON.stringify({ message: { content: JSON.stringify(ANALYSIS) } })));
-    expect(await screen.findByText('Писал запросы к базе')).toBeInTheDocument();
+    await expect(screen.findByText('Писал запросы к базе')).resolves.toBeInTheDocument();
     expect(screen.getByText('80')).toBeInTheDocument();
     expect(screen.queryByText('быстрая оценка')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Аналитик данных' })).toBeInTheDocument();

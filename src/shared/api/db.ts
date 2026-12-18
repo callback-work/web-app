@@ -1,14 +1,7 @@
 import type { Application, Resume, Vacancy } from '@/shared/model/types';
 import { addDays } from '@/shared/lib/intl';
-import {
-  channel,
-  currentSpace,
-  readRows,
-  writeIdb,
-  ROW_STORES,
-  type Loaded,
-  type RowStore,
-} from '@/shared/lib/idb';
+import { channel, currentSpace, readRows, writeIdb, ROW_STORES } from '@/shared/lib/idb';
+import type { Loaded, RowStore } from '@/shared/lib/idb';
 import { readStored, writeStored } from '@/shared/lib/storage';
 
 export interface Db {
@@ -28,7 +21,9 @@ export function migrateDb(saved: SavedDb): Db {
   const from = typeof saved.version === 'number' ? saved.version : 0;
   if (from < VERSION) {
     writeStored(`db.v${from}`, saved);
-    for (let v = from; v < VERSION; v++) MIGRATIONS[v]?.(saved);
+    for (let v = from; v < VERSION; v++) {
+      MIGRATIONS[v]?.(saved);
+    }
   }
   return {
     ...saved,
@@ -48,7 +43,9 @@ const written: Record<RowStore, Map<string, string>> = {
 };
 
 function remember(rows: Loaded['rows']) {
-  for (const s of ROW_STORES) written[s] = new Map(rows[s].map((x) => [x.id, JSON.stringify(x)]));
+  for (const s of ROW_STORES) {
+    written[s] = new Map(rows[s].map((x) => [x.id, JSON.stringify(x)]));
+  }
 }
 
 export function fillDb(rows: Loaded['rows']) {
@@ -65,22 +62,30 @@ export function fillDb(rows: Loaded['rows']) {
 let queued = false;
 
 export function persist() {
-  if (queued) return;
+  if (queued) {
+    return;
+  }
   queued = true;
   queueMicrotask(() => {
     queued = false;
     const rows: Partial<Record<RowStore, { put: unknown[]; del: string[] }>> = {};
     for (const s of ROW_STORES) {
-      const now = new Map((db[s] as { id: string }[]).map((x) => [x.id, JSON.stringify(x)]));
+      const now = new Map((db[s] as Array<{ id: string }>).map((x) => [x.id, JSON.stringify(x)]));
       const put = [...now]
         .filter(([id, json]) => written[s].get(id) !== json)
         .map(([id]) => JSON.parse(now.get(id)!));
       const del = [...written[s].keys()].filter((id) => !now.has(id));
-      if (put.length || del.length) rows[s] = { put, del };
+      if (put.length > 0 || del.length > 0) {
+        rows[s] = { put, del };
+      }
       written[s] = now;
     }
-    if (!Object.keys(rows).length) return;
-    if (readStored('dbVersion', 0) !== db.version) writeStored('dbVersion', db.version);
+    if (Object.keys(rows).length === 0) {
+      return;
+    }
+    if (readStored('dbVersion', 0) !== db.version) {
+      writeStored('dbVersion', db.version);
+    }
     void writeIdb({ rows }).then(() => channel?.postMessage({ type: 'rows', space }));
   });
 }
@@ -97,9 +102,13 @@ export function onDbChange(cb: () => void) {
 }
 
 channel?.addEventListener('message', (e: MessageEvent<{ type?: string; space?: string }>) => {
-  if (e.data?.type !== 'rows' || e.data.space !== space) return;
+  if (e.data?.type !== 'rows' || e.data.space !== space) {
+    return;
+  }
   void readRows().then((rows) => {
-    if (!rows) return;
+    if (!rows) {
+      return;
+    }
     Object.assign(db, rows);
     remember(rows);
     listeners.forEach((l) => l());

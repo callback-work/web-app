@@ -18,7 +18,7 @@ describe('ModelsSettings', () => {
 
   it('says no model is connected', async () => {
     await renderApp('/settings/models');
-    expect(await screen.findByText(/Модель не подключена/)).toBeInTheDocument();
+    await expect(screen.findByText(/Модель не подключена/)).resolves.toBeInTheDocument();
     expect(screen.getByText(/Подойдёт ключ Anthropic, OpenAI, Google или xAI/)).toBeInTheDocument();
   });
 
@@ -38,15 +38,15 @@ describe('ModelsSettings', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Модель на этом компьютере' });
     expect(within(dialog).getByLabelText('Адрес Ollama')).toHaveValue('http://localhost:11434');
     await user.click(within(dialog).getByRole('button', { name: 'Найти модели' }));
-    expect(
-      await within(dialog).findByText('Ollama отвечает. Нашли моделей: 2.'),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText('Ollama отвечает. Нашли моделей: 2.'),
+    ).resolves.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('http://localhost:11434/api/tags', expect.anything());
     await user.click(within(dialog).getByRole('radio', { name: /qwen2\.5:7b/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Использовать' }));
-    expect(
-      await screen.findByText('Модель qwen2.5:7b на этом компьютере подключена'),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Модель qwen2.5:7b на этом компьютере подключена'),
+    ).resolves.toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText(/Модель не подключена/)).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Отключить' })).toBeInTheDocument();
     expect(screen.getByText('Модель для каждой задачи')).toBeInTheDocument();
@@ -59,9 +59,9 @@ describe('ModelsSettings', () => {
     const { user } = await renderApp('/settings/models?local=true');
     const dialog = await screen.findByRole('dialog', { name: 'Модель на этом компьютере' });
     await user.click(within(dialog).getByRole('button', { name: 'Найти модели' }));
-    expect(
-      await within(dialog).findByText(/Ollama не отвечает по этому адресу/),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText(/Ollama не отвечает по этому адресу/),
+    ).resolves.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
   });
 
@@ -78,14 +78,14 @@ describe('ModelsSettings', () => {
     expect(within(dialog).getByRole('button', { name: 'Проверить ключ' })).toBeDisabled();
     await user.type(within(dialog).getByLabelText('Ключ'), 'sk-test-0000');
     await user.click(within(dialog).getByRole('button', { name: 'Проверить ключ' }));
-    expect(
-      await within(dialog).findByText('Ключ подошёл. По нему доступно моделей: 2.'),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText('Ключ подошёл. По нему доступно моделей: 2.'),
+    ).resolves.toBeInTheDocument();
     const init = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-test-0000');
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить ключ' }));
-    expect(await screen.findByText('Ключ OpenAI сохранён')).toBeInTheDocument();
-    expect(await screen.findByText('sk-test-…0000')).toBeInTheDocument();
+    await expect(screen.findByText('Ключ OpenAI сохранён')).resolves.toBeInTheDocument();
+    await expect(screen.findByText('sk-test-…0000')).resolves.toBeInTheDocument();
     expect(screen.getByText('Работает')).toBeInTheDocument();
     expect(screen.queryByText(/Модель не подключена/)).not.toBeInTheDocument();
   });
@@ -96,7 +96,9 @@ describe('ModelsSettings', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Добавить ключ' });
     await user.type(within(dialog).getByLabelText('Ключ'), 'sk-test-0000');
     await user.click(within(dialog).getByRole('button', { name: 'Проверить ключ' }));
-    expect(await within(dialog).findByText(/Anthropic ответил: неверный ключ/)).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText(/Anthropic ответил: неверный ключ/),
+    ).resolves.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Проверить снова' })).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
     expect(screen.getByText(/Модель не подключена/)).toBeInTheDocument();
@@ -108,11 +110,11 @@ describe('ModelsSettings', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Добавить ключ' });
     await user.type(within(dialog).getByLabelText('Ключ'), 'sk-ant-test-0000');
     await user.click(within(dialog).getByRole('button', { name: 'Проверить ключ' }));
-    expect(
-      await within(dialog).findByText(/Ключ верный, но Anthropic не принимает запросы/),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText(/Ключ верный, но Anthropic не принимает запросы/),
+    ).resolves.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить как запасной' }));
-    expect(await screen.findByText('Лимит провайдера')).toBeInTheDocument();
+    await expect(screen.findByText('Лимит провайдера')).resolves.toBeInTheDocument();
     expect(
       screen.getByText(/Anthropic не принимает запросы: превышен лимит по ключу/),
     ).toBeInTheDocument();
@@ -129,7 +131,7 @@ describe('ModelsSettings', () => {
     await user.click(await screen.findByRole('button', { name: 'Удалить ключ xAI' }));
     const confirm = await screen.findByRole('dialog', { name: 'Удалить ключ xAI?' });
     await user.click(within(confirm).getByRole('button', { name: 'Удалить ключ' }));
-    expect(await screen.findByText('Ключ xAI удалён')).toBeInTheDocument();
-    expect(await screen.findByText(/Модель не подключена/)).toBeInTheDocument();
+    await expect(screen.findByText('Ключ xAI удалён')).resolves.toBeInTheDocument();
+    await expect(screen.findByText(/Модель не подключена/)).resolves.toBeInTheDocument();
   });
 });

@@ -15,9 +15,9 @@ async function detect(): Promise<{ os: Os; arch: Arch }> {
   const ua = navigator.userAgent;
   const platform = data?.platform ?? '';
   const os: Os =
-    /win/i.test(platform) || /Windows/.test(ua)
+    /win/i.test(platform) || ua.includes('Windows')
       ? 'windows'
-      : /mac/i.test(platform) || /Mac OS X/.test(ua)
+      : /mac/i.test(platform) || ua.includes('Mac OS X')
         ? 'darwin'
         : 'linux';
   let architecture = '';
@@ -47,7 +47,9 @@ export function useDownload(): Download | null {
   useEffect(() => {
     let live = true;
     void detect().then(({ os, arch }) => {
-      if (!live) return;
+      if (!live) {
+        return;
+      }
       const file =
         os === 'windows'
           ? `callback-mail-windows-${arch}.exe`

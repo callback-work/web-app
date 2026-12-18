@@ -5,7 +5,9 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string, sample = false) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  if (sample) window.localStorage.setItem('callback:space', 'sample');
+  if (sample) {
+    window.localStorage.setItem('callback:space', 'sample');
+  }
   await (await import('@/app/data')).openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
@@ -16,18 +18,19 @@ const rowOf = (id: string) => screen.getByText(id).closest('li') as HTMLElement;
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.reject(new Error('offline'))),
+    vi.fn(async () => Promise.reject(new Error('offline'))),
   );
 });
 
 describe('ScreensPage', () => {
   it('lists screen groups with their ids', async () => {
     await open('/screens');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Все экраны' }),
-    ).toBeInTheDocument();
-    for (const g of ['Вне приложения', 'Оболочка', 'Первый запуск'])
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Все экраны' }),
+    ).resolves.toBeInTheDocument();
+    for (const g of ['Вне приложения', 'Оболочка', 'Первый запуск']) {
       expect(screen.getByRole('region', { name: g })).toBeInTheDocument();
+    }
     expect(within(rowOf('S-07')).getByText('Строки состояния')).toBeInTheDocument();
   });
 
@@ -40,9 +43,9 @@ describe('ScreensPage', () => {
       ),
     );
     await waitFor(() => expect(router.state.location.pathname).toBe('/status-lines'));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Строки состояния' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Строки состояния' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('opens a screen in a demo state and resets states', async () => {
@@ -51,9 +54,9 @@ describe('ScreensPage', () => {
     await user.click(within(rowOf('W-01')).getByRole('button', { name: 'Сайт недоступен' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
     expect(router.state.location.search).toMatchObject({ state: 'down' });
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Callback сейчас не открывается' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Callback сейчас не открывается' }),
+    ).resolves.toBeInTheDocument();
     await router.navigate({ to: '/screens' });
     await screen.findByText('S-01');
     await user.click(within(rowOf('S-01')).getByRole('button', { name: 'Нет сети' }));
@@ -69,17 +72,19 @@ describe('ScreensPage', () => {
 describe('StatusLinesPage', () => {
   it('renders all status lines and their actions', async () => {
     const { user } = await open('/status-lines');
-    expect(
-      await screen.findByText('Нет сети. Трекер работает, новые письма придут позже.'),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Нет сети. Трекер работает, новые письма придут позже.'),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('Что-то пошло не так. Код ошибки EX-311.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Сохранить копию' }));
-    expect(await screen.findAllByText('Сохранить копию')).toHaveLength(2);
+    await expect(screen.findAllByText('Сохранить копию')).resolves.toHaveLength(2);
     expect(screen.queryByText('Баннер приглашения')).not.toBeInTheDocument();
   });
 
   it('shows the interview banner for the sample application', async () => {
     await open('/status-lines', true);
-    expect(await screen.findByRole('heading', { name: 'Баннер приглашения' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Баннер приглашения' }),
+    ).resolves.toBeInTheDocument();
   });
 });

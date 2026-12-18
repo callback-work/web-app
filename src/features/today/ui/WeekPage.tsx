@@ -13,8 +13,8 @@ import {
   weekPlan,
   weekStats,
   WEEK_PLAN,
-  type PlanDay,
 } from '../model/useToday';
+import type { PlanDay } from '../model/useToday';
 import type { Pace } from '@/features/profile/model/store';
 import { useVacancies } from '@/features/vacancies/model/useVacancies';
 import { DiagnosisCard, ExperimentCard, TuningNote } from './NavigatorCards';
@@ -79,13 +79,14 @@ export function WeekPage() {
       : d.kind === 'interview' || d.kind === 'prep'
         ? t(`weekPage.do.${d.kind}`, { company: d.company })
         : t(`weekPage.do.${d.kind}`);
-  if (!pro)
+  if (!pro) {
     return (
       <div className="stack-24">
         {header}
         <ProCard feature="week" />
       </div>
     );
+  }
   if (!s.sent) {
     return (
       <div className="stack-24">

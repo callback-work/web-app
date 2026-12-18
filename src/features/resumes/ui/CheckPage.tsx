@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { BareFrame, Button, Card, StatusLine, TextAreaField } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { checkText, type HonestyFinding } from '../model/honesty';
+import { checkText } from '../model/honesty';
+import type { HonestyFinding } from '../model/honesty';
 import { HonestyReport } from './HonestyReport';
 
 export function CheckPage() {

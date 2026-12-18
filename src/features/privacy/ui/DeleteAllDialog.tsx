@@ -13,9 +13,11 @@ export function DeleteAllDialog({ open, onClose }: { open: boolean; onClose: () 
   const [step, setStep] = useState(-1);
   const steps = t('del.steps', { returnObjects: true }) as string[];
   const run = async (backup: boolean) => {
-    if (backup) downloadBlob(await makeBackup(), backupName());
+    if (backup) {
+      downloadBlob(await makeBackup(), backupName());
+    }
     setStep(0);
-    const mailOff = disconnectMail().catch(() => undefined);
+    const mailOff = disconnectMail().catch(() => {});
     let i = 0;
     const id = setInterval(() => {
       i += 1;

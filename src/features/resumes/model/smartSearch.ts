@@ -5,8 +5,8 @@ import { profileFit } from '@/features/vacancies/model/rank';
 export interface SmartTips {
   targets: number;
   title?: { now: string; top: string; n: number };
-  add: { skill: string; n: number; fact: string }[];
-  missing: { skill: string; n: number }[];
+  add: Array<{ skill: string; n: number; fact: string }>;
+  missing: Array<{ skill: string; n: number }>;
   salary?: number;
 }
 
@@ -41,7 +41,9 @@ export function skillDemand(targets: Vacancy[], r: Resume, min = 2): Demand[] {
     .filter((c) => c.n >= min)
     .sort((a, b) => b.n - a.n)
     .map((c) => {
-      if (skills.has(low(c.skill))) return { ...c, has: 'skills' as const };
+      if (skills.has(low(c.skill))) {
+        return { ...c, has: 'skills' as const };
+      }
       const fact = lines.find((l) => low(l).includes(low(c.skill)));
       return fact ? { ...c, has: 'fact' as const, fact } : { ...c, has: 'none' as const };
     });
@@ -53,7 +55,9 @@ export function smartTips(vacancies: Vacancy[], r: Resume, p: Profile): SmartTip
   const targets = (byRole.length >= 3 ? byRole : open).slice(0, 30);
 
   const titles = new Map<string, number>();
-  for (const v of targets) titles.set(v.title, (titles.get(v.title) ?? 0) + 1);
+  for (const v of targets) {
+    titles.set(v.title, (titles.get(v.title) ?? 0) + 1);
+  }
   const [top, n] = [...titles].sort((a, b) => b[1] - a[1])[0] ?? [];
   const title = top && low(top) !== low(r.role) && n >= 2 ? { now: r.role, top, n } : undefined;
 

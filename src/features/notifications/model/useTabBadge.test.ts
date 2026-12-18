@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 const link = () => document.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = async () => new Promise((r) => setTimeout(r, 0));
 
 describe('useTabBadge', () => {
   it('keeps the base icon without a count', async () => {

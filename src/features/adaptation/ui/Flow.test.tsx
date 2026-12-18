@@ -67,16 +67,16 @@ describe('adaptation flow', () => {
   it('goes from the vacancy through questions and generation to export', async () => {
     const fetch = ollama(() => stream(JSON.stringify(RAW)));
     const { user, router } = await renderApp('/adapt/v-alfa');
-    expect(
-      await screen.findByRole('heading', { name: 'Отклик в компании Альфа Лаб' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Отклик в компании Альфа Лаб' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('Совпадают 5 из 8 требований')).toBeInTheDocument();
     expect(screen.getByText('Спросим про 3')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Далее' }));
 
-    expect(
-      await screen.findByRole('heading', { name: 'Был ли у вас опыт: A/B тесты?' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Был ли у вас опыт: A/B тесты?' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('Вопрос 1 из 3')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Да, было' }));
     await user.click(screen.getByRole('button', { name: 'Сохранить и дальше' }));
@@ -86,11 +86,11 @@ describe('adaptation flow', () => {
       'Считал A/B тест для лендинга на учебном проекте',
     );
     await user.click(screen.getByRole('button', { name: 'Сохранить и дальше' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Был ли у вас опыт: Tableau?' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Был ли у вас опыт: Tableau?' }),
+    ).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Нет такого опыта' }));
-    expect(await screen.findByText('Вопрос 3 из 3')).toBeInTheDocument();
+    await expect(screen.findByText('Вопрос 3 из 3')).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Пропустить' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/adapt/v-alfa/package'), {
@@ -106,7 +106,7 @@ describe('adaptation flow', () => {
     expect(sent.messages[1].content).toContain('Опыта нет: Tableau.');
     expect(sent.messages[1].content).not.toContain('Додонов');
 
-    expect(await screen.findByText('Правка 1 из 3')).toBeInTheDocument();
+    await expect(screen.findByText('Правка 1 из 3')).resolves.toBeInTheDocument();
     expect(
       screen.getByText('Отчёт честности: 3 правки, все из резюме и ваших ответов'),
     ).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('adaptation flow', () => {
     await user.click(within(dropped).getAllByRole('button', { name: 'Закрыть' }).at(-1)!);
 
     await user.click(screen.getByRole('button', { name: 'Оставить' }));
-    expect(await screen.findByText('Правка 2 из 3')).toBeInTheDocument();
+    await expect(screen.findByText('Правка 2 из 3')).resolves.toBeInTheDocument();
     expect(screen.getByText('Новая строка')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Вернуть как было' }));
     expect(adaptationStore.get().sessions['v-alfa'].edits.map((e) => e.state)).toEqual([
@@ -130,11 +130,11 @@ describe('adaptation flow', () => {
     ]);
 
     await user.click(screen.getByRole('tab', { name: 'Сопроводительное' }));
-    expect(
-      await screen.findByText(/Меня заинтересовала вакансия Junior Data Analyst/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Меня заинтересовала вакансия Junior Data Analyst/),
+    ).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Ответы работодателю' }));
-    expect(await screen.findByText('Хочу расти как аналитик.')).toBeInTheDocument();
+    await expect(screen.findByText('Хочу расти как аналитик.')).resolves.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Забрать пакет' }));
     const exp = await screen.findByRole('dialog', { name: 'Забрать пакет' });
@@ -143,7 +143,9 @@ describe('adaptation flow', () => {
     expect(exp).toHaveTextContent('Проверка не пропустила 1 правку модели без источника.');
     await user.click(within(exp).getByRole('button', { name: 'Отклик отправлен' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/tracker\//));
-    expect(await screen.findByText('Отклик в компании Альфа Лаб в трекере')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Отклик в компании Альфа Лаб в трекере'),
+    ).resolves.toBeInTheDocument();
     const app = db.applications.find((a) => a.vacancyId === 'v-alfa' && a.status === 'sent')!;
     expect(router.state.location.pathname).toBe(`/tracker/${app.id}`);
     expect(db.vacancies.find((v) => v.id === 'v-alfa')?.applicationId).toBe(app.id);
@@ -153,7 +155,9 @@ describe('adaptation flow', () => {
   it('shows a failure with retry and another model', async () => {
     const fetch = ollama(() => new Response('model crashed', { status: 500 }));
     const { user, router } = await renderApp('/adapt/v-fintech/generate');
-    expect(await screen.findByRole('heading', { name: 'Пакет не собрался' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Пакет не собрался' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText(/Модель не собрала пакет/)).toBeInTheDocument();
     fetch.mockImplementation(async () => stream(JSON.stringify({ ...RAW, edits: [] })));
     await user.click(screen.getByRole('button', { name: 'Другая модель' }));
@@ -165,18 +169,18 @@ describe('adaptation flow', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/adapt/v-fintech/package'), {
       timeout: 3000,
     });
-    expect(await screen.findByText(/Отчёт честности/)).toBeInTheDocument();
+    await expect(screen.findByText(/Отчёт честности/)).resolves.toBeInTheDocument();
   }, 10_000);
 
   it('asks to connect a model before generating', async () => {
     disconnectLocal();
     const fetch = ollama(() => stream('{}'));
     await renderApp('/adapt/v-north/generate');
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(
         'Для этого нужна модель: свой ключ провайдера или модель на этом компьютере.',
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Подключить' })).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });

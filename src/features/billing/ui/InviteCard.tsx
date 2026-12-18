@@ -8,7 +8,9 @@ export function InviteCard() {
   const inv = useInvite();
   const link = inviteLink(inv.code);
   const copy = async (text: string) => {
-    if (await copyText(text)) toast(t('common:copied'), { icon: 'copy' });
+    if (await copyText(text)) {
+      toast(t('common:copied'), { icon: 'copy' });
+    }
   };
   return (
     <Card title={t('invite.title')} gap={12}>
@@ -24,12 +26,16 @@ export function InviteCard() {
             onFocus={(e) => e.currentTarget.select()}
           />
         </div>
-        <Button size="md" kind="ghost" icon="copy" onClick={() => copy(link)}>
+        <Button size="md" kind="ghost" icon="copy" onClick={async () => copy(link)}>
           {t('invite.copy')}
         </Button>
       </div>
       <div className="row-wrap">
-        <Button kind="transparent" icon="chat" onClick={() => copy(t('invite.message', { link }))}>
+        <Button
+          kind="transparent"
+          icon="chat"
+          onClick={async () => copy(t('invite.message', { link }))}
+        >
           {t('invite.copyMessage')}
         </Button>
         <span data-text-style="body-sm" className="muted">

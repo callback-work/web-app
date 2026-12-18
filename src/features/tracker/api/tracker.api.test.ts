@@ -278,7 +278,7 @@ describe('trackerApi.fromBoard', () => {
   });
 
   it('skips unknown items unless add or a vacancy exists', async () => {
-    expect(await trackerApi.fromBoard({ items: [item], add: false })).toEqual({
+    await expect(trackerApi.fromBoard({ items: [item], add: false })).resolves.toEqual({
       changed: 0,
       added: 0,
     });
@@ -286,7 +286,7 @@ describe('trackerApi.fromBoard', () => {
     db.vacancies = [
       vacancy({ id: 'v1', url: 'hh.ru/vacancy/1', company: 'Из вакансии', city: 'Казань' }),
     ];
-    expect(await trackerApi.fromBoard({ items: [item], add: false })).toEqual({
+    await expect(trackerApi.fromBoard({ items: [item], add: false })).resolves.toEqual({
       changed: 0,
       added: 1,
     });

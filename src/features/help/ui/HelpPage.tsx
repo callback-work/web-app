@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { AccordionList, Button, Card, Empty, Field, PageHeader, type IconName } from '@/shared/ui';
+import { AccordionList, Button, Card, Empty, Field, PageHeader } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { SupportDialog } from './SupportDialog';
 

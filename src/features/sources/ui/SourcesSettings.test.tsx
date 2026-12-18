@@ -23,16 +23,16 @@ const stored = async () =>
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.reject(new Error('offline'))),
+    vi.fn(async () => Promise.reject(new Error('offline'))),
   );
 });
 
 describe('SourcesSettings', () => {
   it('lists boards by region and asks for the extension', async () => {
     await open('/settings/sources');
-    expect(
-      await screen.findByText('Источники работают через расширение для браузера.'),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Источники работают через расширение для браузера.'),
+    ).resolves.toBeInTheDocument();
     const ru = screen.getByRole('region', { name: 'Россия и СНГ' });
     expect(within(ru).getByRole('button', { name: /hh\.ru/ })).toBeInTheDocument();
     expect(within(ru).getByRole('button', { name: /Telegram-каналы/ })).toBeInTheDocument();
@@ -48,14 +48,14 @@ describe('SourcesSettings', () => {
     const next = within(dialog).getByRole('button', { name: 'Дальше' });
     expect(next).toBeDisabled();
     await user.type(within(dialog).getByLabelText('Канал'), 't.me/juniorjobs{Enter}');
-    expect(await within(dialog).findByText('@juniorjobs')).toBeInTheDocument();
+    await expect(within(dialog).findByText('@juniorjobs')).resolves.toBeInTheDocument();
     await user.type(within(dialog).getByLabelText('Слова в посте'), 'аналитик');
     await user.click(next);
-    expect(
-      await within(dialog).findByText('Будем проверять 1 канал раз в час'),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText('Будем проверять 1 канал раз в час'),
+    ).resolves.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Подключить' }));
-    expect(await screen.findByText('Telegram-каналы подключён')).toBeInTheDocument();
+    await expect(screen.findByText('Telegram-каналы подключён')).resolves.toBeInTheDocument();
     expect((await stored()).setup.telegram).toMatchObject({
       channels: ['@juniorjobs'],
       keywords: ['аналитик'],
@@ -68,13 +68,13 @@ describe('SourcesSettings', () => {
     const manage = await screen.findByRole('dialog', { name: /Telegram-каналы/ });
     expect(within(manage).getByText('@juniorjobs')).toBeInTheDocument();
     await user.click(within(manage).getByRole('button', { name: 'Отключить' }));
-    expect(await screen.findByText('Telegram-каналы отключён')).toBeInTheDocument();
+    await expect(screen.findByText('Telegram-каналы отключён')).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Подключено' })).not.toBeInTheDocument(),
     );
     expect((await stored()).on).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Отменить', hidden: true }));
-    expect(await screen.findByRole('region', { name: 'Подключено' })).toBeInTheDocument();
+    await expect(screen.findByRole('region', { name: 'Подключено' })).resolves.toBeInTheDocument();
     expect((await stored()).on).toEqual(['telegram']);
   });
 
@@ -85,42 +85,44 @@ describe('SourcesSettings', () => {
     const next = within(dialog).getByRole('button', { name: 'Дальше' });
     expect(next).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: 'Проверить вход' }));
-    expect(
-      await within(dialog).findByText(
+    await expect(
+      within(dialog).findByText(
         'Вход не видно: нужно расширение Callback в этом браузере.',
         {},
         { timeout: 2000 },
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     expect(next).toBeDisabled();
   });
 
   it('connects hh.ru with the extension and chosen imports', async () => {
     const { user } = await open('/settings/sources', true);
-    expect(await screen.findByRole('region', { name: 'Источники' })).toBeInTheDocument();
+    await expect(screen.findByRole('region', { name: 'Источники' })).resolves.toBeInTheDocument();
     expect(
       screen.queryByText('Источники работают через расширение для браузера.'),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /hh\.ru/ }));
     const dialog = await screen.findByRole('dialog', { name: /Подключить hh\.ru/ });
     await user.click(within(dialog).getByRole('button', { name: 'Проверить вход' }));
-    expect(
-      await within(dialog).findByText('Вход на hh.ru найден', {}, { timeout: 2000 }),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText('Вход на hh.ru найден', {}, { timeout: 2000 }),
+    ).resolves.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Дальше' }));
     await user.click(await within(dialog).findByRole('checkbox', { name: /Автопоиски/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Дальше' }));
-    expect(
-      await within(dialog).findByText('Перенесём отклики с hh.ru в трекер'),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText('Перенесём отклики с hh.ru в трекер'),
+    ).resolves.toBeInTheDocument();
     expect(
       within(dialog).queryByText('Добавим ваши автопоиски в фильтры подборки'),
     ).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Назад' }));
-    expect(await within(dialog).findByRole('checkbox', { name: /Автопоиски/ })).not.toBeChecked();
+    await expect(
+      within(dialog).findByRole('checkbox', { name: /Автопоиски/ }),
+    ).resolves.not.toBeChecked();
     await user.click(within(dialog).getByRole('button', { name: 'Дальше' }));
     await user.click(within(dialog).getByRole('button', { name: 'Подключить' }));
-    expect(await screen.findByText('hh.ru подключён')).toBeInTheDocument();
+    await expect(screen.findByText('hh.ru подключён')).resolves.toBeInTheDocument();
     expect((await stored()).setup.hh.imports).toEqual(['resume', 'applications']);
   });
 });

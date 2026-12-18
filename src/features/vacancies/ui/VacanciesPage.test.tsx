@@ -23,7 +23,7 @@ beforeEach(() => {
 describe('VacanciesPage', () => {
   it('lists sample vacancies by fit with scores', async () => {
     await renderApp('/vacancies');
-    expect(await screen.findByRole('heading', { name: 'Вакансии' })).toBeInTheDocument();
+    await expect(screen.findByRole('heading', { name: 'Вакансии' })).resolves.toBeInTheDocument();
     const rows = await screen.findAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Junior Data Analyst');
     expect(within(rows[0]).getByLabelText('86 из 100')).toBeInTheDocument();
@@ -38,9 +38,9 @@ describe('VacanciesPage', () => {
     await user.paste(TEXT);
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/vacancies\/v-/));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Junior SQL-аналитик' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Junior SQL-аналитик' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('≈75')).toBeInTheDocument();
     expect(screen.getByText('быстрая оценка')).toBeInTheDocument();
     expect(
@@ -64,13 +64,15 @@ describe('VacanciesPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Добавить вакансию' });
     await user.type(within(dialog).getByLabelText('Текст вакансии'), 'Привет');
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    expect(await within(dialog).findByText(/Это не похоже на вакансию/)).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText(/Это не похоже на вакансию/),
+    ).resolves.toBeInTheDocument();
     await user.clear(within(dialog).getByLabelText('Текст вакансии'));
     await user.type(within(dialog).getByLabelText('Текст вакансии'), 'https://hh.ru/vacancy/123');
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    expect(
-      await within(dialog).findByText(/По ссылке Callback пока не читает/),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText(/По ссылке Callback пока не читает/),
+    ).resolves.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Вставить текст' })).toBeInTheDocument();
   });
 
@@ -81,9 +83,9 @@ describe('VacanciesPage', () => {
     await user.click(within(dialog).getByLabelText('Текст вакансии'));
     await user.paste(TEXT);
     await user.click(within(dialog).getByRole('button', { name: 'Разобрать' }));
-    expect(
-      await within(dialog).findByText('Эта вакансия уже есть в Callback.'),
-    ).toBeInTheDocument();
+    await expect(
+      within(dialog).findByText('Эта вакансия уже есть в Callback.'),
+    ).resolves.toBeInTheDocument();
     await user.click(within(dialog).getByRole('link', { name: 'Открыть' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/vacancies/${existing.id}`));
   });
@@ -98,7 +100,9 @@ describe('VacanciesPage', () => {
     await user.click(
       within(menu).getByRole('menuitem', { name: 'Убрать из списка', hidden: true }),
     );
-    expect(await screen.findByText('Junior BI-аналитик: убрали из списка')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Junior BI-аналитик: убрали из списка'),
+    ).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(
         screen.getAllByRole('listitem').some((x) => x.textContent?.includes('Junior BI-аналитик')),

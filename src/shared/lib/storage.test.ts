@@ -7,7 +7,7 @@ const load = async () => {
   const storage = await import('./storage');
   return { idb, ...storage };
 };
-const tick = () => new Promise((r) => setTimeout(r, 20));
+const tick = async () => new Promise((r) => setTimeout(r, 20));
 const others: BroadcastChannel[] = [];
 const peer = () => {
   const c = new BroadcastChannel('callback');

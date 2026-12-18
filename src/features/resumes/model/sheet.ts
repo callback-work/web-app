@@ -47,10 +47,10 @@ export function sheetOf(r: Resume, l: SheetLabels, markOf?: MarkOf): SheetBlock[
     ...(r.role ? [{ kind: 'headline' as const, text: r.role }] : []),
     ...(contacts ? [{ kind: 'contacts' as const, text: contacts }] : []),
     ...(r.summary ? [m({ kind: 'lead', label: l.summary, text: r.summary })] : []),
-    ...(r.skills.length
+    ...(r.skills.length > 0
       ? [m({ kind: 'lead', label: l.skills, text: r.skills.join(' | ') }, r.skills.join(', '))]
       : []),
-    ...(jobs.length ? [{ kind: 'section' as const, text: l.experience }] : []),
+    ...(jobs.length > 0 ? [{ kind: 'section' as const, text: l.experience }] : []),
     ...jobs.flatMap((x): SheetBlock[] => [
       {
         kind: 'job',
@@ -68,8 +68,8 @@ export function sheetOf(r: Resume, l: SheetLabels, markOf?: MarkOf): SheetBlock[
       ...(p.text ? [{ kind: 'text' as const, text: p.text }] : []),
       ...p.bullets.filter((b) => b.trim()).map((b): SheetBlock => ({ kind: 'bullet', text: b })),
     ]),
-    ...(edu.length || r.education ? [{ kind: 'section' as const, text: l.education }] : []),
-    ...(edu.length
+    ...(edu.length > 0 || r.education ? [{ kind: 'section' as const, text: l.education }] : []),
+    ...(edu.length > 0
       ? edu.flatMap((e): SheetBlock[] => [
           { kind: 'job', text: e.place, right: e.year ? String(e.year) : undefined },
           ...(e.field ? [{ kind: 'company' as const, text: e.field }] : []),
@@ -90,16 +90,27 @@ const line = (b: SheetBlock) => (b.label ? `${b.label}: ${b.text}` : b.text);
 
 export function toDocBlocks(blocks: SheetBlock[]): DocBlock[] {
   return blocks.map((b): DocBlock => {
-    if (b.kind === 'name') return { kind: 'title', text: b.text };
-    if (b.kind === 'section') return { kind: 'heading', text: b.text.toUpperCase() };
-    if (b.kind === 'job')
+    if (b.kind === 'name') {
+      return { kind: 'title', text: b.text };
+    }
+    if (b.kind === 'section') {
+      return { kind: 'heading', text: b.text.toUpperCase() };
+    }
+    if (b.kind === 'job') {
       return { kind: 'text', text: b.right ? `${b.text} | ${b.right}` : b.text };
-    if (b.kind === 'company')
+    }
+    if (b.kind === 'company') {
       return { kind: 'muted', text: [b.text, b.right].filter(Boolean).join(' | ') };
-    if (b.kind === 'contacts' || b.kind === 'note' || b.kind === 'muted')
+    }
+    if (b.kind === 'contacts' || b.kind === 'note' || b.kind === 'muted') {
       return { kind: 'muted', text: b.text };
-    if (b.kind === 'bullet' || b.kind === 'item') return { kind: 'bullet', text: line(b) };
-    if (b.kind === 'lead') return { kind: 'text', text: `${b.label!.toUpperCase()}: ${b.text}` };
+    }
+    if (b.kind === 'bullet' || b.kind === 'item') {
+      return { kind: 'bullet', text: line(b) };
+    }
+    if (b.kind === 'lead') {
+      return { kind: 'text', text: `${b.label!.toUpperCase()}: ${b.text}` };
+    }
     return { kind: 'text', text: b.text };
   });
 }

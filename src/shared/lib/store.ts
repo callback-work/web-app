@@ -12,7 +12,7 @@ export function createStore<T>(initial: T, persistKey?: string): Store<T> {
   const listeners = new Set<() => void>();
   if (persistKey) {
     onStoredChange<Partial<T>>(persistKey, (v) => {
-      state = { ...initial, ...(v ?? {}) };
+      state = { ...initial, ...v };
       listeners.forEach((l) => l());
     });
   }
@@ -20,7 +20,9 @@ export function createStore<T>(initial: T, persistKey?: string): Store<T> {
     get: () => state,
     set(next) {
       state = typeof next === 'function' ? (next as (p: T) => T)(state) : next;
-      if (persistKey) writeStored(persistKey, state);
+      if (persistKey) {
+        writeStored(persistKey, state);
+      }
       listeners.forEach((l) => l());
     },
     subscribe(listener) {

@@ -1,18 +1,15 @@
 import { db, nowIso, persist, uid } from '@/shared/api/db';
 import { ApiError, mutate, query } from '@/shared/api/client';
-import {
-  canTransition,
-  type AppStatus,
-  type Application,
-  type Board,
-  type NextKind,
-} from '@/shared/model/types';
+import { canTransition } from '@/shared/model/types';
+import type { AppStatus, Application, Board, NextKind } from '@/shared/model/types';
 import { sameUrl } from '@/features/vacancies/api/vacancies.api';
 import type { NewApplication, StatusChange } from '../types';
 
 const find = (id: string) => {
   const a = db.applications.find((x) => x.id === id);
-  if (!a) throw new ApiError('invalid', 'not found');
+  if (!a) {
+    throw new ApiError('invalid', 'not found');
+  }
   return a;
 };
 
@@ -46,22 +43,29 @@ export interface BoardStatus {
 const norm = (s: string) => s.trim().toLowerCase();
 
 function dropFieldsOf(a: Application, status: AppStatus) {
-  if (status === 'interview' && a.interview) a.interview = { ...a.interview, at: undefined };
-  if (status === 'test_task') a.testTask = undefined;
-  if (status === 'offer') a.offer = undefined;
+  if (status === 'interview' && a.interview) {
+    a.interview = { ...a.interview, at: undefined };
+  }
+  if (status === 'test_task') {
+    a.testTask = undefined;
+  }
+  if (status === 'offer') {
+    a.offer = undefined;
+  }
 }
 
 export const trackerApi = {
-  list: () => query(() => db.applications, { empty: () => [] }),
+  list: async () => query(() => db.applications, { empty: () => [] }),
 
-  get: (id: string) => query(() => find(id)),
+  get: async (id: string) => query(() => find(id)),
 
-  changeStatus: ({ id, status, source }: StatusChange) =>
+  changeStatus: async ({ id, status, source }: StatusChange) =>
     mutate(
       () => {
         const a = find(id);
-        if (!canTransition(a.status, status) && !(a.needsReview && status === 'rejected'))
+        if (!canTransition(a.status, status) && !(a.needsReview && status === 'rejected')) {
           throw new ApiError('invalid');
+        }
         a.status = status;
         a.needsReview = false;
         a.history.push({ status, at: nowIso(), source });
@@ -73,14 +77,16 @@ export const trackerApi = {
             : a.next?.kind === 'confirm_reject'
               ? { kind: 'wait' }
               : a.next;
-        if (status === 'rejected') a.archived = true;
+        if (status === 'rejected') {
+          a.archived = true;
+        }
         persist();
         return a;
       },
       { offlineOk: true },
     ),
 
-  resolveReview: (id: string, isRejection: boolean) =>
+  resolveReview: async (id: string, isRejection: boolean) =>
     mutate(
       () => {
         const a = find(id);
@@ -99,7 +105,7 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  fromMail: ({
+  fromMail: async ({
     company,
     from,
     status,
@@ -121,7 +127,7 @@ export const trackerApi = {
           quote,
           checked,
           ...(letterId ? { letterId } : {}),
-          ...(confidence !== undefined ? { confidence } : {}),
+          ...(confidence === undefined ? {} : { confidence }),
         };
         const confirm = status === 'rejected' && !checked;
         if (!a) {
@@ -130,14 +136,16 @@ export const trackerApi = {
             company,
             title,
             city: '',
-            source: /hh\.ru$/.test(from) ? 'hh' : 'site',
+            source: from.endsWith('hh.ru') ? 'hh' : 'site',
             status: confirm ? 'sent' : status,
             archived: false,
             history: [],
           };
           db.applications.unshift(a);
         } else if (a.status !== status && !canTransition(a.status, status)) {
-          if (checked) a.needsReview = false;
+          if (checked) {
+            a.needsReview = false;
+          }
           persist();
           return a;
         }
@@ -150,7 +158,9 @@ export const trackerApi = {
           persist();
           return a;
         }
-        if (a.status !== status || !a.history.length) a.history.push({ ...event, status });
+        if (a.status !== status || a.history.length === 0) {
+          a.history.push({ ...event, status });
+        }
         a.status = status;
         a.needsReview = false;
         a.next =
@@ -159,14 +169,16 @@ export const trackerApi = {
             : NEXT_AFTER[status]
               ? { kind: NEXT_AFTER[status]! }
               : a.next;
-        if (status === 'rejected') a.archived = true;
+        if (status === 'rejected') {
+          a.archived = true;
+        }
         persist();
         return a;
       },
       { offlineOk: true },
     ),
 
-  fromBoard: ({ items, add }: { items: BoardStatus[]; add: boolean }) =>
+  fromBoard: async ({ items, add }: { items: BoardStatus[]; add: boolean }) =>
     mutate(
       () => {
         let changed = 0;
@@ -183,7 +195,9 @@ export const trackerApi = {
                   norm(x.title) === norm(it.title),
               );
           if (!a) {
-            if (!v && !add) continue;
+            if (!v && !add) {
+              continue;
+            }
             db.applications.unshift({
               id: uid('app'),
               company: v?.company ?? it.company,
@@ -200,7 +214,9 @@ export const trackerApi = {
             added += 1;
             continue;
           }
-          if (a.status === it.status || !canTransition(a.status, it.status)) continue;
+          if (a.status === it.status || !canTransition(a.status, it.status)) {
+            continue;
+          }
           a.status = it.status;
           a.needsReview = false;
           a.history.push({ status: it.status, at, source: 'extension' });
@@ -210,7 +226,9 @@ export const trackerApi = {
               : NEXT_AFTER[it.status]
                 ? { kind: NEXT_AFTER[it.status]! }
                 : a.next;
-          if (it.status === 'rejected') a.archived = true;
+          if (it.status === 'rejected') {
+            a.archived = true;
+          }
           changed += 1;
         }
         persist();
@@ -219,16 +237,20 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  undoMail: (id: string) =>
+  undoMail: async (id: string) =>
     mutate(
       () => {
         const a = find(id);
         const last = a.history[a.history.length - 1];
-        if (last?.source !== 'mail' || a.history.length < 2) throw new ApiError('invalid');
+        if (last?.source !== 'mail' || a.history.length < 2) {
+          throw new ApiError('invalid');
+        }
         a.history.pop();
         dropFieldsOf(a, last.status);
         a.status = a.history[a.history.length - 1].status;
-        if (last.status === 'rejected') a.archived = false;
+        if (last.status === 'rejected') {
+          a.archived = false;
+        }
         a.needsReview = false;
         a.next = { kind: 'wait' };
         persist();
@@ -237,13 +259,17 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  correctMail: ({ id, status }: { id: string; status: AppStatus }) =>
+  correctMail: async ({ id, status }: { id: string; status: AppStatus }) =>
     mutate(
       () => {
         const a = find(id);
         const last = a.history[a.history.length - 1];
-        if (last?.source !== 'mail') throw new ApiError('invalid');
-        if (status !== last.status) dropFieldsOf(a, last.status);
+        if (last?.source !== 'mail') {
+          throw new ApiError('invalid');
+        }
+        if (status !== last.status) {
+          dropFieldsOf(a, last.status);
+        }
         a.history[a.history.length - 1] = { ...last, status, checked: true };
         a.status = status;
         a.needsReview = false;
@@ -260,7 +286,7 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  add: (input: NewApplication) =>
+  add: async (input: NewApplication) =>
     mutate(
       () => {
         const kept =
@@ -295,7 +321,7 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  closeSearch: (note: string) =>
+  closeSearch: async (note: string) =>
     mutate(() => {
       const open = db.applications.filter((a) => !a.archived);
       open.forEach((a) => {
@@ -305,7 +331,7 @@ export const trackerApi = {
       persist();
       return open.map((a) => a.id);
     }),
-  reopen: (ids: string[]) =>
+  reopen: async (ids: string[]) =>
     mutate(() => {
       db.applications
         .filter((a) => ids.includes(a.id))
@@ -315,7 +341,7 @@ export const trackerApi = {
       persist();
       return ids;
     }),
-  archive: (id: string, archived: boolean) =>
+  archive: async (id: string, archived: boolean) =>
     mutate(
       () => {
         const a = find(id);
@@ -326,11 +352,13 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  remove: (id: string) =>
+  remove: async (id: string) =>
     mutate(
       () => {
         const i = db.applications.findIndex((x) => x.id === id);
-        if (i < 0) throw new ApiError('invalid', 'not found');
+        if (i === -1) {
+          throw new ApiError('invalid', 'not found');
+        }
         const [removed] = db.applications.splice(i, 1);
         persist();
         return removed;
@@ -338,7 +366,7 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  restore: (a: Application) =>
+  restore: async (a: Application) =>
     mutate(
       () => {
         db.applications.unshift(a);
@@ -348,7 +376,7 @@ export const trackerApi = {
       { offlineOk: true },
     ),
 
-  update: (id: string, patch: Partial<Application>) =>
+  update: async (id: string, patch: Partial<Application>) =>
     mutate(
       () => {
         const a = find(id);

@@ -7,24 +7,37 @@ export class ReadError extends Error {
 const MAX = 10 * 1024 * 1024;
 
 export async function readResumeFile(f: File): Promise<string> {
-  if (f.size > MAX) throw new ReadError('tooBig');
-  if (/^image\//.test(f.type)) throw new ReadError('scan');
+  if (f.size > MAX) {
+    throw new ReadError('tooBig');
+  }
+  if (f.type.startsWith('image/')) {
+    throw new ReadError('scan');
+  }
   const ext = f.name.toLowerCase().split('.').pop();
   let text: string;
   try {
-    if (ext === 'pdf' || f.type === 'application/pdf') text = await readPdf(f);
-    else if (ext === 'docx') text = await readDocx(f);
-    else if (ext === 'txt' || f.type === 'text/plain') text = await f.text();
-    else throw new ReadError('format');
-  } catch (e) {
-    if (e instanceof ReadError) throw e;
+    if (ext === 'pdf' || f.type === 'application/pdf') {
+      text = await readPdf(f);
+    } else if (ext === 'docx') {
+      text = await readDocx(f);
+    } else if (ext === 'txt' || f.type === 'text/plain') {
+      text = await f.text();
+    } else {
+      throw new ReadError('format');
+    }
+  } catch (error) {
+    if (error instanceof ReadError) {
+      throw error;
+    }
     throw new ReadError('broken');
   }
   const clean = text
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
+    .replaceAll(/[ \t]+\n/g, '\n')
+    .replaceAll(/\n{3,}/g, '\n\n')
     .trim();
-  if (clean.replace(/\s/g, '').length < 40) throw new ReadError(ext === 'pdf' ? 'scan' : 'broken');
+  if (clean.replaceAll(/\s/g, '').length < 40) {
+    throw new ReadError(ext === 'pdf' ? 'scan' : 'broken');
+  }
   return clean;
 }
 
@@ -52,15 +65,17 @@ async function readDocx(f: File): Promise<string> {
   const view = new DataView(buf.buffer);
   let end = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i--) {
-    if (view.getUint32(i, true) === 0x06054b50) {
+    if (view.getUint32(i, true) === 0x06_05_4b_50) {
       end = i;
       break;
     }
   }
-  if (end < 0) throw new ReadError('broken');
+  if (end < 0) {
+    throw new ReadError('broken');
+  }
   const count = view.getUint16(end + 10, true);
   let p = view.getUint32(end + 16, true);
-  for (let n = 0; n < count && view.getUint32(p, true) === 0x02014b50; n++) {
+  for (let n = 0; n < count && view.getUint32(p, true) === 0x02_01_4b_50; n++) {
     const method = view.getUint16(p + 10, true);
     const size = view.getUint32(p + 20, true);
     const nameLen = view.getUint16(p + 28, true);
@@ -90,13 +105,19 @@ function docxText(xml: string): string {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const lines: string[] = [];
-  for (const para of Array.from(doc.getElementsByTagNameNS(W, 'p'))) {
+  for (const para of [...doc.getElementsByTagNameNS(W, 'p')]) {
     let line = '';
     para.querySelectorAll('*').forEach((el) => {
-      if (el.namespaceURI !== W) return;
-      if (el.localName === 't') line += el.textContent ?? '';
-      else if (el.localName === 'tab') line += '\t';
-      else if (el.localName === 'br') line += '\n';
+      if (el.namespaceURI !== W) {
+        return;
+      }
+      if (el.localName === 't') {
+        line += el.textContent ?? '';
+      } else if (el.localName === 'tab') {
+        line += '\t';
+      } else if (el.localName === 'br') {
+        line += '\n';
+      }
     });
     const listed = para.getElementsByTagNameNS(W, 'numPr').length > 0;
     lines.push(listed && line.trim() ? `• ${line.trim()}` : line);

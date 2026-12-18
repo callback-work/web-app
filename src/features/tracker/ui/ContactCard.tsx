@@ -11,24 +11,32 @@ import {
   TextLink,
   TileIcon,
   toast,
-  type IconName,
 } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import type { Channel, ContactFrom, Person } from '@/shared/model/types';
 import { useUpdateApplication } from '../model/useTracker';
 import type { Application } from '../types';
 
 const FROM: ContactFrom[] = ['board', 'mail', 'referral', 'linkedin', 'telegram', 'event', 'other'];
-const CHANNELS: { k: Exclude<Channel, 'chat'>; icon: IconName; href: (v: string) => string }[] = [
+const CHANNELS: Array<{
+  k: Exclude<Channel, 'chat'>;
+  icon: IconName;
+  href: (v: string) => string;
+}> = [
   { k: 'email', icon: 'mail', href: (v) => `mailto:${v}` },
-  { k: 'phone', icon: 'phone', href: (v) => `tel:${v.replace(/[^\d+]/g, '')}` },
+  { k: 'phone', icon: 'phone', href: (v) => `tel:${v.replaceAll(/[^\d+]/g, '')}` },
   { k: 'telegram', icon: 'send', href: (v) => `https://t.me/${v.replace(/^@/, '')}` },
   { k: 'linkedin', icon: 'link', href: (v) => (/^https?:/.test(v) ? v : `https://${v}`) },
 ];
 
 export function personOf(a: Application): Person | undefined {
-  if (a.person) return a.person;
-  if (!a.contact) return undefined;
+  if (a.person) {
+    return a.person;
+  }
+  if (!a.contact) {
+    return undefined;
+  }
   const email = a.contact.match(/[^\s<>,;·]+@[^\s<>,;·]+/)?.[0];
   const [name, role] = a.contact
     .replace(email ?? '', '')
@@ -115,7 +123,7 @@ export function ContactCard({ a }: { a: Application }) {
               ))}
             </ul>
           )}
-          {!channels.length && p.prefer !== 'chat' && (
+          {channels.length === 0 && p.prefer !== 'chat' && (
             <p data-text-style="body-sm" className="muted">
               {t('contact.noChannels')}
             </p>

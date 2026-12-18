@@ -9,7 +9,7 @@ async function boot(path: string) {
   return renderApp(path);
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 50));
+const settle = async () => new Promise((r) => setTimeout(r, 50));
 const app = (id: string, company: string): Application => ({
   id,
   company,
@@ -26,7 +26,7 @@ describe('local-first persistence', () => {
     globalThis.indexedDB = new IDBFactory();
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.reject(new Error('offline'))),
+      vi.fn(async () => Promise.reject(new Error('offline'))),
     );
   });
 
@@ -46,7 +46,7 @@ describe('local-first persistence', () => {
     view.unmount();
 
     view = await boot('/targets');
-    expect(await screen.findByText('Яндекс')).toBeInTheDocument();
+    await expect(screen.findByText('Яндекс')).resolves.toBeInTheDocument();
     expect(screen.getByText('Хорошо бы')).toBeInTheDocument();
     const fresh = await import('@/shared/api/db');
     expect(fresh.db).not.toBe(db);
@@ -55,13 +55,15 @@ describe('local-first persistence', () => {
     view.unmount();
 
     view = await boot('/company/Яндекс');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Яндекс' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Яндекс' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('В целях: Хорошо бы')).toBeInTheDocument();
   });
 
   it('picks up changes from another tab', async () => {
     await boot('/company/Новая');
-    expect(await screen.findByText('Новая: ничего нет')).toBeInTheDocument();
+    await expect(screen.findByText('Новая: ничего нет')).resolves.toBeInTheDocument();
 
     vi.resetModules();
     const other = await import('./data');
@@ -82,16 +84,18 @@ describe('local-first persistence', () => {
         ],
       }),
     );
-    expect(await screen.findByText('В целях: Мечта')).toBeInTheDocument();
+    await expect(screen.findByText('В целях: Мечта')).resolves.toBeInTheDocument();
 
     db.applications.push(app('a2', 'Новая'));
     persist();
-    expect(await screen.findByText('Аналитик данных', {}, { timeout: 3000 })).toBeInTheDocument();
+    await expect(
+      screen.findByText('Аналитик данных', {}, { timeout: 3000 }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('ignores another tab that works in a different space', async () => {
     await boot('/company/Чужая');
-    expect(await screen.findByText('Чужая: ничего нет')).toBeInTheDocument();
+    await expect(screen.findByText('Чужая: ничего нет')).resolves.toBeInTheDocument();
     window.localStorage.setItem('callback:space', 'sample');
     vi.resetModules();
     const storage = await import('@/shared/lib/storage');

@@ -9,8 +9,8 @@ import {
   genderOf,
   rephrase,
   settle,
-  type Raw,
 } from './generate';
+import type { Raw } from './generate';
 import type { Edit, Session } from './store';
 
 vi.mock('@/features/models/model/llm', () => ({ ask: vi.fn() }));
@@ -452,7 +452,7 @@ describe('rephrase', () => {
 
   it('returns a new pending variant', async () => {
     reply({ after: ' Составлял SQL-запросы к базе ' });
-    expect(await rephrase(e, V, R, S)).toEqual({
+    await expect(rephrase(e, V, R, S)).resolves.toEqual({
       ...e,
       after: 'Составлял SQL-запросы к базе',
       state: 'pending',
@@ -469,7 +469,7 @@ describe('rephrase', () => {
     [{ after: 'Руководил базой на 40%' }],
   ])('returns null for %j', async (data) => {
     reply(data);
-    expect(await rephrase(e, V, R, S)).toBeNull();
+    await expect(rephrase(e, V, R, S)).resolves.toBeNull();
   });
 });
 

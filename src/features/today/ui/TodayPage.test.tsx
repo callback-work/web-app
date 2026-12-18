@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, within, waitFor } from '@testing-library/react';
+import { screen, within, waitFor, renderHook } from '@testing-library/react';
 import { db } from '@/shared/api/db';
 import {
   daysAgo,
@@ -16,7 +16,6 @@ import { todayStore } from '../model/useToday';
 import { resetAdviceTally, useAdviceTally } from '../model/weights';
 import { endExperiment } from '../model/experiment';
 import { finishStore } from '@/features/events/model/finish';
-import { renderHook } from '@testing-library/react';
 
 const MONDAY = new Date(2026, 11, 14, 12, 0);
 
@@ -77,7 +76,7 @@ describe('TodayPage', () => {
     await openToday([
       { company: 'Альфа', title: 'Аналитик', source: 'hh', status: 'sent', sentAt: daysAgo(1) },
     ]);
-    expect(await screen.findByText('На сегодня всё')).toBeInTheDocument();
+    await expect(screen.findByText('На сегодня всё')).resolves.toBeInTheDocument();
     expect(
       within(section('Что произошло')).getByText('За последние дни новостей нет.'),
     ).toBeInTheDocument();
@@ -145,11 +144,11 @@ describe('TodayPage', () => {
     expect(router.state.location.search).toMatchObject({ pause: true });
     await user.click(within(dialog).getByRole('button', { name: 'Поставить паузу' }));
     await screen.findByText(/^Поиск на паузе до \d+ декабря$/);
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(
         'Поиск на паузе до 28 декабря. Собеседования, сроки и статусы работают как обычно.',
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     expect(taskTitles()).toEqual([
       'Выбрать время собеседования',
       'Сдать тестовое',

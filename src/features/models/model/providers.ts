@@ -40,24 +40,33 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(url, init);
-  } catch (e) {
-    const name = (e as Error).name;
+  } catch (error) {
+    const name = (error as Error).name;
     throw new ProviderError(
       name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'network',
-      String(e),
+      String(error),
     );
   }
-  if (res.ok) return res;
+  if (res.ok) {
+    return res;
+  }
   const text = await res.text().catch(() => '');
-  if (res.status === 401 || res.status === 403) throw new ProviderError('invalid', text);
+  if (res.status === 401 || res.status === 403) {
+    throw new ProviderError('invalid', text);
+  }
   if (
     res.status === 402 ||
     res.status === 429 ||
     /credit|quota|billing|balance|exhausted/i.test(text)
-  )
+  ) {
     throw new ProviderError('limit', text);
-  if (res.status === 400 && /api[_ ]?key/i.test(text)) throw new ProviderError('invalid', text);
-  if (res.status >= 500) throw new ProviderError('server', text);
+  }
+  if (res.status === 400 && /api[_ ]?key/i.test(text)) {
+    throw new ProviderError('invalid', text);
+  }
+  if (res.status >= 500) {
+    throw new ProviderError('server', text);
+  }
   throw new ProviderError('bad', text);
 }
 
@@ -82,7 +91,7 @@ export async function listModels(
   signal?: AbortSignal,
 ): Promise<ModelInfo[]> {
   if (provider === 'anthropic') {
-    const r = await http<{ data: { id: string; display_name?: string }[] }>(
+    const r = await http<{ data: Array<{ id: string; display_name?: string }> }>(
       `${ANTHROPIC}/models?limit=100`,
       { headers: anthropicHeaders(key), signal },
     );
@@ -90,7 +99,7 @@ export async function listModels(
   }
   if (provider === 'google') {
     const r = await http<{
-      models?: { name: string; displayName?: string; supportedGenerationMethods?: string[] }[];
+      models?: Array<{ name: string; displayName?: string; supportedGenerationMethods?: string[] }>;
     }>(`${GOOGLE}/models?pageSize=1000`, { headers: googleHeaders(key), signal });
     return (r.models ?? [])
       .filter(
@@ -101,7 +110,7 @@ export async function listModels(
       )
       .map((m) => ({ id: m.name.replace(/^models\//, ''), name: m.displayName ?? m.name }));
   }
-  const r = await http<{ data: { id: string }[] }>(`${OPENAI[provider]}/models`, {
+  const r = await http<{ data: Array<{ id: string }> }>(`${OPENAI[provider]}/models`, {
     headers: bearer(key),
     signal,
   });
@@ -127,21 +136,27 @@ async function* lines(res: Response): AsyncGenerator<string> {
   try {
     for (;;) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       buf += value;
       let i;
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim();
         buf = buf.slice(i + 1);
-        if (line) yield line;
+        if (line) {
+          yield line;
+        }
       }
     }
-    if (buf.trim()) yield buf.trim();
-  } catch (e) {
-    const name = (e as Error).name;
+    if (buf.trim()) {
+      yield buf.trim();
+    }
+  } catch (error) {
+    const name = (error as Error).name;
     throw new ProviderError(
       name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'network',
-      String(e),
+      String(error),
     );
   }
 }
@@ -154,20 +169,25 @@ async function collect(
 ): Promise<string> {
   let text = '';
   for await (const line of lines(res)) {
-    if (sse && !line.startsWith('data:')) continue;
+    if (sse && !line.startsWith('data:')) {
+      continue;
+    }
     const data = sse ? line.slice(5).trim() : line;
-    if (!data || data === '[DONE]') continue;
+    if (!data || data === '[DONE]') {
+      continue;
+    }
     let event: any;
     try {
       event = JSON.parse(data);
     } catch {
       continue;
     }
-    if (event?.type === 'error' || event?.error)
+    if (event?.type === 'error' || event?.error) {
       throw new ProviderError(
         /overloaded|rate/i.test(JSON.stringify(event)) ? 'server' : 'bad',
         JSON.stringify(event),
       );
+    }
     const add = piece(event);
     if (add) {
       text += add;
@@ -206,7 +226,7 @@ export async function complete(provider: Provider, key: string, c: Call): Promis
       );
     }
     const r = await http<{
-      content: ({ type: 'text'; text: string } | { type: 'tool_use'; input: unknown })[];
+      content: Array<{ type: 'text'; text: string } | { type: 'tool_use'; input: unknown }>;
     }>(`${ANTHROPIC}/messages`, {
       method: 'POST',
       headers: anthropicHeaders(key),
@@ -214,7 +234,9 @@ export async function complete(provider: Provider, key: string, c: Call): Promis
       body: JSON.stringify(body),
     });
     const tool = r.content.find((b) => b.type === 'tool_use');
-    if (tool) return tool.input;
+    if (tool) {
+      return tool.input;
+    }
     return r.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
   }
   if (provider === 'google') {
@@ -240,15 +262,14 @@ export async function complete(provider: Provider, key: string, c: Call): Promis
         c.onText,
       );
     }
-    const r = await http<{ candidates?: { content?: { parts?: { text?: string }[] } }[] }>(
-      `${GOOGLE}/models/${c.model}:generateContent`,
-      {
-        method: 'POST',
-        headers: googleHeaders(key),
-        signal: c.signal,
-        body,
-      },
-    );
+    const r = await http<{
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    }>(`${GOOGLE}/models/${c.model}:generateContent`, {
+      method: 'POST',
+      headers: googleHeaders(key),
+      signal: c.signal,
+      body,
+    });
     return r.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
   }
   const body = {
@@ -278,7 +299,7 @@ export async function complete(provider: Provider, key: string, c: Call): Promis
     });
     return collect(res, (e) => e.choices?.[0]?.delta?.content ?? undefined, c.onText);
   }
-  const r = await http<{ choices: { message: { content: string | null } }[] }>(
+  const r = await http<{ choices: Array<{ message: { content: string | null } }> }>(
     `${OPENAI[provider]}/chat/completions`,
     {
       method: 'POST',
@@ -311,14 +332,17 @@ export async function completeLocal(url: string, c: Call): Promise<unknown> {
       signal: c.signal,
     };
     const at = `${url.replace(/\/$/, '')}/api/chat`;
-    if (c.onText) return collect(await send(at, init), (e) => e.message?.content, c.onText, false);
+    if (c.onText) {
+      return collect(await send(at, init), (e) => e.message?.content, c.onText, false);
+    }
     return (await http<{ message: { content: string } }>(at, init)).message.content;
   };
   try {
     return await run(false);
-  } catch (e) {
-    if (e instanceof ProviderError && e.code === 'bad' && /think/i.test(e.message))
+  } catch (error) {
+    if (error instanceof ProviderError && error.code === 'bad' && /think/i.test(error.message)) {
       return run(true);
-    throw e;
+    }
+    throw error;
   }
 }

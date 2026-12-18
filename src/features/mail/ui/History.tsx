@@ -43,7 +43,9 @@ export function HistoryNotice() {
   const { t } = useT('mail');
   const mail = useMail((s) => s);
   const running = useCollect((s) => s.status === 'run');
-  if (mail.status !== 'connected' || mail.history === 'done' || running) return null;
+  if (mail.status !== 'connected' || mail.history === 'done' || running) {
+    return null;
+  }
   const partial = mail.history === 'partial';
   return (
     <StatusLine
@@ -79,7 +81,9 @@ export function ReviewNotice() {
   const { t } = useT('mail');
   const count = useReview().length;
   const on = useMail((s) => s.status !== 'none');
-  if (!on || !count) return null;
+  if (!on || !count) {
+    return null;
+  }
   return (
     <StatusLine
       tone="warning"

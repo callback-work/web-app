@@ -217,7 +217,7 @@ export function seedVacancies(): Vacancy[] {
       title: 'Junior Data Analyst',
       city: 'Москва',
       format: 'hybrid',
-      salaryFrom: 90000,
+      salaryFrom: 90_000,
       source: 'hh',
       url: 'https://hh.ru/vacancy/000001',
       score: 86,
@@ -248,8 +248,8 @@ export function seedVacancies(): Vacancy[] {
       title: 'Junior Product Analyst',
       city: 'Москва',
       format: 'office',
-      salaryFrom: 80000,
-      salaryTo: 110000,
+      salaryFrom: 80_000,
+      salaryTo: 110_000,
       source: 'hh',
       score: 78,
       savedAt: ago(10),
@@ -266,7 +266,7 @@ export function seedVacancies(): Vacancy[] {
       title: 'Аналитик данных',
       city: 'Санкт-Петербург',
       format: 'remote',
-      salaryFrom: 70000,
+      salaryFrom: 70_000,
       source: 'habr',
       score: 64,
       savedAt: ago(2),
@@ -282,7 +282,7 @@ export function seedVacancies(): Vacancy[] {
       title: 'Junior BI-аналитик',
       city: 'Москва',
       format: 'hybrid',
-      salaryTo: 95000,
+      salaryTo: 95_000,
       source: 'site',
       score: 71,
       savedAt: ago(4),
@@ -382,7 +382,7 @@ const msAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
 const OUTBOX: OutEntry[] = [
   {
     id: 's1',
-    at: msAgo(2 * 3600_000),
+    at: msAgo(2 * 3_600_000),
     kind: 'adapt',
     to: { name: 'Anthropic', model: 'Claude Haiku 5.5', via: 'callback' },
     removed: ['name', 'email', 'phone'],
@@ -391,7 +391,7 @@ const OUTBOX: OutEntry[] = [
   },
   {
     id: 's3',
-    at: msAgo(DAY + 4 * 3600_000),
+    at: msAgo(DAY + 4 * 3_600_000),
     kind: 'analyze',
     to: { name: 'Anthropic', model: 'Claude Haiku 5.5', via: 'callback' },
     removed: [],
@@ -400,7 +400,7 @@ const OUTBOX: OutEntry[] = [
   },
   {
     id: 's4',
-    at: msAgo(DAY + 9 * 3600_000),
+    at: msAgo(DAY + 9 * 3_600_000),
     kind: 'license',
     to: { name: 'Callback' },
     removed: [],
@@ -436,13 +436,13 @@ const REVIEW = [
     role: '',
     from: 'no-reply@hh.ru',
     subject: 'Приглашение на интервью',
-    date: msAgo(3 * 3600_000),
+    date: msAgo(3 * 3_600_000),
     quote: '«Работодатель приглашает вас на интервью в среду. Подтвердите удобное время»',
     status: 'invited',
   },
 ];
 
-export function seedStored(): [string, unknown][] {
+export function seedStored(): Array<[string, unknown]> {
   return [
     [
       'profile',
@@ -450,7 +450,7 @@ export function seedStored(): [string, unknown][] {
         roles: ['Аналитик данных', 'Продуктовый аналитик'],
         level: 'junior',
         cities: 'Москва',
-        salary: 80000,
+        salary: 80_000,
         format: 'hybrid',
         pace: 'normal',
         stop: '',

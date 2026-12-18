@@ -8,7 +8,7 @@ async function boot(path: string) {
   return renderApp(path);
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 50));
+const settle = async () => new Promise((r) => setTimeout(r, 50));
 
 describe('onboarding', () => {
   beforeEach(() => {
@@ -69,7 +69,7 @@ describe('onboarding', () => {
 
   it('offers restoring from a backup', async () => {
     const { user } = await boot('/start?restore=true');
-    expect(await screen.findByText('Есть резервная копия?')).toBeInTheDocument();
+    await expect(screen.findByText('Есть резервная копия?')).resolves.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Восстановить из копии' }));
     const dialog = await screen.findByRole('dialog', { name: 'Резервная копия' });
     expect(within(dialog).getByRole('tab', { name: 'Восстановить' })).toHaveAttribute(
@@ -83,7 +83,7 @@ describe('onboarding', () => {
     await screen.findByRole('heading', { name: 'С чего начнём?' });
     const { setDemo } = await import('@/shared/lib/demo');
     act(() => setDemo({ screen: 'offline' }));
-    expect(await screen.findByText(/Нет сети. Почту подключим/)).toBeInTheDocument();
+    await expect(screen.findByText(/Нет сети. Почту подключим/)).resolves.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Подключить почту' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Добавить резюме' })).toBeEnabled();
     act(() => setDemo({ screen: 'normal' }));
@@ -98,7 +98,7 @@ describe('sample space', () => {
   it('shows the sample bar with seeded data and leaves it for own data', async () => {
     window.localStorage.setItem('callback:space', 'sample');
     const { user } = await boot('/today');
-    expect(await screen.findByText('Это пример. Данные вымышленные')).toBeInTheDocument();
+    await expect(screen.findByText('Это пример. Данные вымышленные')).resolves.toBeInTheDocument();
     const { db } = await import('@/shared/api/db');
     expect(db.applications.length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Начать со своими данными' }));
@@ -112,14 +112,16 @@ describe('sample space', () => {
     await app.user.click(screen.getByRole('button', { name: 'Посмотреть на примере' }));
     app.unmount();
     app = await boot('/today');
-    expect(await screen.findByText('Это пример. Данные вымышленные')).toBeInTheDocument();
+    await expect(screen.findByText('Это пример. Данные вымышленные')).resolves.toBeInTheDocument();
     let { db } = await import('@/shared/api/db');
     expect(db.applications.some((a) => a.company === 'Финтех Плюс')).toBe(true);
     expect((await indexedDB.databases()).map((d) => d.name)).toContain('callback-sample');
     await app.user.click(screen.getByRole('button', { name: 'Начать со своими данными' }));
     app.unmount();
     app = await boot('/start');
-    expect(await screen.findByRole('heading', { name: 'С чего начнём?' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'С чего начнём?' }),
+    ).resolves.toBeInTheDocument();
     ({ db } = await import('@/shared/api/db'));
     expect(db.applications).toEqual([]);
     expect(screen.queryByText('Это пример. Данные вымышленные')).not.toBeInTheDocument();

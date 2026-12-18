@@ -29,11 +29,8 @@ import {
   setMode,
   setTask,
   useModels,
-  type ApiKey,
-  type Mode,
-  type ModelsState,
-  type TaskId,
 } from '../model/store';
+import type { ApiKey, Mode, ModelsState, TaskId } from '../model/store';
 import { AddKeyDialog } from './AddKeyDialog';
 import { LocalModelDialog } from './LocalModelDialog';
 
@@ -57,7 +54,7 @@ export function ModelsSettings() {
   const none = routeFor('analyze', s) === null;
 
   const pickMode = (m: Mode) => {
-    if (m === 'keys' && !s.keys.length) {
+    if (m === 'keys' && s.keys.length === 0) {
       setSearch({ addKey: true });
       return;
     }
@@ -199,7 +196,7 @@ function KeysCard({
       {t('addKey')}
     </Button>
   );
-  if (!keys.length)
+  if (keys.length === 0) {
     return (
       <Card title={t('keysTitle')} gap={12}>
         <p data-text-style="body" className="muted">
@@ -208,6 +205,7 @@ function KeysCard({
         <div className="row">{add}</div>
       </Card>
     );
+  }
   return (
     <Card title={t('keysTitle')} gap={8} aside={add}>
       <div>
@@ -237,10 +235,10 @@ function KeysCard({
                   onClick={() =>
                     void recheckKey(k.id).then(
                       () => toast(t('checked', { provider: PROVIDER_NAME[k.provider] })),
-                      (e) =>
+                      (error) =>
                         toast(
                           t(
-                            `checkFailed.${e instanceof ApiError && ['invalid', 'limit', 'network'].includes(e.code) ? e.code : 'other'}`,
+                            `checkFailed.${error instanceof ApiError && ['invalid', 'limit', 'network'].includes(error.code) ? error.code : 'other'}`,
                             { provider: PROVIDER_NAME[k.provider] },
                           ),
                           { tone: 'error' },
@@ -269,7 +267,7 @@ function KeysCard({
 }
 
 function taskOptions(s: ModelsState, t: TFunction) {
-  const opts: { value: string; label: string }[] = [];
+  const opts: Array<{ value: string; label: string }> = [];
   for (const k of s.keys.filter((x) => x.status !== 'invalid')) {
     k.models.forEach((m) =>
       opts.push({
@@ -278,11 +276,12 @@ function taskOptions(s: ModelsState, t: TFunction) {
       }),
     );
   }
-  if (s.local)
+  if (s.local) {
     opts.push({
       value: `local:${s.local.model}`,
       label: `${t('modes.local.title')}, ${s.local.model}`,
     });
+  }
   return opts;
 }
 
@@ -323,7 +322,9 @@ function TasksCard({ s }: { s: ModelsState }) {
 function FallbackCard({ s }: { s: ModelsState }) {
   const { t } = useT('models');
   const label = (ref: string) => {
-    if (ref === 'local') return t('modes.local.title');
+    if (ref === 'local') {
+      return t('modes.local.title');
+    }
     const k = s.keys.find((x) => `key:${x.id}` === ref);
     return k ? t('other.key', { provider: PROVIDER_NAME[k.provider] }) : ref;
   };

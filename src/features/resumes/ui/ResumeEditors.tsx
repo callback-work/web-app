@@ -139,7 +139,7 @@ export function ExperienceEditor({
                 max={thisMonth()}
                 disabled={!x.to}
                 onChange={(v) => v && set(i, { to: v })}
-                hint={!x.to ? t('review.now') : undefined}
+                hint={x.to ? undefined : t('review.now')}
               />
             </div>
             <SwitchRow
@@ -513,12 +513,13 @@ export function ExtraEditor({
 
 export function EducationView({ list }: { list: Education[] }) {
   const { t } = useT('resumes');
-  if (!list.length)
+  if (list.length === 0) {
     return (
       <p data-text-style="body" className="muted">
         {t('review.noEducation')}
       </p>
     );
+  }
   return (
     <div>
       {list.map((x, i) => (
@@ -560,12 +561,13 @@ export function ExperienceView({ list }: { list: ResumeExperience[] }) {
 
 export function ProjectsView({ list }: { list: ResumeProject[] }) {
   const { t } = useT('resumes');
-  if (!list.length)
+  if (list.length === 0) {
     return (
       <p data-text-style="body" className="muted">
         {t('review.noProjects')}
       </p>
     );
+  }
   return (
     <div>
       {list.map((x, i) => (
@@ -585,12 +587,13 @@ export function ProjectsView({ list }: { list: ResumeProject[] }) {
 
 export function ExtraView({ list }: { list: NonNullable<Resume['extra']> }) {
   const { t } = useT('resumes');
-  if (!list.length)
+  if (list.length === 0) {
     return (
       <p data-text-style="body" className="muted">
         {t('review.noExtra')}
       </p>
     );
+  }
   return (
     <div>
       {list.map((x, i) => (

@@ -5,7 +5,8 @@ import { useT } from '@/shared/i18n';
 import { useVacancy } from '@/features/vacancies';
 import { mainResume, useResumes } from '@/features/resumes/model/useResumes';
 import type { Resume, Vacancy } from '@/shared/model/types';
-import { getSession, useAdaptation, type Session } from '../model/store';
+import { getSession, useAdaptation } from '../model/store';
+import type { Session } from '../model/store';
 
 export interface FlowData {
   v: Vacancy;

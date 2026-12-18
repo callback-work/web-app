@@ -2,7 +2,8 @@ import type { Application, Vacancy } from '@/shared/model/types';
 import { useDebriefs } from '@/features/events/model/debrief';
 import { factsFor, useFacts } from '@/features/memory';
 import type { Pace } from '@/features/profile/model/store';
-import { advise, type Advice } from './navigator';
+import { advise } from './navigator';
+import type { Advice } from './navigator';
 import { diagnose } from './diagnosis';
 import { useExperiment } from './experiment';
 import { rankAdvice, useAdviceTally } from './weights';
@@ -16,6 +17,8 @@ export function useNavigator(apps: Application[], vacancies: Vacancy[], pace: Pa
     (d) => d.kind !== exp?.diag,
   );
   const base = advise(apps, vacancies, pace);
-  if (base[0]?.kind === 'overload') return base;
+  if (base[0]?.kind === 'overload') {
+    return base;
+  }
   return rankAdvice<Advice>([...base, ...diag], tally);
 }

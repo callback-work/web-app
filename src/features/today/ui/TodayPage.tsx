@@ -24,7 +24,8 @@ import {
   toast,
 } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { useFormat, type Format } from '@/shared/lib/intl';
+import { useFormat } from '@/shared/lib/intl';
+import type { Format } from '@/shared/lib/intl';
 import { useDemo } from '@/shared/lib/demo';
 import { db } from '@/shared/api/db';
 import { query } from '@/shared/api/client';
@@ -56,9 +57,8 @@ import {
   useTodayState,
   weekStats,
   WEEK_PLAN,
-  type AppTask,
-  type Task,
 } from '../model/useToday';
+import type { AppTask, Task } from '../model/useToday';
 import { PauseDialog } from './PauseDialog';
 import { ExtensionTip } from '@/features/onboarding';
 import { HistoryNotice, ReviewNotice, useMail } from '@/features/mail';
@@ -74,7 +74,7 @@ export function TodayPage() {
   const apps = useApplications();
   const resumes = useQuery({
     queryKey: ['resumes'],
-    queryFn: () => query(() => db.resumes, { empty: () => [] }),
+    queryFn: async () => query(() => db.resumes, { empty: () => [] }),
   });
   const hidden = useTodayState(todayHidden);
   const pausedUntil = useTodayState((s) => s.pausedUntil);
@@ -164,7 +164,7 @@ export function TodayPage() {
           {t('checking')}
         </StatusLine>
       )}
-      {apps.isError && <ErrorLine onRetry={() => apps.refetch()} />}
+      {apps.isError && <ErrorLine onRetry={async () => apps.refetch()} />}
       {screen === 'offline' && <StatusLine tone="info">{t('modelDown')}</StatusLine>}
       <HistoryNotice />
       <ReviewNotice />
@@ -225,7 +225,7 @@ export function TodayPage() {
             <TasksSkeleton />
           ) : (
             apps.isSuccess &&
-            (tasks.length ? <TasksCard tasks={tasks} onLetter={setLetter} /> : <DoneCard />)
+            (tasks.length > 0 ? <TasksCard tasks={tasks} onLetter={setLetter} /> : <DoneCard />)
           )}
           <div className="split">
             <HappenedCard apps={data} loading={apps.isPending} />
@@ -276,34 +276,42 @@ const ADVICE_TO: Record<Advice['kind'], { to: string; search?: Record<string, un
 
 function adviceVars(a: Advice, t: TFunction) {
   switch (a.kind) {
-    case 'few':
+    case 'few': {
       return { sent: a.sent, plan: a.plan };
+    }
     case 'late':
-    case 'stall':
+    case 'stall': {
       return { days: t('common:days', { count: a.days }) };
-    case 'lowFit':
+    }
+    case 'lowFit': {
       return { low: a.low, of: a.of };
-    case 'overload':
+    }
+    case 'overload': {
       return { n: t('today:advice.interviews', { count: a.interviews }) };
-    default:
+    }
+    default: {
       return { n: a.n, of: a.of, skill: a.skill ?? '' };
+    }
   }
 }
 
 function taskSub(task: Task, t: TFunction, f: Format) {
-  if (task.kind === 'apply')
+  if (task.kind === 'apply') {
     return t(task.ready ? 'today:task.apply.sub' : 'today:task.apply.subNew', {
       score: task.score,
     });
-  if (task.kind === 'advice')
+  }
+  if (task.kind === 'advice') {
     return t(`today:advice.${task.advice.kind}.sub`, adviceVars(task.advice, t));
+  }
   const a = task.app;
   switch (task.kind) {
-    case 'choose_time':
+    case 'choose_time': {
       return t('today:task.choose_time.sub', {
         options: f.list((a.interview?.options ?? []).map((o) => f.day(o))),
         contact: a.interview?.contact ?? a.contact ?? '',
       });
+    }
     case 'test': {
       const due = a.testTask?.due ?? a.next?.due ?? '';
       return t('today:task.test.sub', {
@@ -311,12 +319,15 @@ function taskSub(task: Task, t: TFunction, f: Format) {
         date: f.day(due),
       });
     }
-    case 'remind':
+    case 'remind': {
       return t('today:task.remind.sub', { days: t('common:days', { count: silenceDays(a) }) });
-    case 'prepare':
+    }
+    case 'prepare': {
       return t('today:task.prepare.sub', { date: f.dayTime(a.interview?.at ?? '') });
-    default:
+    }
+    default: {
       return t(`today:task.${task.kind}.sub`);
+    }
   }
 }
 
@@ -329,11 +340,12 @@ function whyText(task: Task, t: TFunction, f: Format, profile: Profile) {
     return t(task.ready ? 'today:whyText.apply' : 'today:whyText.applyNew', {
       date: f.relDays(task.vacancy.postedAt),
       score: task.vacancy.score,
-      fit: good.length ? f.list(good) : t('today:fit.none'),
+      fit: good.length > 0 ? f.list(good) : t('today:fit.none'),
     });
   }
-  if (task.kind === 'advice')
+  if (task.kind === 'advice') {
     return t(`today:advice.${task.advice.kind}.why`, adviceVars(task.advice, t));
+  }
   const a = task.app;
   const last = a.history[a.history.length - 1];
   return t(`today:whyText.${task.kind}`, {
@@ -347,13 +359,15 @@ function whyText(task: Task, t: TFunction, f: Format, profile: Profile) {
   });
 }
 
-const LETTER: Task['kind'][] = ['remind', 'choose_time', 'test'];
+const LETTER: Array<Task['kind']> = ['remind', 'choose_time', 'test'];
 
 function TasksCard({ tasks, onLetter }: { tasks: Task[]; onLetter: (task: AppTask) => void }) {
   const { t } = useT('today');
   const f = useFormat();
   const hide = (task: Task, msg: string) => {
-    if (task.kind === 'advice') recordAdvice(task.advice.kind, 'skip');
+    if (task.kind === 'advice') {
+      recordAdvice(task.advice.kind, 'skip');
+    }
     hideTask(task.id);
     toast(msg, { action: { label: t('common:undo'), onClick: () => unhideTask(task.id) } });
   };
@@ -591,7 +605,9 @@ function StartCards() {
       { k: 'vacancy', to: '/vacancies', search: { add: true } },
     ] as const
   ).filter((it) => !done[it.k]);
-  if (!items.length) return null;
+  if (items.length === 0) {
+    return null;
+  }
   return (
     <section aria-labelledby="start-t" className="stack">
       <div>

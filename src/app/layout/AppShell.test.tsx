@@ -8,14 +8,14 @@ async function boot(path: string) {
   return renderApp(path);
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 50));
+const settle = async () => new Promise((r) => setTimeout(r, 50));
 
 describe('app shell', () => {
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.reject(new Error('offline'))),
+      vi.fn(async () => Promise.reject(new Error('offline'))),
     );
   });
 
@@ -23,7 +23,9 @@ describe('app shell', () => {
     await boot('/help');
     await screen.findByRole('heading', { level: 1, name: 'Помощь' });
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-    expect(await screen.findByRole('dialog', { name: 'Поиск и команды' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('dialog', { name: 'Поиск и команды' }),
+    ).resolves.toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'K', metaKey: true });
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Поиск и команды' })).not.toBeInTheDocument(),
@@ -32,14 +34,18 @@ describe('app shell', () => {
 
   it('opens the palette from the search param', async () => {
     await boot('/help?palette=true');
-    expect(await screen.findByRole('dialog', { name: 'Поиск и команды' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('dialog', { name: 'Поиск и команды' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('opens the palette from the sidebar search', async () => {
     const { user } = await boot('/help');
     await screen.findByRole('heading', { level: 1, name: 'Помощь' });
     await user.click(screen.getAllByRole('button', { name: /^Поиск/ })[0]);
-    expect(await screen.findByRole('dialog', { name: 'Поиск и команды' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('dialog', { name: 'Поиск и команды' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('moves focus to the content with the skip link', async () => {
@@ -56,7 +62,7 @@ describe('app shell', () => {
     act(() => {
       window.dispatchEvent(new Event('offline'));
     });
-    expect(await screen.findByText(/Нет сети. Трекер работает/)).toBeInTheDocument();
+    await expect(screen.findByText(/Нет сети. Трекер работает/)).resolves.toBeInTheDocument();
     online.mockReturnValue(true);
     act(() => {
       window.dispatchEvent(new Event('online'));
@@ -72,7 +78,7 @@ describe('demo panel', () => {
     globalThis.indexedDB = new IDBFactory();
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.reject(new Error('offline'))),
+      vi.fn(async () => Promise.reject(new Error('offline'))),
     );
   });
 
@@ -81,15 +87,15 @@ describe('demo panel', () => {
     await view.user.click(await screen.findByRole('button', { name: 'Открыть демо-панель' }));
     const dialog = await screen.findByRole('dialog', { name: 'Демо' });
     await view.user.click(within(dialog).getByRole('radio', { name: 'Нет сети' }));
-    expect(await screen.findByText(/Нет сети. Трекер работает/)).toBeInTheDocument();
+    await expect(screen.findByText(/Нет сети. Трекер работает/)).resolves.toBeInTheDocument();
     await view.user.click(within(dialog).getByRole('switch', { name: 'Вышла новая версия' }));
-    expect(await screen.findByText('Вышла новая версия Callback.')).toBeInTheDocument();
+    await expect(screen.findByText('Вышла новая версия Callback.')).resolves.toBeInTheDocument();
     const { demoStore } = await import('@/shared/lib/demo');
     expect(demoStore.get()).toMatchObject({ screen: 'offline', newVersion: true });
     await settle();
     view.unmount();
     view = await boot('/help');
-    expect(await screen.findByText(/Нет сети. Трекер работает/)).toBeInTheDocument();
+    await expect(screen.findByText(/Нет сети. Трекер работает/)).resolves.toBeInTheDocument();
     await view.user.click(screen.getByRole('button', { name: 'Открыть демо-панель' }));
     await view.user.click(
       within(await screen.findByRole('dialog', { name: 'Демо' })).getByRole('radio', {

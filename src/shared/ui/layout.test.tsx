@@ -68,14 +68,14 @@ describe('PageHeader', () => {
   it('links back to a path', async () => {
     const router = await inRouter(<PageHeader title="X" back="/other" />);
     await userEvent.click(await screen.findByRole('link', { name: 'Назад' }));
-    expect(await screen.findByText('other page')).toBeInTheDocument();
+    await expect(screen.findByText('other page')).resolves.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/other');
   });
 
   it('goes back in history when back is true', async () => {
     const router = await inRouter(<PageHeader title="X" back />, '/');
     await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
-    expect(await screen.findByText('home page')).toBeInTheDocument();
+    await expect(screen.findByText('home page')).resolves.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 });
@@ -120,7 +120,7 @@ describe('StatusLine', () => {
       </StatusLine>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Исправить' }));
-    expect(go).toHaveBeenCalled();
+    expect(go).toHaveBeenCalledWith(expect.anything());
   });
 
   it('shows a loading action as busy', () => {
@@ -135,7 +135,7 @@ describe('StatusLine', () => {
   it('links its action', async () => {
     await inRouter(<StatusLine action={{ label: 'Открыть', to: '/other' }}>Строка</StatusLine>);
     await userEvent.click(await screen.findByRole('link', { name: 'Открыть' }));
-    expect(await screen.findByText('other page')).toBeInTheDocument();
+    await expect(screen.findByText('other page')).resolves.toBeInTheDocument();
   });
 });
 
@@ -145,7 +145,7 @@ describe('ErrorLine', () => {
     render(<ErrorLine onRetry={retry} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Не получилось загрузить');
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(retry).toHaveBeenCalled();
+    expect(retry).toHaveBeenCalledWith(expect.anything());
   });
 
   it('accepts custom text without retry', () => {
@@ -179,7 +179,7 @@ describe('AccordionList', () => {
 });
 
 describe('rows', () => {
-  it('InfoRow shows title, text and right side', () => {
+  it('infoRow shows title, text and right side', () => {
     render(
       <InfoRow icon="doc" title="Копия" text="Никогда" right={<button>Сохранить</button>} last />,
     );
@@ -188,7 +188,7 @@ describe('rows', () => {
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeInTheDocument();
   });
 
-  it('ListRow and NavRow call onClick', async () => {
+  it('listRow and NavRow call onClick', async () => {
     const a = vi.fn();
     const b = vi.fn();
     render(
@@ -199,53 +199,52 @@ describe('rows', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Строка' }));
     await userEvent.click(screen.getByRole('button', { name: /Навигация/ }));
-    expect(a).toHaveBeenCalled();
-    expect(b).toHaveBeenCalled();
+    expect(a).toHaveBeenCalledWith(expect.anything());
+    expect(b).toHaveBeenCalledWith(expect.anything());
   });
 
-  it('ListRow and NavRow link with to and href', async () => {
+  it('listRow and NavRow link with to and href', async () => {
     await inRouter(
       <>
         <ListRow title="К другой" to="/other" />
         <NavRow title="Снаружи" href="https://example.com" />
       </>,
     );
-    expect(await screen.findByRole('link', { name: /Снаружи/ })).toHaveAttribute(
+    await expect(screen.findByRole('link', { name: /Снаружи/ })).resolves.toHaveAttribute(
       'target',
       '_blank',
     );
     await userEvent.click(screen.getByRole('link', { name: 'К другой' }));
-    expect(await screen.findByText('other page')).toBeInTheDocument();
+    await expect(screen.findByText('other page')).resolves.toBeInTheDocument();
   });
 });
 
 describe('progress', () => {
-  it('ProgressSteps marks done, current and failed steps', () => {
+  it('progressSteps marks done, current and failed steps', () => {
     const { rerender, container } = render(
       <ProgressSteps steps={['Один', 'Два', 'Три']} current={1} />,
     );
-    const states = () =>
-      [...container.querySelectorAll('li')].map((li) => li.getAttribute('data-state'));
+    const states = () => [...container.querySelectorAll('li')].map((li) => li.dataset.state);
     expect(states()).toEqual(['done', 'now', 'later']);
     expect(screen.getByText('Два').closest('li')).toHaveAttribute('aria-current', 'step');
     rerender(<ProgressSteps steps={['Один', 'Два', 'Три']} current={1} failed />);
     expect(states()).toEqual(['done', 'failed', 'later']);
   });
 
-  it('Stepper is a labelled navigation', () => {
+  it('stepper is a labelled navigation', () => {
     render(<Stepper label="Шаги" steps={['А', 'Б']} current={0} />);
     expect(screen.getByRole('navigation', { name: 'Шаги' })).toBeInTheDocument();
     expect(screen.getByText('А').closest('li')).toHaveAttribute('aria-current', 'step');
   });
 
-  it('SkeletonRows announces loading', () => {
+  it('skeletonRows announces loading', () => {
     render(<SkeletonRows n={2} />);
     expect(screen.getByRole('status', { name: 'Загружаем' })).toBeInTheDocument();
   });
 });
 
 describe('Empty and BareFrame', () => {
-  it('Empty shows title, text and actions', () => {
+  it('empty shows title, text and actions', () => {
     render(
       <Empty icon="search" title="Пусто" text="Ничего нет" actions={<button>Добавить</button>} />,
     );
@@ -253,14 +252,14 @@ describe('Empty and BareFrame', () => {
     expect(screen.getByText('Ничего нет')).toBeInTheDocument();
   });
 
-  it('BareFrame links home', async () => {
+  it('bareFrame links home', async () => {
     await inRouter(
       <BareFrame home="/other">
         <p>внутри</p>
       </BareFrame>,
     );
-    expect(await screen.findByText('внутри')).toBeInTheDocument();
+    await expect(screen.findByText('внутри')).resolves.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Callback' }));
-    expect(await screen.findByText('other page')).toBeInTheDocument();
+    await expect(screen.findByText('other page')).resolves.toBeInTheDocument();
   });
 });

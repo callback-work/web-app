@@ -18,15 +18,15 @@ describe('rpc', () => {
     const p = askExtension<{ ok: boolean }>({ type: 'mail', req: { type: 'ping' } }, 1000);
     const sent = post.mock.calls[0][0] as { qid: string };
     expect(sent).toMatchObject({ from: 'callback-app', type: 'mail', req: { type: 'ping' } });
-    expect(typeof sent.qid).toBe('string');
+    expect(sent.qid).toBeTypeOf('string');
     settleExtension(sent.qid, { ok: true });
     await expect(p).resolves.toEqual({ ok: true });
   });
 
   it('gives each request its own qid', () => {
     const post = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
-    void askExtension({ type: 'a' }, 10).catch(() => undefined);
-    void askExtension({ type: 'b' }, 10).catch(() => undefined);
+    void askExtension({ type: 'a' }, 10).catch(() => {});
+    void askExtension({ type: 'b' }, 10).catch(() => {});
     const [a, b] = post.mock.calls.map((c) => (c[0] as { qid: string }).qid);
     expect(a).not.toBe(b);
   });

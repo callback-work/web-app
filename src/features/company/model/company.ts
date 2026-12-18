@@ -1,6 +1,7 @@
 import type { AppStatus, Application, Vacancy } from '@/shared/model/types';
 import { firstSent, wasSent } from '@/features/tracker/model/useTracker';
-import { lines, type Debrief } from '@/features/events/model/debrief';
+import { lines } from '@/features/events/model/debrief';
+import type { Debrief } from '@/features/events/model/debrief';
 import type { Target } from '@/features/targets/model/targets';
 
 export const sameCompany = (a: string, b: string) =>
@@ -38,10 +39,9 @@ export function companyStats(apps: Application[], debriefs: Debrief[]): CompanyS
   return {
     applied: sent.length,
     answered: waits.length,
-    waitDays: waits.length
-      ? Math.round(waits.reduce((s, x) => s + x, 0) / waits.length)
-      : undefined,
-    furthest: reached.length ? STAGES[Math.max(...reached)] : undefined,
+    waitDays:
+      waits.length > 0 ? Math.round(waits.reduce((s, x) => s + x, 0) / waits.length) : undefined,
+    furthest: reached.length > 0 ? STAGES[Math.max(...reached)] : undefined,
     offers: sent.filter((a) => a.status === 'offer').length,
     rejects: sent.filter((a) => a.status === 'rejected').length,
     active: sent.filter((a) => !a.archived && a.status !== 'rejected' && a.status !== 'offer')
@@ -71,7 +71,7 @@ export function companyMoments(
 ): Moment[] {
   const out: Moment[] = [];
   for (const a of apps) {
-    for (const h of a.history)
+    for (const h of a.history) {
       out.push({
         at: h.at,
         kind: 'status',
@@ -81,8 +81,9 @@ export function companyMoments(
         appId: a.id,
         source: h.source,
       });
+    }
     const d = debriefs.find((x) => x.appId === a.id);
-    if (d)
+    if (d) {
       out.push({
         at: d.at,
         kind: 'debrief',
@@ -91,23 +92,30 @@ export function companyMoments(
         appId: a.id,
         source: d.how,
       });
+    }
   }
   if (target) {
     out.push({ at: target.addedAt, kind: 'target', title: target.tier });
     for (const p of target.people) {
-      if (p.writtenAt) out.push({ at: p.writtenAt, kind: 'message', title: p.name });
-      if (p.repliedAt) out.push({ at: p.repliedAt, kind: 'reply', title: p.name });
+      if (p.writtenAt) {
+        out.push({ at: p.writtenAt, kind: 'message', title: p.name });
+      }
+      if (p.repliedAt) {
+        out.push({ at: p.repliedAt, kind: 'reply', title: p.name });
+      }
     }
   }
   return out.filter((m) => m.at).sort((a, b) => b.at.localeCompare(a.at));
 }
 
-export function companyAsks(vacancies: Vacancy[]): { text: string; has: boolean }[] {
+export function companyAsks(vacancies: Vacancy[]): Array<{ text: string; has: boolean }> {
   const seen = new Map<string, boolean>();
   for (const v of vacancies) {
     v.matched.forEach((m) => seen.set(m, true));
     v.gaps.forEach((g) => {
-      if (!seen.has(g.text)) seen.set(g.text, false);
+      if (!seen.has(g.text)) {
+        seen.set(g.text, false);
+      }
     });
   }
   return [...seen].map(([text, has]) => ({ text, has }));

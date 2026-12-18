@@ -118,7 +118,7 @@ describe('analyzeOnce', () => {
   it('runs one analysis per vacancy at a time', async () => {
     let done!: (v: Vacancy) => void;
     const spy = vi.spyOn(vacanciesApi, 'analyze').mockImplementation(
-      () =>
+      async () =>
         new Promise((ok) => {
           done = ok;
         }),
@@ -127,7 +127,7 @@ describe('analyzeOnce', () => {
     const b = analyzeOnce('v1');
     expect(a).toBe(b);
     expect(isAnalyzing('v1')).toBe(true);
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledOnce();
     done(vac('v1'));
     await a;
     expect(isAnalyzing('v1')).toBe(false);

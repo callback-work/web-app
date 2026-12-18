@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { addReview, clearReview, removeReview, reviewStore, type ReviewItem } from './review';
+import { addReview, clearReview, removeReview, reviewStore } from './review';
+import type { ReviewItem } from './review';
 
 const item = (id: string, p: Partial<ReviewItem> = {}): ReviewItem => ({
   id,
@@ -26,7 +27,9 @@ describe('review queue', () => {
   });
 
   it('keeps the last 200 items', () => {
-    for (let i = 0; i < 205; i += 1) addReview(item(`i${i}`));
+    for (let i = 0; i < 205; i += 1) {
+      addReview(item(`i${i}`));
+    }
     const ids = reviewStore.get().items.map((x) => x.id);
     expect(ids).toHaveLength(200);
     expect(ids[0]).toBe('i5');

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Card, Empty, TextAreaField } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
-import { saveSession, type Answer, type Session } from '../model/store';
+import { saveSession } from '../model/store';
+import type { Answer, Session } from '../model/store';
 import type { Vacancy } from '@/shared/model/types';
 import { Flow } from './Flow';
 
@@ -36,8 +37,11 @@ function Questions({ v, s }: { v: Vacancy; s: Session }) {
       return;
     }
     const allNo = gaps.every((g) => next.answers[g]?.kind !== 'yes');
-    if (allNo) setShowNone(true);
-    else void navigate({ to: `/adapt/${v.id}/generate` });
+    if (allNo) {
+      setShowNone(true);
+    } else {
+      void navigate({ to: `/adapt/${v.id}/generate` });
+    }
   };
 
   if (showNone) {
@@ -109,7 +113,9 @@ function Questions({ v, s }: { v: Vacancy; s: Session }) {
                 size="md"
                 onClick={() => {
                   setTried(true);
-                  if (text.trim().length >= 3) answer({ kind: 'yes', text: text.trim() });
+                  if (text.trim().length >= 3) {
+                    answer({ kind: 'yes', text: text.trim() });
+                  }
                 }}
               >
                 {t('q.saveNext')}

@@ -30,7 +30,9 @@ export function AddVacancyDialog({
   const err = add.error instanceof ApiError ? add.error.message : add.error ? 'generic' : null;
   const dupId = (add.error as { id?: string } | null)?.id;
   const submit = () => {
-    if (!value.trim()) return;
+    if (!value.trim()) {
+      return;
+    }
     add.mutate(value, {
       onSuccess: (v) => {
         onClose();
@@ -92,7 +94,9 @@ export function AddVacancyDialog({
           value={value}
           onChange={(v) => {
             setValue(v);
-            if (add.isError) add.reset();
+            if (add.isError) {
+              add.reset();
+            }
           }}
           rows={value.length > 120 ? 6 : 2}
           hint={err === 'noText' || err === 'notVacancy' ? undefined : t('addPop.hint')}

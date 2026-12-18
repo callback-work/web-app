@@ -2,7 +2,8 @@ import { createStore, useStore } from '@/shared/lib/store';
 import type { Application, NextKind, Vacancy } from '@/shared/model/types';
 import { firstSent, groupApplications, nextKind } from '@/features/tracker';
 import type { Advice } from './navigator';
-import { PACE_PLAN, saveProfile, useProfile, type Pace } from '@/features/profile/model/store';
+import { PACE_PLAN, saveProfile, useProfile } from '@/features/profile/model/store';
+import type { Pace } from '@/features/profile/model/store';
 
 export interface TodayState {
   hidden: Record<string, string[]>;
@@ -37,18 +38,26 @@ export const acceptPlan = (monday: Date) =>
   todayStore.set((s) => ({ ...s, planFor: dayKey(monday) }));
 export const planAccepted = (s: TodayState, monday: Date) => s.planFor === dayKey(monday);
 
-export type AppTask = { id: string; kind: Exclude<NextKind, 'wait'>; app: Application };
-export type ApplyTask = {
+export interface AppTask {
+  id: string;
+  kind: Exclude<NextKind, 'wait'>;
+  app: Application;
+}
+export interface ApplyTask {
   id: string;
   kind: 'apply';
   vacancy: Vacancy;
   score: number;
   ready: boolean;
-};
-export type AdviceTask = { id: string; kind: 'advice'; advice: Advice };
+}
+export interface AdviceTask {
+  id: string;
+  kind: 'advice';
+  advice: Advice;
+}
 export type Task = AppTask | ApplyTask | AdviceTask;
 
-const ORDER: Task['kind'][] = [
+const ORDER: Array<Task['kind']> = [
   'choose_time',
   'offer',
   'test',
@@ -63,7 +72,7 @@ export function buildTasks(
   apps: Application[],
   hidden: string[],
   paused: boolean,
-  picks: { vacancy: Vacancy; score: number; ready?: boolean }[] = [],
+  picks: Array<{ vacancy: Vacancy; score: number; ready?: boolean }> = [],
   silenceDays?: number,
   advice: Advice[] = [],
 ): Task[] {
@@ -72,7 +81,9 @@ export function buildTasks(
   const tasks: Task[] = pool
     .map((app): AppTask | null => {
       const kind = nextKind(app, silenceDays);
-      if (!kind || kind === 'wait') return null;
+      if (!kind || kind === 'wait') {
+        return null;
+      }
       return { id: app.id, kind, app };
     })
     .filter((x): x is AppTask => !!x)
@@ -81,8 +92,10 @@ export function buildTasks(
     );
   if (!paused) {
     const first = advice.find((a) => !hidden.includes(`n:${a.kind}`));
-    if (first) tasks.push({ id: `n:${first.kind}`, kind: 'advice', advice: first });
-    if (first?.kind !== 'overload')
+    if (first) {
+      tasks.push({ id: `n:${first.kind}`, kind: 'advice', advice: first });
+    }
+    if (first?.kind !== 'overload') {
       tasks.push(
         ...picks.map((p): ApplyTask => ({
           id: `v:${p.vacancy.id}`,
@@ -91,6 +104,7 @@ export function buildTasks(
           ready: !!p.ready,
         })),
       );
+    }
   }
   return tasks
     .filter((t) => !hidden.includes(t.id))
@@ -142,13 +156,19 @@ export function weekPlan(apps: Application[], pace: Pace, weekStart: Date): Plan
   const interviewOn = (d: Date) =>
     apps.find((a) => !a.archived && a.interview?.at && sameDay(new Date(a.interview.at), d));
   const plan: PlanDay[] = days.map((date, i) => {
-    if (i === 4) return { date, kind: 'review' };
+    if (i === 4) {
+      return { date, kind: 'review' };
+    }
     const iv = interviewOn(date);
-    if (iv) return { date, kind: 'interview', company: iv.company };
+    if (iv) {
+      return { date, kind: 'interview', company: iv.company };
+    }
     const next = new Date(date);
     next.setDate(next.getDate() + 1);
     const tomorrow = interviewOn(next);
-    if (tomorrow) return { date, kind: 'prep', company: tomorrow.company };
+    if (tomorrow) {
+      return { date, kind: 'prep', company: tomorrow.company };
+    }
     return { date, kind: 'apply', count: 0 };
   });
   const free = plan.filter(

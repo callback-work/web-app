@@ -42,7 +42,7 @@ describe('openData', () => {
     expect(db.vacancies).toEqual([]);
     expect(db.resumes).toEqual([]);
     expect(storage.storedKeys()).toEqual([]);
-    expect(await dbNames()).toEqual(['callback']);
+    await expect(dbNames()).resolves.toEqual(['callback']);
   });
 
   it('seeds the sample space into its own database', async () => {
@@ -55,7 +55,7 @@ describe('openData', () => {
     expect(storage.readStored<{ status: string }>('mail', { status: 'none' }).status).toBe(
       'connected',
     );
-    expect(await dbNames()).toEqual(['callback-sample']);
+    await expect(dbNames()).resolves.toEqual(['callback-sample']);
     const saved = await readIdb('callback-sample', 'applications');
     expect(saved.rows).toHaveLength(db.applications.length);
     const kv = await readIdb('callback-sample', 'kv');
@@ -85,10 +85,10 @@ describe('openData', () => {
   it('drops the sample database when opening the own space', async () => {
     window.localStorage.setItem('callback:space', 'sample');
     await fresh();
-    expect(await dbNames()).toContain('callback-sample');
+    await expect(dbNames()).resolves.toContain('callback-sample');
     window.localStorage.removeItem('callback:space');
     await fresh();
-    expect(await dbNames()).toEqual(['callback']);
+    await expect(dbNames()).resolves.toEqual(['callback']);
   });
 
   it('keeps own data apart from the sample space', async () => {

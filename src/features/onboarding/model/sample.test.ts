@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { canTransition, type AppStatus } from '@/shared/model/types';
+import { canTransition } from '@/shared/model/types';
+import type { AppStatus } from '@/shared/model/types';
 import { seedApplications, seedResumes, seedStored, seedVacancies } from './sample';
 
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
@@ -17,10 +18,12 @@ describe('sample data', () => {
   });
 
   it('links applications and vacancies both ways', () => {
-    for (const a of apps.filter((x) => x.vacancyId))
+    for (const a of apps.filter((x) => x.vacancyId)) {
       expect(vacancies.map((v) => v.id)).toContain(a.vacancyId);
-    for (const v of vacancies.filter((x) => x.applicationId))
+    }
+    for (const v of vacancies.filter((x) => x.applicationId)) {
       expect(apps.find((a) => a.id === v.applicationId)?.vacancyId).toBe(v.id);
+    }
   });
 
   it('has exactly one main resume', () => {
@@ -30,10 +33,13 @@ describe('sample data', () => {
   it('has valid dated histories', () => {
     for (const a of apps) {
       expect(a.history.length).toBeGreaterThan(0);
-      for (const h of a.history) expect(Number.isNaN(new Date(h.at).getTime())).toBe(false);
+      for (const h of a.history) {
+        expect(Number.isNaN(new Date(h.at).getTime())).toBe(false);
+      }
       const order = a.history.map((h) => h.status as AppStatus);
-      for (let i = 1; i < order.length; i++)
+      for (let i = 1; i < order.length; i++) {
         expect(canTransition(order[i - 1], order[i])).toBe(true);
+      }
     }
   });
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createElement, type ReactNode } from 'react';
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Resume } from '@/shared/model/types';
@@ -56,7 +57,7 @@ describe('proveSkills', () => {
     'returns no proofs for a broken reply %j',
     async (data) => {
       reply(data);
-      expect(await proveSkills(LINES, ['Jest'])).toEqual({});
+      await expect(proveSkills(LINES, ['Jest'])).resolves.toEqual({});
     },
   );
 });
@@ -115,7 +116,7 @@ describe('useSkillProof', () => {
         Jest: { status: 'vague', line: 'Настроил тесты' },
       }),
     );
-    expect(askMock).toHaveBeenCalledTimes(1);
+    expect(askMock).toHaveBeenCalledOnce();
   });
 
   it('reports a failed check', async () => {

@@ -13,14 +13,18 @@ let choice: ThemeChoice = readStored<ThemeChoice>(KEY, 'light');
 const listeners = new Set<() => void>();
 
 export function resolveTheme(c: ThemeChoice = choice): ThemeName {
-  if (c === 'system') return media?.matches ? 'dark' : 'light';
+  if (c === 'system') {
+    return media?.matches ? 'dark' : 'light';
+  }
   return c;
 }
 
 function apply() {
   const root = document.documentElement;
   const name = resolveTheme();
-  if (root.dataset.theme !== name) root.dataset.theme = name;
+  if (root.dataset.theme !== name) {
+    root.dataset.theme = name;
+  }
   root.classList.toggle('light', name === 'light');
   root.classList.toggle('dark', name === 'dark');
   root.style.colorScheme = name;
@@ -40,12 +44,16 @@ export function setTheme(next: ThemeChoice) {
 
 let started = false;
 export function initTheme() {
-  if (started) return;
+  if (started) {
+    return;
+  }
   started = true;
   apply();
   media?.addEventListener('change', () => choice === 'system' && emit());
   new MutationObserver(() => {
-    if (document.documentElement.dataset.theme !== resolveTheme()) apply();
+    if (document.documentElement.dataset.theme !== resolveTheme()) {
+      apply();
+    }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.addEventListener('storage', (e) => {
     if (e.key === `callback:${KEY}`) {

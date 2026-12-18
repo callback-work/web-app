@@ -5,7 +5,9 @@ import { IDBFactory } from 'fake-indexeddb';
 async function open(path: string, sample = true) {
   vi.resetModules();
   indexedDB = new IDBFactory();
-  if (sample) window.localStorage.setItem('callback:space', 'sample');
+  if (sample) {
+    window.localStorage.setItem('callback:space', 'sample');
+  }
   await (await import('@/app/data')).openData();
   const { renderApp } = await import('@/test/app');
   return renderApp(path);
@@ -16,7 +18,7 @@ const profile = async () => (await import('@/features/profile/model/store')).pro
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.reject(new Error('offline'))),
+    vi.fn(async () => Promise.reject(new Error('offline'))),
   );
 });
 
@@ -77,16 +79,23 @@ describe('ProfileSettings', () => {
         { name: 'Много, 10' },
       ),
     );
-    await waitFor(async () =>
-      expect(await profile()).toMatchObject({ format: 'remote', level: 'middle', pace: 'hard' }),
+    await waitFor(
+      async () =>
+        await expect(profile()).resolves.toMatchObject({
+          format: 'remote',
+          level: 'middle',
+          pace: 'hard',
+        }),
     );
     expect(
-      (within(card).getByLabelText('Зарплата от') as HTMLInputElement).value.replace(/\s/g, ''),
+      (within(card).getByLabelText('Зарплата от') as HTMLInputElement).value.replaceAll(/\s/g, ''),
     ).toBe('80000');
     await user.type(within(card).getByLabelText('До'), '50000');
     await user.tab();
-    expect(await within(card).findByText('Верхняя граница меньше нижней')).toBeInTheDocument();
-    expect((await profile()).salaryTo).toBe(50000);
+    await expect(
+      within(card).findByText('Верхняя граница меньше нижней'),
+    ).resolves.toBeInTheDocument();
+    expect((await profile()).salaryTo).toBe(50_000);
   });
 
   it('stops hiding former employers', async () => {
@@ -103,9 +112,9 @@ describe('ProfileSettings', () => {
 describe('AutosearchPage', () => {
   it('builds the hh query from the profile', async () => {
     await open('/profile/autosearch');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Свежие вакансии первым' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Свежие вакансии первым' }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByText(/Запрос уже собран из профиля: аналитик данных, Москва, гибрид, от 80\s000/),
     ).toBeInTheDocument();
@@ -118,17 +127,15 @@ describe('AutosearchPage', () => {
   it('waits for the first autosearch email after setup', async () => {
     const { user } = await open('/profile/autosearch');
     await user.click(await screen.findByRole('button', { name: 'Готово' }));
-    expect(
-      await screen.findByText(
-        'Ждём первое письмо автопоиска hh. Обычно оно приходит в течение часа.',
-      ),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Ждём первое письмо автопоиска hh. Обычно оно приходит в течение часа.'),
+    ).resolves.toBeInTheDocument();
     expect((await profile()).autosearch).toBe('waiting');
     const { setDemo } = await import('@/shared/lib/demo');
     setDemo({ screen: 'error' });
-    expect(
-      await screen.findByText('Писем автопоиска hh нет уже 2 дня. Возможно, письма выключены.'),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText('Писем автопоиска hh нет уже 2 дня. Возможно, письма выключены.'),
+    ).resolves.toBeInTheDocument();
     const popup = vi.spyOn(window, 'open').mockReturnValue(null);
     await user.click(screen.getByRole('button', { name: 'Открыть настройки hh' }));
     expect(popup).toHaveBeenCalledWith('https://hh.ru/applicant/autosearch', '_blank', 'noopener');
@@ -137,7 +144,7 @@ describe('AutosearchPage', () => {
   it('turns autosearch off for people without hh', async () => {
     const { user } = await open('/profile/autosearch');
     await user.click(await screen.findByRole('button', { name: 'Не пользуюсь hh' }));
-    expect(await screen.findByText('Хорошо')).toBeInTheDocument();
+    await expect(screen.findByText('Хорошо')).resolves.toBeInTheDocument();
     expect((await profile()).autosearch).toBe('off');
   });
 });

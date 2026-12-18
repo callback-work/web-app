@@ -16,7 +16,7 @@ const SKILL: HonestyKind[] = ['skill', 'vague', 'unchecked'];
 
 function marked(line: string, words: string[]): ReactNode[] {
   const re = new RegExp(
-    `(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
+    `(${words.map((w) => w.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)).join('|')})`,
     'giu',
   );
   return line.split(re).map((part, i) =>
@@ -32,7 +32,9 @@ function marked(line: string, words: string[]): ReactNode[] {
 
 export function HonestyReport({ findings }: { findings: HonestyFinding[] }) {
   const { t } = useT('resumes');
-  if (!findings.length) return <p data-text-style="body">{t('honesty.clean')}</p>;
+  if (findings.length === 0) {
+    return <p data-text-style="body">{t('honesty.clean')}</p>;
+  }
   return (
     <div>
       {findings.map((x, i) => {

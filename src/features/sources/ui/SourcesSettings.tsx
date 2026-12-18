@@ -14,15 +14,8 @@ import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { useExtension } from '@/features/extension';
 import type { Board } from '@/shared/model/types';
-import {
-  BOARDS,
-  disconnect,
-  reconnect,
-  SETUP,
-  useSetup,
-  useTurnedOn,
-  type BoardInfo,
-} from '../model/sources';
+import { BOARDS, disconnect, reconnect, SETUP, useSetup, useTurnedOn } from '../model/sources';
+import type { BoardInfo } from '../model/sources';
 import { SourceIcon } from './SourceIcon';
 import { SetupDialog } from './SetupDialog';
 
@@ -121,7 +114,7 @@ function ConnectedRow({
 }) {
   const { t } = useT('sources');
   const s = useSetup(b.id);
-  if (!s)
+  if (!s) {
     return (
       <NavRow
         left={<SourceIcon id={b.id} />}
@@ -132,6 +125,7 @@ function ConnectedRow({
         last={last}
       />
     );
+  }
   const sub = [
     s.site,
     s.place,
@@ -166,7 +160,9 @@ function ManageDialog({
   const s = useSetup(id);
   const b = BOARDS.find((x) => x.id === id)!;
   const name = t(`name.${id}`);
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   const off = () => {
     disconnect(id);
     toast(t('setup.off', { name }), {

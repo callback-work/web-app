@@ -1,5 +1,6 @@
 import { Card, FORM_GAP, InfoRow, SelectField } from '@/shared/ui';
-import { setLocale, useT, type Locale } from '@/shared/i18n';
+import { setLocale, useT } from '@/shared/i18n';
+import type { Locale } from '@/shared/i18n';
 import { useFormat, addDays } from '@/shared/lib/intl';
 
 export function LanguageSettings() {
@@ -23,11 +24,11 @@ export function LanguageSettings() {
         <div>
           <InfoRow icon="calendar" title={t('language.date')} text={f.cap(f.dayLong(now))} />
           <InfoRow icon="clock" title={t('language.time')} text={f.dayTime(addDays(5))} />
-          <InfoRow icon="card" title={t('language.money')} text={f.rub(90000)} />
+          <InfoRow icon="card" title={t('language.money')} text={f.rub(90_000)} />
           <InfoRow
             icon="chart"
             title={t('language.number')}
-            text={`${f.number(1234567)} · ${f.percent(0.45)}`}
+            text={`${f.number(1_234_567)} · ${f.percent(0.45)}`}
           />
           <InfoRow
             icon="refresh"

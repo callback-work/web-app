@@ -18,9 +18,9 @@ describe('router', () => {
     const { router } = await boot('/');
     await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
     expect(window.location.hash).toBe('#/start');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'С чего начнём?' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'С чего начнём?' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('redirects / to /today once consent is given', async () => {
@@ -47,9 +47,9 @@ describe('router', () => {
 
   it('shows NotFound for an unknown route with a way back', async () => {
     const { router, user } = await boot('/no-such-page');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Страница не найдена' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Страница не найдена' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText(/Такого адреса в Callback нет/)).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Сегодня' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/today'));
@@ -57,7 +57,9 @@ describe('router', () => {
 
   it('renders shell pages inside the app shell with navigation', async () => {
     await boot('/help');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Помощь' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Помощь' }),
+    ).resolves.toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Разделы' });
     expect(within(nav).getByRole('link', { name: /Цели/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Перейти к содержимому' })).toBeInTheDocument();
@@ -79,7 +81,9 @@ describe('router', () => {
 
   it('renders bare pages without the sidebar', async () => {
     await boot('/start');
-    expect(await screen.findByRole('heading', { name: 'С чего начнём?' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'С чего начнём?' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Разделы' })).not.toBeInTheDocument();
   });
 
@@ -90,7 +94,7 @@ describe('router', () => {
 
   it('serves the screens catalog in dev', async () => {
     await boot('/screens');
-    expect(await screen.findByText('W-01')).toBeInTheDocument();
+    await expect(screen.findByText('W-01')).resolves.toBeInTheDocument();
   });
 
   it('updates the document title from the page heading', async () => {

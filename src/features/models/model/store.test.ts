@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ApiError } from '@/shared/api/client';
+import type { ApiError } from '@/shared/api/client';
 import {
   checkKey,
   connectLocal,
@@ -17,9 +17,8 @@ import {
   setMode,
   setTask,
   statusOf,
-  type ApiKey,
-  type ModelsState,
 } from './store';
+import type { ApiKey, ModelsState } from './store';
 import { hasSecret, readSecret, saveSecret } from './secrets';
 
 const EMPTY: ModelsState = { mode: 'keys', keys: [], tasks: {}, fallback: [], autoSwitch: false };
@@ -38,8 +37,8 @@ const key = (p: Partial<ApiKey> = {}): ApiKey => ({
 const codeOf = async (p: Promise<unknown>) => {
   try {
     await p;
-  } catch (e) {
-    return (e as ApiError).code;
+  } catch (error) {
+    return (error as ApiError).code;
   }
   return 'none';
 };
@@ -50,7 +49,7 @@ describe('checkKey', () => {
   it('rejects a too short key without a request', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    expect(await codeOf(checkKey('openai', ' short '))).toBe('invalid');
+    await expect(codeOf(checkKey('openai', ' short '))).resolves.toBe('invalid');
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -59,7 +58,7 @@ describe('checkKey', () => {
       'fetch',
       vi.fn(async () => json({ data: [{ id: 'gpt-5' }] })),
     );
-    expect(await checkKey('openai', '  sk-test-0000  ')).toEqual({
+    await expect(checkKey('openai', '  sk-test-0000  ')).resolves.toEqual({
       masked: 'sk-test-…0000',
       models: [{ id: 'gpt-5', name: 'gpt-5' }],
     });
@@ -83,7 +82,7 @@ describe('checkKey', () => {
       'fetch',
       vi.fn(async () => new Response('x', { status })),
     );
-    expect(await codeOf(checkKey('openai', 'sk-test-0000'))).toBe(code);
+    await expect(codeOf(checkKey('openai', 'sk-test-0000'))).resolves.toBe(code);
   });
 
   it('turns a network failure into ApiError network', async () => {
@@ -93,7 +92,7 @@ describe('checkKey', () => {
         throw new TypeError('offline');
       }),
     );
-    expect(await codeOf(checkKey('openai', 'sk-test-0000'))).toBe('network');
+    await expect(codeOf(checkKey('openai', 'sk-test-0000'))).resolves.toBe('network');
   });
 });
 
@@ -145,7 +144,7 @@ describe('saveKey and removeKey', () => {
     const k = s.keys[0];
     expect(k).toMatchObject({ provider: 'openai', masked: 'sk-…0000', status: 'ok' });
     expect(k.id).toMatch(/^openai-/);
-    expect(await readSecret(k.id)).toBe('sk-test-0000');
+    await expect(readSecret(k.id)).resolves.toBe('sk-test-0000');
     expect(s.fallback).toEqual([`key:${k.id}`]);
     expect(s.tasks.adapt).toBe(`key:${k.id}:gpt-5`);
     expect(s.mode).toBe('keys');
@@ -203,7 +202,7 @@ describe('recheckKey', () => {
 
   it('marks the key invalid when the secret is gone', async () => {
     modelsStore.set({ ...EMPTY, keys: [key({ id: 'lost' })] });
-    expect(await codeOf(recheckKey('lost'))).toBe('invalid');
+    await expect(codeOf(recheckKey('lost'))).resolves.toBe('invalid');
     expect(modelsStore.get().keys[0].status).toBe('invalid');
   });
 
@@ -214,7 +213,7 @@ describe('recheckKey', () => {
       'fetch',
       vi.fn(async () => new Response('quota', { status: 429 })),
     );
-    expect(await codeOf(recheckKey('openai-1'))).toBe('limit');
+    await expect(codeOf(recheckKey('openai-1'))).resolves.toBe('limit');
     expect(modelsStore.get().keys[0].status).toBe('limit');
   });
 
@@ -225,7 +224,7 @@ describe('recheckKey', () => {
       'fetch',
       vi.fn(async () => new Response('down', { status: 502 })),
     );
-    expect(await codeOf(recheckKey('openai-1'))).toBe('server');
+    await expect(codeOf(recheckKey('openai-1'))).resolves.toBe('server');
     expect(modelsStore.get().keys[0].status).toBe('ok');
   });
 });
@@ -234,7 +233,7 @@ describe('local model', () => {
   it('lists Ollama models from /api/tags', async () => {
     const fetch = vi.fn(async () => json({ models: [{ name: 'llama3.1:8b', size: 4.9e9 }] }));
     vi.stubGlobal('fetch', fetch);
-    expect(await findLocalModels('http://localhost:11434/')).toEqual([
+    await expect(findLocalModels('http://localhost:11434/')).resolves.toEqual([
       { name: 'llama3.1:8b', size: 4.9e9 },
     ]);
     expect(fetch.mock.calls[0]).toEqual([
@@ -251,7 +250,7 @@ describe('local model', () => {
         .mockResolvedValueOnce(json({}))
         .mockResolvedValueOnce(new Response('', { status: 500 })),
     );
-    expect(await findLocalModels('http://localhost:11434')).toEqual([]);
+    await expect(findLocalModels('http://localhost:11434')).resolves.toEqual([]);
     await expect(findLocalModels('http://localhost:11434')).rejects.toThrow('bad status');
   });
 

@@ -25,7 +25,7 @@ describe('useDebounced', () => {
     vi.advanceTimersByTime(299);
     expect(run).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
-    expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(3);
   });
 
@@ -46,7 +46,7 @@ describe('useDebounced', () => {
     unmount();
     expect(run).toHaveBeenCalledWith('x');
     vi.advanceTimersByTime(2000);
-    expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it('does nothing on unmount without a pending call', () => {

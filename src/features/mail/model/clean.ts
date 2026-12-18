@@ -13,7 +13,7 @@ const URL = /\b(https?:\/\/|www\.)\S+/gi;
 const MIN_BEFORE = 80;
 const MIN_LEFT = 40;
 
-const meaningful = (lines: string[]) => lines.join(' ').replace(/[\s\p{P}\p{S}]+/gu, '').length;
+const meaningful = (lines: string[]) => lines.join(' ').replaceAll(/[\s\p{P}\p{S}]+/gu, '').length;
 
 function replyStart(lines: string[]): number {
   for (let i = 0; i < lines.length; i += 1) {
@@ -23,8 +23,9 @@ function replyStart(lines: string[]): number {
     if (
       (header || REPLY.some((re) => re.test(line))) &&
       meaningful(lines.slice(0, i)) >= MIN_BEFORE
-    )
+    ) {
       return i;
+    }
   }
   return lines.length;
 }
@@ -33,8 +34,8 @@ const tidy = (lines: string[]) =>
   lines
     .map((l) =>
       l
-        .replace(URL, '')
-        .replace(/[ \t]+/g, ' ')
+        .replaceAll(URL, '')
+        .replaceAll(/[ \t]+/g, ' ')
         .trim(),
     )
     .filter((l, i, all) => meaningful([l]) > 0 || (i > 0 && meaningful([all[i - 1]]) > 0))
@@ -42,13 +43,15 @@ const tidy = (lines: string[]) =>
     .trim();
 
 export function cleanLetter(text: string): string {
-  const all = text.replace(/\r\n?/g, '\n').split('\n');
+  const all = text.replaceAll(/\r\n?/g, '\n').split('\n');
   let lines = all.filter((l) => !/^\s*>/.test(l));
   lines = lines.slice(0, replyStart(lines));
   const sig = lines.findIndex(
     (l, i) => SIGNATURE.test(l) && meaningful(lines.slice(0, i)) >= MIN_BEFORE,
   );
-  if (sig >= 0) lines = lines.slice(0, sig);
+  if (sig !== -1) {
+    lines = lines.slice(0, sig);
+  }
   const clean = tidy(
     lines.filter((l) => !FOOTER.test(l) && !REPLY.some((re) => re.test(l.trim()))),
   );

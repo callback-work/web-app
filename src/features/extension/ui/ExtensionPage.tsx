@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
   Badge,
@@ -167,7 +168,7 @@ function Install() {
       </StatusLine>
     );
   }
-  const steps = t('install.steps', { returnObjects: true }) as { t: string; s: string }[];
+  const steps = t('install.steps', { returnObjects: true }) as Array<{ t: string; s: string }>;
   return (
     <Card title={t('install.title')} gap={8}>
       <p data-text-style="body" className="muted">
@@ -479,9 +480,11 @@ function InsertPage() {
 function Page({ sc }: { sc: Sc }) {
   const { t } = useT('extension');
   const [perm, setPerm] = useState(permission());
-  if (sc === 'insert') return <InsertPage />;
+  if (sc === 'insert') {
+    return <InsertPage />;
+  }
   if (sc === 'marks') {
-    const items: [string, string, number | null, boolean][] = [
+    const items: Array<[string, string, number | null, boolean]> = [
       ['Junior Data Analyst', 'Альфа Лаб · Москва', 86, true],
       ['Аналитик данных', 'Город Сервис · Санкт-Петербург', 71, false],
       ['Менеджер по продажам', 'Ритейл Медиа · Москва', null, false],
@@ -512,7 +515,11 @@ function Page({ sc }: { sc: Sc }) {
     );
   }
   if (sc === 'states') {
-    const states = t('states', { returnObjects: true }) as { t: string; s: string; b: string }[];
+    const states = t('states', { returnObjects: true }) as Array<{
+      t: string;
+      s: string;
+      b: string;
+    }>;
     return (
       <div className="cb-ext-grid">
         {states.map((s, i) => (
@@ -538,7 +545,7 @@ function Page({ sc }: { sc: Sc }) {
     );
   }
   if (sc === 'notify') {
-    const notes = t('notes', { returnObjects: true }) as { t: string; s: string; b: string }[];
+    const notes = t('notes', { returnObjects: true }) as Array<{ t: string; s: string; b: string }>;
     return (
       <div className="cb-hh stack">
         {perm === 'denied' && (
@@ -568,7 +575,9 @@ function Page({ sc }: { sc: Sc }) {
             onClick={async () => {
               const p = perm === 'granted' ? perm : await requestPermission();
               setPerm(p);
-              if (p === 'granted') notify(notes[0].t, notes[0].s);
+              if (p === 'granted') {
+                notify(notes[0].t, notes[0].s);
+              }
             }}
           >
             {t('notifyReal')}

@@ -24,7 +24,7 @@ import { copyText } from '@/features/events';
 import { useAdaptation } from '@/features/adaptation';
 import { useVacancies } from '@/features/vacancies';
 import { useApplications } from '@/features/tracker';
-import type { Resume } from '@/shared/model/types';
+import type { Resume, Vacancy, Board } from '@/shared/model/types';
 import {
   mainResume,
   useCopyResume,
@@ -38,10 +38,8 @@ import { useSheetLabels } from './ResumeSheet';
 import { sheetOf, toDocBlocks } from '../model/sheet';
 import { ProGate } from '@/features/billing';
 import { useProfile } from '@/features/profile';
-import type { Vacancy } from '@/shared/model/types';
 import { smartTips } from '../model/smartSearch';
 import { SourceIcon, useBoardsWith } from '@/features/sources';
-import type { Board } from '@/shared/model/types';
 
 export function ResumesPage() {
   const { t } = useT('resumes');
@@ -130,7 +128,7 @@ export function ResumesPage() {
                         to={`/resumes/${r.id}`}
                         left={<TileIcon name="doc" />}
                         title={r.title}
-                        last={i === list.length - 1 && !versions.length}
+                        last={i === list.length - 1 && versions.length === 0}
                         sub={
                           r.main
                             ? t('baseSub', { date: f.day(r.updatedAt) })
@@ -210,10 +208,10 @@ export function ResumesPage() {
                           left={<TileIcon name="doc" />}
                           title={t('versionFor', { company: v!.company })}
                           last={i === versions.length - 1}
-                          sub={
-                            t('versionSub', { title: v!.title, date: f.day(s.generatedAt!) }) +
-                            ` · ${app ? t('applied') : t('draft')}`
-                          }
+                          sub={`${t('versionSub', {
+                            title: v!.title,
+                            date: f.day(s.generatedAt!),
+                          })} · ${app ? t('applied') : t('draft')}`}
                           right={
                             <>
                               {outdated ? (
@@ -330,7 +328,7 @@ function HhTips({ r, vacancies }: { r?: Resume; vacancies: Vacancy[] }) {
           },
         ]
       : []),
-    ...(s.add.length
+    ...(s.add.length > 0
       ? [
           {
             t: t('hh.tip.skills'),
@@ -361,7 +359,7 @@ function HhTips({ r, vacancies }: { r?: Resume; vacancies: Vacancy[] }) {
           {t('hh.text', { count: s.targets, site })}
         </p>
       </div>
-      {tips.length ? (
+      {tips.length > 0 ? (
         <div>
           {tips.map((x, i) => (
             <InfoRow
@@ -375,7 +373,9 @@ function HhTips({ r, vacancies }: { r?: Resume; vacancies: Vacancy[] }) {
                   kind="ghost"
                   icon="copy"
                   onClick={async () => {
-                    if (await copyText(x.copy)) toast(t('common:copied'), { icon: 'copy' });
+                    if (await copyText(x.copy)) {
+                      toast(t('common:copied'), { icon: 'copy' });
+                    }
                   }}
                 >
                   {t('hh.copyEdit')}

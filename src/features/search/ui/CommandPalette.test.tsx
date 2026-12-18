@@ -60,7 +60,9 @@ describe('CommandPalette', () => {
     await user.type(input, 'пауз');
     await user.click(within(dialog).getByRole('option', { name: 'Поставить поиск на паузу' }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ pause: true }));
-    expect(await screen.findByRole('dialog', { name: 'Пауза поиска' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('dialog', { name: 'Пауза поиска' }),
+    ).resolves.toBeInTheDocument();
   });
 
   it('offers to add a vacancy when nothing matches', async () => {
@@ -83,6 +85,8 @@ describe('CommandPalette', () => {
     localStorage.setItem('callback:space', 'sample');
     const { user } = await openAt('/tracker');
     await user.click(await screen.findByRole('button', { name: /^Поиск/ }));
-    expect(await screen.findByRole('dialog', { name: 'Поиск и команды' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('dialog', { name: 'Поиск и команды' }),
+    ).resolves.toBeInTheDocument();
   });
 });

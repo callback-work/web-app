@@ -32,8 +32,8 @@ describe('query', () => {
 
   it('returns the empty variant on the empty screen', async () => {
     setDemo({ screen: 'empty' });
-    expect(await query(() => [1, 2], { empty: () => [] })).toEqual([]);
-    expect(await query(() => [1, 2])).toEqual([1, 2]);
+    await expect(query(() => [1, 2], { empty: () => [] })).resolves.toEqual([]);
+    await expect(query(() => [1, 2])).resolves.toEqual([1, 2]);
   });
 
   it('never settles on the loading screen', async () => {
@@ -48,7 +48,7 @@ describe('query', () => {
 
   it('ignores the offline screen', async () => {
     setDemo({ screen: 'offline' });
-    expect(await query(() => 'ok')).toBe('ok');
+    await expect(query(() => 'ok')).resolves.toBe('ok');
   });
 });
 
@@ -65,7 +65,7 @@ describe('mutate', () => {
     const run = vi.fn(() => 1);
     await expect(mutate(run)).rejects.toMatchObject({ code: 'network' });
     expect(run).not.toHaveBeenCalled();
-    expect(await mutate(run, { offlineOk: true })).toBe(1);
+    await expect(mutate(run, { offlineOk: true })).resolves.toBe(1);
   });
 
   it('fails on the error screen even when offline is allowed', async () => {
@@ -90,7 +90,7 @@ describe('wait', () => {
     await vi.advanceTimersByTimeAsync(99);
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(done).toHaveBeenCalled();
+    expect(done).toHaveBeenCalledWith(undefined);
     vi.useRealTimers();
   });
 });

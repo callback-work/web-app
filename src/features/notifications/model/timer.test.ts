@@ -4,7 +4,7 @@ import type { Reminder } from './reminders';
 const mocks = vi.hoisted(() => ({
   list: [] as Reminder[],
   notify: vi.fn(() => true),
-  calls: [] as (Date | undefined)[],
+  calls: [] as Array<Date | undefined>,
 }));
 vi.mock('./reminders', () => ({
   currentReminders: (now?: Date) => {
@@ -44,10 +44,10 @@ describe('startReminders', () => {
     vi.advanceTimersByTime(30_000);
     expect(mocks.notify).not.toHaveBeenCalled();
     vi.advanceTimersByTime(30_000);
-    expect(mocks.notify).toHaveBeenCalledTimes(1);
+    expect(mocks.notify).toHaveBeenCalledOnce();
     expect(mocks.notify).toHaveBeenCalledWith('t-soon', 'b-soon', '/p/soon');
     vi.advanceTimersByTime(60_000);
-    expect(mocks.notify).toHaveBeenCalledTimes(1);
+    expect(mocks.notify).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(600_000);
     expect(mocks.notify.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['t-soon', 't-later']);
     expect(mocks.calls[0]).toBeUndefined();
@@ -60,9 +60,9 @@ describe('startReminders', () => {
     mocks.list = [r('once', 20)];
     startReminders();
     vi.advanceTimersByTime(30_000);
-    expect(mocks.notify).toHaveBeenCalledTimes(1);
+    expect(mocks.notify).toHaveBeenCalledOnce();
     startReminders();
     vi.advanceTimersByTime(60_000);
-    expect(mocks.notify).toHaveBeenCalledTimes(1);
+    expect(mocks.notify).toHaveBeenCalledOnce();
   });
 });

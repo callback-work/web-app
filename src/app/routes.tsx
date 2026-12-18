@@ -30,7 +30,7 @@ export interface AppRoute {
   path: string;
   layout?: 'shell' | 'bare';
   component: Page;
-  children?: { path: string; component: Page }[];
+  children?: Array<{ path: string; component: Page }>;
 }
 
 export const ROUTES: AppRoute[] = [

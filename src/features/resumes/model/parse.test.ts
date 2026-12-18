@@ -203,7 +203,7 @@ describe('parseResume', () => {
       extra: 'x',
       doubts: 5,
     });
-    expect(await parseResume('Мария Иванова\nтекст резюме', 'text')).toEqual({
+    await expect(parseResume('Мария Иванова\nтекст резюме', 'text')).resolves.toEqual({
       name: 'Мария Иванова',
       role: '',
       city: '',

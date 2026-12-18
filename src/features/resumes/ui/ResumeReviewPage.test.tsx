@@ -20,9 +20,9 @@ beforeEach(() => {
 describe('ResumeReviewPage', () => {
   it('shows the parsed blocks, doubts and honesty questions', async () => {
     await renderApp('/resumes/r-main');
-    expect(
-      await screen.findByRole('heading', { name: 'Проверьте разбор резюме' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { name: 'Проверьте разбор резюме' }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText(/Callback прочитал «Резюме_Додонов\.pdf»/)).toBeInTheDocument();
     expect(screen.getByText(/Проверьте эти места: Даты стажировки/)).toBeInTheDocument();
     expect(screen.getByText('Аналитик-стажёр, Ритейл Медиа')).toBeInTheDocument();
@@ -44,7 +44,9 @@ describe('ResumeReviewPage', () => {
     await user.click(
       within(line.closest('[role=status]')!).getByRole('button', { name: 'Сделать основным' }),
     );
-    expect(await screen.findByText(/Продуктовый аналитик теперь основное/)).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Продуктовый аналитик теперь основное/),
+    ).resolves.toBeInTheDocument();
     await waitFor(() => expect(db.resumes.find((r) => r.main)?.id).toBe('r-product'));
     expect(db.resumes.filter((r) => r.main)).toHaveLength(1);
     await waitFor(() =>
@@ -73,9 +75,9 @@ describe('ResumeReviewPage', () => {
     );
     vi.stubGlobal('fetch', fetch);
     await renderApp('/resumes/r-product');
-    expect(
-      await screen.findByText(/Похоже на «Считал воронку заказов», но Amplitude там не назван/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Похоже на «Считал воронку заказов», но Amplitude там не назван/),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByText(/Ни одна строка опыта и проектов не показывает Excel/),
     ).toBeInTheDocument();
@@ -84,6 +86,7 @@ describe('ResumeReviewPage', () => {
     );
     expect(sent.messages[1].content).toContain('НАВЫКИ:\nSQL\nAmplitude\nExcel');
   });
+
   it('adds a skill and saves it', async () => {
     const { user } = await renderApp('/resumes/r-product');
     await screen.findByRole('heading', { name: 'Проверьте разбор резюме' });

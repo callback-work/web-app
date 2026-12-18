@@ -12,7 +12,9 @@ async function boot(path: string) {
 const root = document.documentElement;
 const matches = Element.prototype.matches;
 const toggle = (el: HTMLElement, open: boolean) => {
-  if (el.hasAttribute('data-popover-open') === open) return;
+  if (Object.hasOwn(el.dataset, 'popoverOpen') === open) {
+    return;
+  }
   el.toggleAttribute('data-popover-open', open);
   el.dispatchEvent(
     new Toggle('toggle', {
@@ -47,7 +49,7 @@ function popovers() {
     this: HTMLElement,
     force?: unknown,
   ) {
-    const open = typeof force === 'boolean' ? force : !this.hasAttribute('data-popover-open');
+    const open = typeof force === 'boolean' ? force : !Object.hasOwn(this.dataset, 'popoverOpen');
     toggle(this, open);
     return open;
   });
@@ -80,7 +82,7 @@ describe('settings', () => {
     expect(storedKeys()).not.toContain('theme');
     app.unmount();
     app = await boot('/settings/appearance');
-    expect(await screen.findByRole('radio', { name: 'Тёмная' })).toBeChecked();
+    await expect(screen.findByRole('radio', { name: 'Тёмная' })).resolves.toBeChecked();
   });
 
   it('follows the system theme', async () => {
@@ -96,19 +98,23 @@ describe('settings', () => {
   it('switches the interface language', async () => {
     popovers();
     let app = await boot('/settings/language');
-    expect(await screen.findByText('Как будут выглядеть даты и числа')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Как будут выглядеть даты и числа'),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText(/90\s000\s₽/)).toBeInTheDocument();
     const select = screen.getByRole('combobox', { name: 'Язык интерфейса' });
     await app.user.click(select);
     await app.user.click(await screen.findByRole('option', { hidden: true, name: 'English' }));
-    expect(await screen.findByText('How dates and numbers will look')).toBeInTheDocument();
+    await expect(screen.findByText('How dates and numbers will look')).resolves.toBeInTheDocument();
     expect(screen.getByText(/RUB\s?90,000|₽\s?90,000|90,000/)).toBeInTheDocument();
     expect(root.lang).toBe('en');
     expect(window.localStorage.getItem('callback:locale')).toBe('"en"');
     app.unmount();
     await i18next.changeLanguage('ru');
     app = await boot('/settings/language');
-    expect(await screen.findByText('Как будут выглядеть даты и числа')).toBeInTheDocument();
+    await expect(
+      screen.findByText('Как будут выглядеть даты и числа'),
+    ).resolves.toBeInTheDocument();
   });
 
   it('navigates between sections and marks the current one', async () => {
@@ -127,6 +133,6 @@ describe('settings', () => {
     expect(within(nav).getByRole('link', { name: 'Оформление' })).not.toHaveAttribute(
       'aria-current',
     );
-    expect(await screen.findByText('Статистика для Callback')).toBeInTheDocument();
+    await expect(screen.findByText('Статистика для Callback')).resolves.toBeInTheDocument();
   });
 });

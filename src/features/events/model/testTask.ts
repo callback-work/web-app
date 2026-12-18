@@ -17,7 +17,7 @@ export interface TaskPart {
 }
 export type Size = 'evening' | 'day' | 'big';
 
-const KINDS: [WorkKind, RegExp, number][] = [
+const KINDS: Array<[WorkKind, RegExp, number]> = [
   ['dash', /дашборд|dashboard|tableau|power ?bi|datalens|визуализ/i, 3],
   ['sql', /sql|запрос/i, 2],
   ['code', /код|скрипт|python|api|приложен|сервис|react|frontend|backend|репозитор/i, 4],
@@ -57,10 +57,15 @@ export function questionsFor(brief: string, hours: number, left: number | undefi
   if (
     /данн|база|баз[еуы]|выгрузк|датасет|dataset/i.test(brief) &&
     !/приложен|во вложени|ссылк|прикреп/i.test(brief)
-  )
+  ) {
     out.push('data');
-  if (hours > 8) out.push('scope');
-  if (left !== undefined && hours > Math.max(1, left - 1) * HOURS_A_DAY) out.push('time');
+  }
+  if (hours > 8) {
+    out.push('scope');
+  }
+  if (left !== undefined && hours > Math.max(1, left - 1) * HOURS_A_DAY) {
+    out.push('time');
+  }
   return out;
 }
 
@@ -76,7 +81,9 @@ export function planDays(
 ): PlanDay[] {
   const left = daysLeft(due, now);
   const steps = [{ text: labels.read, hours: 0.5 }, ...parts, { text: labels.check, hours: 0.5 }];
-  if (left === undefined) return [{ items: steps.map((s) => s.text) }];
+  if (left === undefined) {
+    return [{ items: steps.map((s) => s.text) }];
+  }
   const days = Math.max(1, left - 1);
   const total = steps.reduce((s, p) => s + p.hours, 0);
   const cap = Math.max(HOURS_A_DAY, total / days);

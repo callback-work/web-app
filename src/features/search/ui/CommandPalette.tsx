@@ -1,8 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent } from '@/shared/ui/vega';
-import { Button, Icon, Kbd, StageBadge, useReleaseScroll, type IconName } from '@/shared/ui';
+import { Button, Icon, Kbd, StageBadge, useReleaseScroll } from '@/shared/ui';
+import type { IconName } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { useApplications } from '@/features/tracker';
 import { query } from '@/shared/api/client';
@@ -38,7 +40,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const apps = useApplications();
   const vacs = useQuery({
     queryKey: ['vacancies'],
-    queryFn: () => query(() => db.vacancies.filter((v) => !v.hidden), { empty: () => [] }),
+    queryFn: async () => query(() => db.vacancies.filter((v) => !v.hidden), { empty: () => [] }),
     enabled: open,
   });
 
@@ -151,7 +153,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   useReleaseScroll(open);
   const go = (i: Item | undefined) => {
-    if (!i) return;
+    if (!i) {
+      return;
+    }
     onClose();
     void navigate({ to: i.to, search: i.search as never });
   };
@@ -221,7 +225,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         ) : (
           <ul id={listId} role="listbox" aria-label={t('title')} className="cb-palette-list">
             {items.map((it, i) => {
-              const head = it.group !== lastGroup ? (lastGroup = it.group) : null;
+              const head = it.group === lastGroup ? null : (lastGroup = it.group);
               return (
                 <li key={it.id} role="presentation">
                   {head && (

@@ -30,7 +30,9 @@ export function ShareCard({ n }: { n: ShareNumbers }) {
     c.width = 1200;
     c.height = 630;
     const g = c.getContext('2d');
-    if (!g) return;
+    if (!g) {
+      return;
+    }
     const font = getComputedStyle(document.body).fontFamily;
     g.fillStyle = '#F4F6FA';
     g.fillRect(0, 0, 1200, 630);
@@ -81,7 +83,9 @@ export function ShareCard({ n }: { n: ShareNumbers }) {
           kind="ghost"
           icon="copy"
           onClick={async () => {
-            if (await copyText(text)) toast(t('common:copied'), { icon: 'copy' });
+            if (await copyText(text)) {
+              toast(t('common:copied'), { icon: 'copy' });
+            }
           }}
         >
           {t('finish.share.copy')}
@@ -90,7 +94,7 @@ export function ShareCard({ n }: { n: ShareNumbers }) {
           <Button
             kind="transparent"
             icon="link"
-            onClick={() => void navigator.share({ text }).catch(() => undefined)}
+            onClick={() => void navigator.share({ text }).catch(() => {})}
           >
             {t('finish.share.native')}
           </Button>

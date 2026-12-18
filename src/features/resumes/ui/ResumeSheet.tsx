@@ -34,8 +34,10 @@ export function ResumeSheet({
   onPick?: (id: string) => void;
 }) {
   const text = (b: SheetBlock): ReactNode => {
-    if (b.mark === 'todo') return <mark className="cb-hl">{b.text}</mark>;
-    if (b.mark === 'edit' && b.id && onPick)
+    if (b.mark === 'todo') {
+      return <mark className="cb-hl">{b.text}</mark>;
+    }
+    if (b.mark === 'edit' && b.id && onPick) {
       return (
         <ButtonBase
           type="button"
@@ -46,7 +48,10 @@ export function ResumeSheet({
           {b.text}
         </ButtonBase>
       );
-    if (b.mark === 'edit') return <span className="cb-mark-static">{b.text}</span>;
+    }
+    if (b.mark === 'edit') {
+      return <span className="cb-mark-static">{b.text}</span>;
+    }
     return b.text;
   };
   const out: ReactNode[] = [];
@@ -54,7 +59,9 @@ export function ResumeSheet({
     const b = blocks[i];
     if (b.kind === 'bullet' || b.kind === 'item') {
       const items: SheetBlock[] = [];
-      while (blocks[i]?.kind === b.kind) items.push(blocks[i++]);
+      while (blocks[i]?.kind === b.kind) {
+        items.push(blocks[i++]);
+      }
       i--;
       out.push(
         <ul key={i} data-text-style="body-sm" className="prose-list cb-cv-list">
@@ -69,25 +76,25 @@ export function ResumeSheet({
       continue;
     }
     const k = `${i}`;
-    if (b.kind === 'name')
+    if (b.kind === 'name') {
       out.push(
         <h1 key={k} data-text-style="heading-sm" className="cb-cv-name">
           {text(b)}
         </h1>,
       );
-    else if (b.kind === 'headline')
+    } else if (b.kind === 'headline') {
       out.push(
         <p key={k} data-text-style="label-lg">
           {text(b)}
         </p>,
       );
-    else if (b.kind === 'contacts')
+    } else if (b.kind === 'contacts') {
       out.push(
         <p key={k} data-text-style="body-sm" className="muted">
           {text(b)}
         </p>,
       );
-    else if (b.kind === 'lead')
+    } else if (b.kind === 'lead') {
       out.push(
         <div key={k} className="cb-cv-lead">
           <span data-text-style="label-sm" className="muted cb-cv-label">
@@ -96,13 +103,13 @@ export function ResumeSheet({
           <p data-text-style="body-sm">{text(b)}</p>
         </div>,
       );
-    else if (b.kind === 'section')
+    } else if (b.kind === 'section') {
       out.push(
         <h2 key={k} data-text-style="label-sm" className="muted cb-cv-h">
           {text(b)}
         </h2>,
       );
-    else if (b.kind === 'job')
+    } else if (b.kind === 'job') {
       out.push(
         <div key={k} className="cb-cv-job">
           <h3 data-text-style="label">{text(b)}</h3>
@@ -113,25 +120,26 @@ export function ResumeSheet({
           )}
         </div>,
       );
-    else if (b.kind === 'company')
+    } else if (b.kind === 'company') {
       out.push(
         <div key={k} data-text-style="body-sm" className="muted cb-cv-company">
           <span>{text(b)}</span>
           {b.right && <span>{b.right}</span>}
         </div>,
       );
-    else if (b.kind === 'note')
+    } else if (b.kind === 'note') {
       out.push(
         <p key={k} data-text-style="body-sm" className="muted">
           {text(b)}
         </p>,
       );
-    else
+    } else {
       out.push(
         <p key={k} data-text-style="body-sm" className={b.kind === 'muted' ? 'muted' : undefined}>
           {text(b)}
         </p>,
       );
+    }
   }
   return (
     <article className="cb-cv" data-paper={paper} lang={lang}>

@@ -37,7 +37,9 @@ const SETTLE_MS = 3000;
 function waiting(list: Vacancy[], key: string, s: Rescore) {
   const fit = (v: Vacancy) =>
     v.scoredWith === key && v.quick && !v.hidden && !v.closed && !!textOf(v);
-  if (s.key === key && s.ids) return list.filter((v) => s.ids!.includes(v.id) && fit(v));
+  if (s.key === key && s.ids) {
+    return list.filter((v) => s.ids!.includes(v.id) && fit(v));
+  }
   const ranked = list
     .filter((v) => v.scoredWith === key && !v.hidden && !v.closed && textOf(v))
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
@@ -63,16 +65,22 @@ export function useRescoreAll() {
   const todo = key ? waiting(list, key, s).length : 0;
 
   useEffect(() => {
-    if (!main || !model || !todo || mine || settled(s, key)) return;
+    if (!main || !model || !todo || mine || settled(s, key)) {
+      return;
+    }
     const quit = new AbortController();
     const timer = setTimeout(
       () =>
         void navigator.locks
           .request(`callback-rescore:${currentSpace()}`, { signal: quit.signal }, async () => {
             const was = store.get();
-            if (settled(was, key)) return;
+            if (settled(was, key)) {
+              return;
+            }
             const left = waiting(await vacanciesApi.list(), key, was);
-            if (!left.length) return;
+            if (left.length === 0) {
+              return;
+            }
             mine = true;
             const ids = was.key === key && was.ids ? was.ids : left.map((v) => v.id);
             store.set({
@@ -86,7 +94,9 @@ export function useRescoreAll() {
             try {
               for (const v of left) {
                 const now = store.get();
-                if (now.key !== key || !now.running) return;
+                if (now.key !== key || !now.running) {
+                  return;
+                }
                 try {
                   await analyzeOnce(v.id);
                 } catch {

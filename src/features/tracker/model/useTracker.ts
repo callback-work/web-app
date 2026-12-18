@@ -15,7 +15,7 @@ export const trackerKeys = {
 export const useApplications = () =>
   useQuery({ queryKey: trackerKeys.all, queryFn: trackerApi.list });
 export const useApplication = (id: string) =>
-  useQuery({ queryKey: trackerKeys.one(id), queryFn: () => trackerApi.get(id) });
+  useQuery({ queryKey: trackerKeys.one(id), queryFn: async () => trackerApi.get(id) });
 
 const ATTENTION = new Set(['choose_time', 'test', 'confirm_reject', 'offer']);
 
@@ -47,16 +47,23 @@ export function needsReminder(
   days = notifyPrefs.get().silenceDays,
   now = new Date(),
 ) {
-  if (a.archived || a.quiet || a.needsReview || !['sent', 'viewed'].includes(a.status))
+  if (a.archived || a.quiet || a.needsReview || !['sent', 'viewed'].includes(a.status)) {
     return false;
-  if (a.next && !['wait', 'remind'].includes(a.next.kind)) return false;
+  }
+  if (a.next && !['wait', 'remind'].includes(a.next.kind)) {
+    return false;
+  }
   const since = [lastEvent(a)?.at, a.remindedAt].filter(Boolean).sort().at(-1);
   return !!since && now.getTime() - new Date(since).getTime() >= days * 86_400_000;
 }
 
 export function nextKind(a: Application, days?: number): NextKind | undefined {
-  if (a.needsReview) return 'confirm_reject';
-  if (needsReminder(a, days)) return 'remind';
+  if (a.needsReview) {
+    return 'confirm_reject';
+  }
+  if (needsReminder(a, days)) {
+    return 'remind';
+  }
   return a.next?.kind === 'remind' ? 'wait' : a.next?.kind;
 }
 
@@ -69,7 +76,9 @@ function useInvalidate() {
   const qc = useQueryClient();
   return (id?: string) => {
     void qc.invalidateQueries({ queryKey: trackerKeys.all });
-    if (id) void qc.invalidateQueries({ queryKey: trackerKeys.one(id) });
+    if (id) {
+      void qc.invalidateQueries({ queryKey: trackerKeys.one(id) });
+    }
   };
 }
 
@@ -103,7 +112,9 @@ export function useCorrectMail() {
 }
 
 export function confidenceLevel(e: StatusEvent): 'checked' | 'high' | 'medium' {
-  if (e.checked) return 'checked';
+  if (e.checked) {
+    return 'checked';
+  }
   return (e.confidence ?? 1) >= 0.85 ? 'high' : 'medium';
 }
 
@@ -111,7 +122,7 @@ export function useChangeStatus() {
   const invalidate = useInvalidate();
   const onError = useErrorToast();
   return useMutation({
-    mutationFn: (c: StatusChange) => trackerApi.changeStatus(c),
+    mutationFn: async (c: StatusChange) => trackerApi.changeStatus(c),
     onSuccess: (a) => invalidate(a.id),
     onError,
   });
@@ -121,7 +132,8 @@ export function useResolveReview() {
   const invalidate = useInvalidate();
   const onError = useErrorToast();
   return useMutation({
-    mutationFn: ({ id, yes }: { id: string; yes: boolean }) => trackerApi.resolveReview(id, yes),
+    mutationFn: async ({ id, yes }: { id: string; yes: boolean }) =>
+      trackerApi.resolveReview(id, yes),
     onSuccess: (a) => invalidate(a.id),
     onError,
   });
@@ -147,7 +159,7 @@ export function useArchive() {
   const invalidate = useInvalidate();
   const { t } = useTranslation('tracker');
   return useMutation({
-    mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
+    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) =>
       trackerApi.archive(id, archived),
     onSuccess: (a, v) => {
       invalidate(a.id);
@@ -165,7 +177,7 @@ export function useRemove() {
   const invalidate = useInvalidate();
   const { t } = useTranslation('tracker');
   return useMutation({
-    mutationFn: (id: string) => trackerApi.remove(id),
+    mutationFn: async (id: string) => trackerApi.remove(id),
     onSuccess: (a) => {
       invalidate();
       toast(t('toast.removed', { company: a.company }), {
@@ -181,7 +193,7 @@ export function useRemove() {
 export function useUpdateApplication() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Partial<Application> }) =>
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Application> }) =>
       trackerApi.update(id, patch),
     onSuccess: (a) => invalidate(a.id),
   });

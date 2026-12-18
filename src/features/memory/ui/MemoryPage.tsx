@@ -17,7 +17,8 @@ import {
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { ProGate } from '@/features/billing';
-import { addFact, removeFact, skillsIn, type Fact, type FactSource } from '../model/facts';
+import { addFact, removeFact, skillsIn } from '../model/facts';
+import type { Fact, FactSource } from '../model/facts';
 import { useFacts } from '../model/useFacts';
 import { useDictation, voiceSupported } from '../model/voice';
 
@@ -80,7 +81,7 @@ export function MemoryPage() {
           />
           {loading ? (
             <SkeletonRows n={4} avatar={false} />
-          ) : shown.length ? (
+          ) : shown.length > 0 ? (
             <div>
               {shown.map((f, i) => (
                 <FactRow key={f.id} f={f} last={i === shown.length - 1} />

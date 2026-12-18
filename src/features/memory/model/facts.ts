@@ -1,7 +1,8 @@
 import { createStore, useStore } from '@/shared/lib/store';
 import type { Resume, Vacancy } from '@/shared/model/types';
 import type { Session } from '@/features/adaptation/model/store';
-import { lines, type Debrief } from '@/features/events/model/debrief';
+import { lines } from '@/features/events/model/debrief';
+import type { Debrief } from '@/features/events/model/debrief';
 
 export type FactSource = 'resume' | 'answer' | 'interview' | 'own';
 export interface Fact {
@@ -32,7 +33,7 @@ export function addFact(text: string, skills: string[], voice: boolean) {
 export const removeFact = (id: string) =>
   store.set((s) => ({ own: s.own.filter((f) => f.id !== id) }));
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 export function skillsIn(text: string, known: string[]): string[] {
   return known.filter(
     (k) =>
@@ -60,14 +61,16 @@ export function collectFacts(
         source: 'resume',
         origin: `${x.role}, ${x.company}`,
         at: r.updatedAt,
-        skills: skillsIn(`${b}`, known),
+        skills: skillsIn(b, known),
       }),
     ),
   );
   for (const s of Object.values(sessions)) {
     const v = vacancies.find((x) => x.id === s.vacancyId);
     for (const [gap, ans] of Object.entries(s.answers)) {
-      if (ans.kind !== 'yes' || !ans.text.trim()) continue;
+      if (ans.kind !== 'yes' || !ans.text.trim()) {
+        continue;
+      }
       out.push({
         id: `a-${s.vacancyId}-${gap}`,
         text: ans.text,

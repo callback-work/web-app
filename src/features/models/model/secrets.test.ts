@@ -6,7 +6,7 @@ describe('secrets', () => {
   it('saves and reads a secret back', async () => {
     await saveSecret('openai-1', 'sk-test-0000');
     expect(hasSecret('openai-1')).toBe(true);
-    expect(await readSecret('openai-1')).toBe('sk-test-0000');
+    await expect(readSecret('openai-1')).resolves.toBe('sk-test-0000');
   });
 
   it('keeps the secret encrypted at rest', async () => {
@@ -20,7 +20,7 @@ describe('secrets', () => {
   });
 
   it('returns null for a missing secret', async () => {
-    expect(await readSecret('nope')).toBeNull();
+    await expect(readSecret('nope')).resolves.toBeNull();
     expect(hasSecret('nope')).toBe(false);
   });
 
@@ -31,7 +31,7 @@ describe('secrets', () => {
       ...all,
       bad: { iv: all.bad.iv, data: new Uint8Array([1, 2, 3]).buffer },
     });
-    expect(await readSecret('bad')).toBeNull();
+    await expect(readSecret('bad')).resolves.toBeNull();
   });
 
   it('drops one secret and keeps the rest', async () => {
@@ -39,7 +39,7 @@ describe('secrets', () => {
     await saveSecret('b', 'sk-test-bbbb');
     dropSecret('a');
     expect(hasSecret('a')).toBe(false);
-    expect(await readSecret('b')).toBe('sk-test-bbbb');
+    await expect(readSecret('b')).resolves.toBe('sk-test-bbbb');
   });
 
   it('reuses one device key for all secrets', async () => {

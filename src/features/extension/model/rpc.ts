@@ -12,7 +12,7 @@ export class ExtensionTimeout extends Error {}
 export const postToExtension = (m: Record<string, unknown>) =>
   window.postMessage({ from: FROM_APP, ...m }, location.origin);
 
-export function askExtension<T>(m: Record<string, unknown>, timeout: number): Promise<T> {
+export async function askExtension<T>(m: Record<string, unknown>, timeout: number): Promise<T> {
   const qid = crypto.randomUUID();
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -26,7 +26,9 @@ export function askExtension<T>(m: Record<string, unknown>, timeout: number): Pr
 
 export function settleExtension(qid: string, value: unknown) {
   const p = pending.get(qid);
-  if (!p) return;
+  if (!p) {
+    return;
+  }
   clearTimeout(p.timer);
   pending.delete(qid);
   p.resolve(value);

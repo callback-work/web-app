@@ -17,7 +17,9 @@ function Generate({ v, r }: { v: Vacancy; r: Resume }) {
   const run = useRun(v.id);
   const [modelOpen, setModelOpen] = useState(false);
   useEffect(() => {
-    if (model && !run) startGenerate(v, r);
+    if (model && !run) {
+      startGenerate(v, r);
+    }
   }, [model]);
 
   const error = run?.error;

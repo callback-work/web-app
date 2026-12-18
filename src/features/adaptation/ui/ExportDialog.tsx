@@ -5,7 +5,8 @@ import { Button, Modal, Segmented, Separator, StatusLine, toast } from '@/shared
 import { useT } from '@/shared/i18n';
 import { useFormat } from '@/shared/lib/intl';
 import { demoStore } from '@/shared/lib/demo';
-import { buildDocx, downloadBlob, type DocBlock } from '@/shared/lib/docx';
+import { buildDocx, downloadBlob } from '@/shared/lib/docx';
+import type { DocBlock } from '@/shared/lib/docx';
 import { sheetOf, toDocBlocks } from '@/features/resumes/model/sheet';
 import { useSheetLabels } from '@/features/resumes/ui/ResumeSheet';
 import { copyText } from '@/features/events';
@@ -13,7 +14,8 @@ import { useAddApplication } from '@/features/tracker/model/useTracker';
 import { useLinkVacancy } from '@/features/vacancies';
 import type { Board, Resume, Vacancy } from '@/shared/model/types';
 import { boardOf, useBoards } from '@/features/sources';
-import { countUse, saveSession, type Session } from '../model/store';
+import { countUse, saveSession } from '../model/store';
+import type { Session } from '../model/store';
 import { packageTexts, ResumeDoc, tellHint } from './PackageStep';
 
 type Where = Board | 'site';
@@ -49,7 +51,7 @@ export function ExportDialog({
   const [printing, setPrinting] = useState(false);
   const [pdfFailed, setPdfFailed] = useState(false);
   const texts = packageTexts(v, r, s, t, f.list);
-  const file = `${r.name.split(' ')[1] ?? 'resume'}_${v.company}`.replace(/\s+/g, '_');
+  const file = `${r.name.split(' ')[1] ?? 'resume'}_${v.company}`.replaceAll(/\s+/g, '_');
 
   const pdf = () => {
     if (demoStore.get().screen === 'error') {
@@ -102,7 +104,9 @@ export function ExportDialog({
       },
       {
         onSuccess: (a) => {
-          if (demoStore.get().plan === 'free') countUse();
+          if (demoStore.get().plan === 'free') {
+            countUse();
+          }
           saveSession({ ...s, exportedAt: new Date().toISOString() });
           link.mutate({ id: v.id, appId: a.id });
           toast(t('exp.done', { company: v.company }), { tone: 'success' });
@@ -158,8 +162,9 @@ export function ExportDialog({
           kind="ghost"
           icon="copy"
           onClick={async () => {
-            if (await copyText(`${texts.about}\n\n${texts.skills.join(', ')}`))
+            if (await copyText(`${texts.about}\n\n${texts.skills.join(', ')}`)) {
               toast(t('pkg.copied'), { icon: 'copy' });
+            }
           }}
         >
           {where === 'site'
@@ -172,14 +177,14 @@ export function ExportDialog({
           <p data-text-style="body">
             {t('exp.report.edits', {
               count: live.length,
-              src: !fromAnswers
-                ? t('exp.report.src.resume')
-                : fromAnswers === live.length
+              src: fromAnswers
+                ? fromAnswers === live.length
                   ? t('exp.report.src.answers')
                   : t('exp.report.src.both', {
                       resume: live.length - fromAnswers,
                       answers: fromAnswers,
-                    }),
+                    })
+                : t('exp.report.src.resume'),
             })}
             {reverted > 0 && ` ${t('exp.report.reverted', { count: reverted })}`}
             {dropped > 0 && ` ${t('exp.report.dropped', { count: dropped })}`}

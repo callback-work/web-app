@@ -25,14 +25,14 @@ export const FIELDS: Field[] = [
   'deadline',
 ];
 
-const num = (s: string) => Number(s.replace(/[\s ]/g, '').replace(',', '.'));
+const num = (s: string) => Number(s.replaceAll(/[\s ]/g, '').replace(',', '.'));
 const money = (s: string) => {
-  const n = num(s.replace(/[^\d,]/g, ''));
+  const n = num(s.replaceAll(/[^\d,]/g, ''));
   return /тыс|k|к/i.test(s) ? n * 1000 : n;
 };
 
 export function parseOffer(text: string): OfferTerms {
-  const t = text.replace(/ /g, ' ');
+  const t = text.replaceAll('\xA0', ' ');
   const out: OfferTerms = { text };
   const sal = t.match(
     /(?:оклад|зарплат[а-яё]*|заработн[а-яё]* плат[а-яё]*|доход)[^0-9]{0,40}?(\d[\d\s]{2,}(?:[.,]\d+)?\s*(?:тыс\.?|k|к)?)/i,
@@ -46,24 +46,43 @@ export function parseOffer(text: string): OfferTerms {
     out.gross = /на руки|чист|после (?:вычета|уплаты) налог|net/i.test(around) ? false : true;
   }
   const bonus = t.match(/(?:преми[а-яё]*|бонус[а-яё]*)[^.%\n]{0,60}?(\d{1,3})\s*%/i);
-  if (bonus) out.bonus = num(bonus[1]) / 100;
+  if (bonus) {
+    out.bonus = num(bonus[1]) / 100;
+  }
   const prob = t.match(/испытательн[а-яё]* срок[а-яё]*[^0-9\n]{0,20}(\d{1,2})\s*(?:мес|month)/i);
-  if (prob) out.probation = num(prob[1]);
+  if (prob) {
+    out.probation = num(prob[1]);
+  }
   const vac = t.match(
     /(\d{2})\s*(?:календарн[а-яё]*\s*)?(?:дн[а-яё]*|день)\s*(?:ежегодн[а-яё]*\s*)?(?:оплачиваем[а-яё]*\s*)?отпуск|отпуск[а-яё]*[^0-9\n]{0,30}(\d{2})\s*(?:календарн[а-яё]*\s*)?дн/i,
   );
-  if (vac) out.vacation = num(vac[1] ?? vac[2]);
-  if (/дмс|добровольн[а-яё]* медицинск/i.test(t)) out.dms = true;
-  if (/удал[её]нн|remote/i.test(t)) out.format = 'remote';
-  else if (/гибрид|hybrid/i.test(t)) out.format = 'hybrid';
-  else if (/в офисе|офис(?![а-яё])|office/i.test(t)) out.format = 'office';
-  if (/самозанят/i.test(t)) out.contract = 'self';
-  else if (/(?<![а-яё])ип(?![а-яё])|индивидуальн[а-яё]* предприним/i.test(t)) out.contract = 'ip';
-  else if (/гпх|гражданско-правов/i.test(t)) out.contract = 'gph';
-  else if (/трудов[а-яё]* договор|по тк|трудовому кодексу/i.test(t)) out.contract = 'tk';
+  if (vac) {
+    out.vacation = num(vac[1] ?? vac[2]);
+  }
+  if (/дмс|добровольн[а-яё]* медицинск/i.test(t)) {
+    out.dms = true;
+  }
+  if (/удал[её]нн|remote/i.test(t)) {
+    out.format = 'remote';
+  } else if (/гибрид|hybrid/i.test(t)) {
+    out.format = 'hybrid';
+  } else if (/в офисе|офис(?![а-яё])|office/i.test(t)) {
+    out.format = 'office';
+  }
+  if (/самозанят/i.test(t)) {
+    out.contract = 'self';
+  } else if (/(?<![а-яё])ип(?![а-яё])|индивидуальн[а-яё]* предприним/i.test(t)) {
+    out.contract = 'ip';
+  } else if (/гпх|гражданско-правов/i.test(t)) {
+    out.contract = 'gph';
+  } else if (/трудов[а-яё]* договор|по тк|трудовому кодексу/i.test(t)) {
+    out.contract = 'tk';
+  }
   const date = (re: RegExp) => {
     const m = t.match(re);
-    if (!m) return undefined;
+    if (!m) {
+      return;
+    }
     const [d, mo, y] = [
       num(m[1]),
       num(m[2]),
@@ -81,7 +100,7 @@ export function parseOffer(text: string): OfferTerms {
   return out;
 }
 
-const SCALE: [number, number][] = [
+const SCALE: Array<[number, number]> = [
   [2_400_000, 0.13],
   [5_000_000, 0.15],
   [20_000_000, 0.18],
@@ -89,12 +108,14 @@ const SCALE: [number, number][] = [
   [Infinity, 0.22],
 ];
 export function yearTax(income: number): number {
-  let left = income,
-    prev = 0,
-    tax = 0;
+  let left = income;
+  let prev = 0;
+  let tax = 0;
   for (const [cap, rate] of SCALE) {
     const part = Math.min(left, cap - prev);
-    if (part <= 0) break;
+    if (part <= 0) {
+      break;
+    }
     tax += part * rate;
     left -= part;
     prev = cap;
@@ -111,7 +132,9 @@ export interface Net {
   flat: boolean;
 }
 export function netOf(o: OfferTerms): Net | undefined {
-  if (!o.salary) return undefined;
+  if (!o.salary) {
+    return undefined;
+  }
   const flat = o.contract ? FLAT[o.contract] : undefined;
   if (o.gross === false) {
     const year = o.salary * 12 + o.salary * 12 * (o.bonus ?? 0);
@@ -126,7 +149,7 @@ export function netOf(o: OfferTerms): Net | undefined {
   const salaryYear = o.salary * 12;
   const bonusYear = salaryYear * (o.bonus ?? 0);
   const total = salaryYear + bonusYear;
-  const tax = flat !== undefined ? total * flat : yearTax(total);
+  const tax = flat === undefined ? yearTax(total) : total * flat;
   const rate = total ? tax / total : 0;
   return {
     month: Math.round(o.salary * (1 - rate)),
@@ -158,18 +181,37 @@ export type Ask =
   | 'start';
 export function asksFor(o: OfferTerms): Ask[] {
   const out: Ask[] = [];
-  if (!o.salary) out.push('salary');
-  else if (o.gross === undefined) out.push('gross');
-  if (o.bonus) out.push('bonus');
-  if (o.probation === undefined) out.push('probation');
-  else if (o.probation > 3) out.push('longProbation');
-  if (!o.contract) out.push('contract');
-  else if (o.contract !== 'tk') out.push('notTk');
+  if (!o.salary) {
+    out.push('salary');
+  } else if (o.gross === undefined) {
+    out.push('gross');
+  }
+  if (o.bonus) {
+    out.push('bonus');
+  }
+  if (o.probation === undefined) {
+    out.push('probation');
+  } else if (o.probation > 3) {
+    out.push('longProbation');
+  }
+  if (!o.contract) {
+    out.push('contract');
+  } else if (o.contract !== 'tk') {
+    out.push('notTk');
+  }
   if (o.vacation === undefined) {
-    if (o.contract !== 'self' && o.contract !== 'gph') out.push('vacation');
-  } else if (o.vacation < 28) out.push('shortVacation');
-  if (!o.format) out.push('format');
-  if (!o.start) out.push('start');
+    if (o.contract !== 'self' && o.contract !== 'gph') {
+      out.push('vacation');
+    }
+  } else if (o.vacation < 28) {
+    out.push('shortVacation');
+  }
+  if (!o.format) {
+    out.push('format');
+  }
+  if (!o.start) {
+    out.push('start');
+  }
   return out;
 }
 
@@ -179,12 +221,18 @@ export function counterAsk(
   anchors: { floor?: number; rangeTop?: number; otherBest?: number },
 ): { sum: number; basis: AskBasis } | undefined {
   const s = o.salary;
-  if (!s) return undefined;
+  if (!s) {
+    return undefined;
+  }
   const round = (n: number) => Math.ceil(n / 5000) * 5000;
-  if (anchors.floor && s < anchors.floor) return { sum: round(anchors.floor), basis: 'floor' };
-  if (anchors.otherBest && s < anchors.otherBest)
+  if (anchors.floor && s < anchors.floor) {
+    return { sum: round(anchors.floor), basis: 'floor' };
+  }
+  if (anchors.otherBest && s < anchors.otherBest) {
     return { sum: round(anchors.otherBest), basis: 'other' };
-  if (anchors.rangeTop && s < anchors.rangeTop)
+  }
+  if (anchors.rangeTop && s < anchors.rangeTop) {
     return { sum: round(Math.min(anchors.rangeTop, s * 1.15)), basis: 'range' };
+  }
   return undefined;
 }

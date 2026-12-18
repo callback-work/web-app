@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Modal, TextLink } from '@/shared/ui';
 import { useT } from '@/shared/i18n';
 import { giveConsent, useOnboarding } from '../model/store';

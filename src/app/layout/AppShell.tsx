@@ -23,8 +23,9 @@ export function AppShell() {
   const palette = paletteState || !!search.palette;
   const closePalette = () => {
     setPalette(false);
-    if (search.palette)
+    if (search.palette) {
       void navigate({ to: '.', search: {} as never, replace: true, resetScroll: false });
+    }
   };
   const attention = useAttentionCount();
   useTabBadge(attention);

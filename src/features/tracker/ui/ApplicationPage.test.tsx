@@ -28,7 +28,7 @@ beforeEach(async () => {
 describe('ApplicationPage', () => {
   it('shows not found for an unknown id', async () => {
     await openAt('/tracker/nope');
-    expect(await screen.findByText('Отклик не найден')).toBeInTheDocument();
+    await expect(screen.findByText('Отклик не найден')).resolves.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'К откликам' })).toHaveAttribute('href', '/#/tracker');
   });
 
@@ -48,9 +48,9 @@ describe('ApplicationPage', () => {
     await user.click(within(card('Что изменилось?')).getByRole('button', { name: 'Просмотрен' }));
     const undo = await toastAction('Новый статус', 'Отменить');
     await waitFor(() => expect(stored(id).status).toBe('viewed'));
-    expect(
-      await within(card('Что изменилось?')).findByRole('button', { name: 'Тестовое' }),
-    ).toBeInTheDocument();
+    await expect(
+      within(card('Что изменилось?')).findByRole('button', { name: 'Тестовое' }),
+    ).resolves.toBeInTheDocument();
     await user.click(undo);
     await waitFor(() => expect(stored(id).status).toBe('sent'));
     expect(stored(id).history).toHaveLength(1);
@@ -69,7 +69,7 @@ describe('ApplicationPage', () => {
     await user.click(within(dialog).getByRole('radio', { name: 'Звонок' }));
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
     await waitFor(() => expect(stored(id)).toMatchObject({ status: 'rejected', archived: true }));
-    expect(await screen.findByRole('heading', { name: 'Отказ' })).toBeInTheDocument();
+    await expect(screen.findByRole('heading', { name: 'Отказ' })).resolves.toBeInTheDocument();
     expect(screen.getByText('Это шаблонный ответ, он не про вас лично.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Что изменилось?' })).not.toBeInTheDocument();
   });
@@ -111,9 +111,9 @@ describe('ApplicationPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Заметки' });
     await user.type(within(dialog).getByRole('textbox'), '  Руководитель — Анна  ');
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
-    expect(
-      await within(card('Заметки')).findByRole('button', { name: 'Руководитель — Анна' }),
-    ).toBeInTheDocument();
+    await expect(
+      within(card('Заметки')).findByRole('button', { name: 'Руководитель — Анна' }),
+    ).resolves.toBeInTheDocument();
     expect(stored(id).notes).toBe('Руководитель — Анна');
   });
 
@@ -136,7 +136,7 @@ describe('ApplicationPage', () => {
     await user.click(save);
     await screen.findByText('Контакт сохранён');
     const contact = card('Контакт');
-    expect(await within(contact).findByText('Анна Петрова')).toBeInTheDocument();
+    await expect(within(contact).findByText('Анна Петрова')).resolves.toBeInTheDocument();
     expect(within(contact).getByRole('link', { name: 'anna@acme.ru' })).toHaveAttribute(
       'href',
       'mailto:anna@acme.ru',

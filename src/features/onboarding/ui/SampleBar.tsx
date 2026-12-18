@@ -4,7 +4,9 @@ import { inSample, leaveSample } from '../model/store';
 
 export function SampleBar() {
   const { t } = useT('onboarding');
-  if (!inSample) return null;
+  if (!inSample) {
+    return null;
+  }
   return (
     <div role="status" className="cb-sample">
       <span data-text-style="label">{t('sample.plaque')}</span>

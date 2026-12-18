@@ -4,9 +4,14 @@ import { db } from '@/shared/api/db';
 import { trackerApi } from '../api/tracker.api';
 import { daysAgo, menuItem, openAt, resetData, section as card, toastAction } from '../testkit';
 
-async function openTracker(path = '/tracker', seed: Parameters<typeof trackerApi.add>[0][] = []) {
+async function openTracker(
+  path = '/tracker',
+  seed: Array<Parameters<typeof trackerApi.add>[0]> = [],
+) {
   const r = await openAt(path);
-  for (const a of seed) await trackerApi.add(a);
+  for (const a of seed) {
+    await trackerApi.add(a);
+  }
   await r.client.invalidateQueries();
   return r;
 }
@@ -35,7 +40,7 @@ beforeEach(async () => {
 describe('TrackerPage', () => {
   it('shows the empty state for a new user', async () => {
     await openTracker();
-    expect(await screen.findByText('Здесь появятся ваши отклики')).toBeInTheDocument();
+    await expect(screen.findByText('Здесь появятся ваши отклики')).resolves.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Активные' })).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -48,7 +53,7 @@ describe('TrackerPage', () => {
     await user.type(within(dialog).getByLabelText('Компания'), 'Студия Пиксель');
     await user.type(within(dialog).getByLabelText('Вакансия'), 'Junior UX');
     await user.click(within(dialog).getByRole('button', { name: 'Добавить' }));
-    expect(await screen.findByText('Отклик добавлен')).toBeInTheDocument();
+    await expect(screen.findByText('Отклик добавлен')).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Добавить отклик' })).not.toBeInTheDocument(),
     );
@@ -88,7 +93,7 @@ describe('TrackerPage', () => {
 
   it('groups applications and filters them by search', async () => {
     const { user } = await openTracker('/tracker', seed);
-    expect(await screen.findByRole('link', { name: 'Альфа' })).toBeInTheDocument();
+    await expect(screen.findByRole('link', { name: 'Альфа' })).resolves.toBeInTheDocument();
     expect(
       within(card('Ждут ответа'))
         .getAllByRole('link')
@@ -115,7 +120,7 @@ describe('TrackerPage', () => {
       expect(screen.queryByRole('link', { name: 'Альфа' })).not.toBeInTheDocument(),
     );
     await user.click(screen.getByRole('tab', { name: 'Архив' }));
-    expect(await screen.findByRole('link', { name: /Альфа/ })).toBeInTheDocument();
+    await expect(screen.findByRole('link', { name: /Альфа/ })).resolves.toBeInTheDocument();
     await user.click(undo);
     await waitFor(() =>
       expect(db.applications.find((a) => a.company === 'Альфа')!.archived).toBe(false),
@@ -124,7 +129,7 @@ describe('TrackerPage', () => {
 
   it('shows the empty archive', async () => {
     await openTracker('/tracker?tab=archive', seed);
-    expect(await screen.findByText('Архив пуст')).toBeInTheDocument();
+    await expect(screen.findByText('Архив пуст')).resolves.toBeInTheDocument();
   });
 
   it('changes status from the row menu', async () => {
@@ -140,7 +145,7 @@ describe('TrackerPage', () => {
     ).toEqual(['Просмотрен', 'Тестовое', 'Пригласили', 'Собеседование', 'Оффер', 'Отказ']);
     await user.click(within(dialog).getByRole('radio', { name: 'Пригласили' }));
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByText('Новый статус')).toBeInTheDocument();
+    await expect(screen.findByText('Новый статус')).resolves.toBeInTheDocument();
     await waitFor(() =>
       expect(db.applications.find((a) => a.company === 'Альфа')!.status).toBe('invited'),
     );
@@ -156,7 +161,7 @@ describe('TrackerPage', () => {
     );
     expect(db.applications.map((a) => a.company)).toEqual(['Альфа']);
     await user.click(undo);
-    expect(await screen.findByRole('link', { name: 'Бета' })).toBeInTheDocument();
+    await expect(screen.findByRole('link', { name: 'Бета' })).resolves.toBeInTheDocument();
   });
 
   it('shows the sample space with attention items first', async () => {
